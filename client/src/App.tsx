@@ -4,7 +4,8 @@ import { io, Socket } from 'socket.io-client'
 import {
   Hash, Volume2, Plus, Settings, Headphones, Send,
   Smile, Paperclip, Users, Search, ChevronDown, Radio,
-  MessageCircle, Sparkles, CircleHelp, LogOut, Trash2
+  MessageCircle, Sparkles, CircleHelp, LogOut, Trash2,
+  UserPlus, X
 } from 'lucide-react'
 
 type ChatMessage = {
@@ -54,6 +55,12 @@ type DirectMessage = {
   readAt: string | null
 }
 
+type DmConversation = {
+  user: DmUser
+  lastMessage: DirectMessage
+  unreadCount: number
+}
+
 type ViewMode = 'server' | 'dms'
 
 const SERVER_URL =
@@ -94,6 +101,11 @@ export default function App() {
   const [dmMessages, setDmMessages] = useState<DirectMessage[]>([])
   const [dmDraft, setDmDraft] = useState('')
   const [unread, setUnread] = useState<Record<string, number>>({})
+
+  // Spirit 0.8 — список диалогов и поиск
+  const [dmConversations, setDmConversations] = useState<DmConversation[]>([])
+  const [dmSearch, setDmSearch] = useState('')
+  const [showNewMessage, setShowNewMessage] = useState(false)
 
   const activeChannelRef = useRef(activeChannel)
   activeChannelRef.current = activeChannel
@@ -136,7 +148,7 @@ export default function App() {
   }
 
   // =================================
-  // ЗАГРУЗКА ПОЛЬЗОВАТЕЛЕЙ И ЛС
+  // ЗАГРУЗКА ПОЛЬЗОВАТЕЛЕЙ
   // =================================
 
   async function loadDmUsers() {
@@ -157,6 +169,34 @@ export default function App() {
     }
   }
 
+  // =================================
+  // ЗАГРУЗКА ПОСЛЕДНИХ ДИАЛОГОВ
+  // =================================
+
+  async function loadDmConversations() {
+    const token = localStorage.getItem('spirit-token')
+    if (!token) return
+
+    try {
+      const response = await fetch(`${SERVER_URL}/api/dms`, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+
+      if (!response.ok) {
+        throw new Error('Не удалось загрузить диалоги')
+      }
+
+      const data = await response.json()
+      setDmConversations(data.conversations || [])
+    } catch (error) {
+      console.error('Ошибка загрузки диалогов:', error)
+    }
+  }
+
+  // =================================
+  // НЕПРОЧИТАННЫЕ СООБЩЕНИЯ
+  // =================================
+
   async function loadUnread() {
     const token = localStorage.getItem('spirit-token')
     if (!token) return
@@ -176,8 +216,26 @@ export default function App() {
   }
 
   async function refreshDmData() {
-    await Promise.all([loadDmUsers(), loadUnread()])
+    await Promise.all([
+      loadDmUsers(),
+      loadUnread(),
+      loadDmConversations()
+    ])
   }
+
+  // =================================
+  // ПОИСК УЧАСТНИКОВ
+  // =================================
+
+  const filteredDmUsers = useMemo(() => {
+    const query = dmSearch.trim().toLowerCase()
+
+    if (!query) return dmUsers
+
+    return dmUsers.filter(user =>
+      user.name.toLowerCase().includes(query)
+    )
+  }, [dmUsers, dmSearch])
 
   // =================================
   // ОТКРЫТИЕ ЛИЧНОГО ДИАЛОГА
@@ -185,6 +243,8 @@ export default function App() {
 
   async function openDm(user: DmUser) {
     setViewMode('dms')
+    setShowNewMessage(false)
+    setDmSearch('')
     setActiveDmUser(user)
     activeDmUserRef.current = user
     setDmMessages([])
@@ -225,7 +285,7 @@ export default function App() {
         return next
       })
 
-      loadUnread()
+      refreshDmData()
     } catch (error) {
       window.alert(
         error instanceof Error ? error.message : 'Ошибка загрузки диалога'
@@ -274,6 +334,7 @@ export default function App() {
 
   useEffect(() => {
     if (!name || !authChecked) return
+
     loadChannels()
     refreshDmData()
   }, [name, authChecked])
@@ -501,6 +562,16 @@ export default function App() {
           online: onlineIds.has(user.id)
         }))
       )
+
+      setDmConversations(prev =>
+        prev.map(conversation => ({
+          ...conversation,
+          user: {
+            ...conversation.user,
+            online: onlineIds.has(conversation.user.id)
+          }
+        }))
+      )
     })
 
     // Новое личное сообщение
@@ -540,7 +611,7 @@ export default function App() {
         }))
       }
 
-      loadDmUsers()
+      refreshDmData()
     })
 
     // Собеседник прочитал наши сообщения
@@ -584,14 +655,15 @@ export default function App() {
     setActiveDmUser(null)
     activeDmUserRef.current = null
     setDmDraft('')
+    setShowNewMessage(false)
+    setDmSearch('')
   }
 
   function openDmSection() {
     setViewMode('dms')
-
-    if (!activeDmUser && dmUsers.length > 0) {
-      openDm(dmUsers[0])
-    }
+    setShowNewMessage(false)
+    setDmSearch('')
+    refreshDmData()
   }
 
   function changeChannel(channelId: string) {
@@ -676,6 +748,7 @@ export default function App() {
       }
 
       addDmMessage(data.message)
+      refreshDmData()
     } catch (error) {
       setDmDraft(text)
       window.alert(
@@ -706,6 +779,9 @@ export default function App() {
     activeDmUserRef.current = null
     setDmMessages([])
     setUnread({})
+    setDmConversations([])
+    setDmSearch('')
+    setShowNewMessage(false)
     setRole('member')
     setConnected(false)
     setActiveChannel('general')
@@ -861,8 +937,10 @@ export default function App() {
           className={`rail-button ${viewMode === 'dms' ? 'active' : ''}`}
           title="Личные сообщения"
           onClick={openDmSection}
+          style={{ position: 'relative' }}
         >
           <MessageCircle size={19} />
+
           {Object.values(unread).some(count => count > 0) && (
             <i
               style={{
@@ -1011,100 +1089,309 @@ export default function App() {
             </>
           ) : (
             <>
-              {/* ОТДЕЛЬНЫЙ СПИСОК ЛИЧНЫХ ДИАЛОГОВ */}
+              {/* ЛИЧНЫЕ СООБЩЕНИЯ */}
               <div className="section-label">
                 ЛИЧНЫЕ СООБЩЕНИЯ
 
                 <button
-                  title="Обновить список пользователей"
-                  onClick={refreshDmData}
+                  title="Новое сообщение"
+                  onClick={() => {
+                    setShowNewMessage(true)
+                    setDmSearch('')
+                  }}
                 >
-                  <Plus size={15} />
+                  <UserPlus size={15} />
                 </button>
               </div>
 
-              <div className="channel-group">
-                {dmUsers.map(user => (
-                  <button
-                    key={user.id}
-                    className={`channel dm-channel ${
-                      activeDmUser?.id === user.id ? 'selected' : ''
-                    }`}
-                    onClick={() => openDm(user)}
-                    style={{ width: '100%' }}
-                  >
-                    <span
-                      className="avatar"
-                      style={{
-                        width: 23,
-                        height: 23,
-                        minWidth: 23,
-                        fontSize: 11,
-                        background: user.color,
-                        position: 'relative'
-                      }}
-                    >
-                      {user.name.slice(0, 1).toUpperCase()}
+              <button
+                className="channel"
+                onClick={() => {
+                  setShowNewMessage(true)
+                  setDmSearch('')
+                }}
+                style={{
+                  width: '100%',
+                  color: '#b9a7ff',
+                  marginBottom: 10
+                }}
+              >
+                <Plus size={17} />
+                Новое сообщение
+              </button>
 
-                      <i
-                        style={{
-                          position: 'absolute',
-                          right: -2,
-                          bottom: -1,
-                          width: 8,
-                          height: 8,
-                          borderRadius: '50%',
-                          border: '2px solid #211d30',
-                          background: user.online ? '#55c6b0' : '#777185'
-                        }}
-                      />
-                    </span>
+              {/* ПОИСК */}
+              <div style={{ position: 'relative', margin: '0 0 16px' }}>
+                <Search
+                  size={15}
+                  style={{
+                    position: 'absolute',
+                    left: 11,
+                    top: 11,
+                    color: '#8e88a6'
+                  }}
+                />
 
-                    <span style={{
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      flex: 1,
-                      textAlign: 'left'
-                    }}>
-                      {user.name}
-                    </span>
+                <input
+                  value={dmSearch}
+                  onChange={e => {
+                    setDmSearch(e.target.value)
 
-                    {(unread[user.id] || 0) > 0 && (
-                      <span
-                        style={{
-                          minWidth: 19,
-                          height: 19,
-                          padding: '0 5px',
-                          borderRadius: 10,
-                          background: '#9c82ff',
-                          color: '#fff',
-                          fontSize: 11,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}
-                      >
-                        {unread[user.id]}
-                      </span>
-                    )}
-                  </button>
-                ))}
-
-                {dmUsers.length === 0 && (
-                  <p style={{
-                    padding: '8px 12px',
-                    color: '#8e88a6',
+                    if (e.target.value.trim()) {
+                      setShowNewMessage(true)
+                    }
+                  }}
+                  placeholder="Поиск участников..."
+                  style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    padding: '9px 30px 9px 34px',
+                    borderRadius: 8,
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    background: 'rgba(255,255,255,0.04)',
+                    color: '#eee9ff',
+                    outline: 'none',
                     fontSize: 12
-                  }}>
-                    Пока нет других участников
-                  </p>
+                  }}
+                />
+
+                {dmSearch && (
+                  <button
+                    onClick={() => setDmSearch('')}
+                    title="Очистить поиск"
+                    style={{
+                      position: 'absolute',
+                      right: 8,
+                      top: 8,
+                      border: 'none',
+                      background: 'transparent',
+                      color: '#aaa1bf',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <X size={15} />
+                  </button>
                 )}
               </div>
 
+              {showNewMessage ? (
+                <>
+                  <div className="section-label">
+                    НОВЫЙ ДИАЛОГ
+
+                    <button
+                      title="Закрыть поиск"
+                      onClick={() => {
+                        setShowNewMessage(false)
+                        setDmSearch('')
+                      }}
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
+
+                  {filteredDmUsers.map(user => (
+                    <button
+                      key={user.id}
+                      className={`channel dm-channel ${
+                        activeDmUser?.id === user.id ? 'selected' : ''
+                      }`}
+                      onClick={() => openDm(user)}
+                      style={{ width: '100%' }}
+                    >
+                      <span
+                        className="avatar"
+                        style={{
+                          width: 23,
+                          height: 23,
+                          minWidth: 23,
+                          fontSize: 11,
+                          background: user.color,
+                          position: 'relative'
+                        }}
+                      >
+                        {user.name.slice(0, 1).toUpperCase()}
+
+                        <i
+                          style={{
+                            position: 'absolute',
+                            right: -2,
+                            bottom: -1,
+                            width: 8,
+                            height: 8,
+                            borderRadius: '50%',
+                            border: '2px solid #211d30',
+                            background: user.online ? '#55c6b0' : '#777185'
+                          }}
+                        />
+                      </span>
+
+                      <span style={{
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                        flex: 1,
+                        textAlign: 'left'
+                      }}>
+                        {user.name}
+                      </span>
+
+                      <UserPlus size={14} />
+                    </button>
+                  ))}
+
+                  {filteredDmUsers.length === 0 && (
+                    <p style={{
+                      padding: '8px 12px',
+                      color: '#8e88a6',
+                      fontSize: 12
+                    }}>
+                      Участники не найдены
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="section-label">
+                    ПОСЛЕДНИЕ ДИАЛОГИ
+
+                    <button
+                      title="Обновить"
+                      onClick={refreshDmData}
+                    >
+                      <Plus size={15} />
+                    </button>
+                  </div>
+
+                  {dmConversations.map(conversation => {
+                    const user = conversation.user
+                    const lastMessage = conversation.lastMessage
+                    const isMine = lastMessage.fromId === myId
+
+                    return (
+                      <button
+                        key={user.id}
+                        className={`channel dm-channel ${
+                          activeDmUser?.id === user.id ? 'selected' : ''
+                        }`}
+                        onClick={() => openDm(user)}
+                        style={{
+                          width: '100%',
+                          alignItems: 'center',
+                          minHeight: 48
+                        }}
+                      >
+                        <span
+                          className="avatar"
+                          style={{
+                            width: 28,
+                            height: 28,
+                            minWidth: 28,
+                            fontSize: 12,
+                            background: user.color,
+                            position: 'relative'
+                          }}
+                        >
+                          {user.name.slice(0, 1).toUpperCase()}
+
+                          <i
+                            style={{
+                              position: 'absolute',
+                              right: -2,
+                              bottom: -1,
+                              width: 8,
+                              height: 8,
+                              borderRadius: '50%',
+                              border: '2px solid #211d30',
+                              background: user.online ? '#55c6b0' : '#777185'
+                            }}
+                          />
+                        </span>
+
+                        <span style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          overflow: 'hidden',
+                          flex: 1,
+                          textAlign: 'left',
+                          minWidth: 0,
+                          gap: 3
+                        }}>
+                          <span style={{
+                            fontSize: 12,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}>
+                            {user.name}
+                          </span>
+
+                          <span style={{
+                            fontSize: 10,
+                            color: '#8e88a6',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}>
+                            {isMine ? 'Вы: ' : ''}
+                            {lastMessage.text}
+                          </span>
+                        </span>
+
+                        <span style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'flex-end',
+                          gap: 4,
+                          flexShrink: 0
+                        }}>
+                          <small style={{
+                            fontSize: 9,
+                            color: '#8e88a6'
+                          }}>
+                            {lastMessage.time}
+                          </small>
+
+                          {conversation.unreadCount > 0 && (
+                            <span style={{
+                              minWidth: 18,
+                              height: 18,
+                              padding: '0 4px',
+                              borderRadius: 10,
+                              background: '#9c82ff',
+                              color: '#fff',
+                              fontSize: 10,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
+                            }}>
+                              {conversation.unreadCount}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    )
+                  })}
+
+                  {dmConversations.length === 0 && (
+                    <p style={{
+                      padding: '8px 12px',
+                      color: '#8e88a6',
+                      fontSize: 12
+                    }}>
+                      Пока нет переписок. Нажми «Новое сообщение», чтобы начать.
+                    </p>
+                  )}
+                </>
+              )}
+
               <div className="voice-hint" style={{ marginTop: 20 }}>
                 <MessageCircle size={15} />
-                <span>Выбери участника, чтобы начать переписку.</span>
+                <span>
+                  {showNewMessage
+                    ? 'Выбери участника для новой переписки.'
+                    : 'Твои последние личные переписки.'}
+                </span>
               </div>
             </>
           )}

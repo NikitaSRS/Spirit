@@ -297,6 +297,12 @@ type OnlineUser = {
 
 const users = new Map<string, OnlineUser>()
 
+function getOnlineAccountIds() {
+  return new Set(
+    [...users.values()].map(user => user.accountId)
+  )
+}
+
 // ================================
 // HTTP API
 // ================================
@@ -305,11 +311,14 @@ app.get('/health', (_req, res) => {
   res.json({
     ok: true,
     app: 'Spirit',
-    version: '0.6.0'
+    version: '0.9.0'
   })
 })
 
-// Регистрация
+// ================================
+// РЕГИСТРАЦИЯ И ВХОД
+// ================================
+
 app.post('/api/register', (req, res) => {
   const name = String(req.body?.name || '').trim().slice(0, 24)
   const email = String(req.body?.email || '').trim().toLowerCase()
@@ -360,7 +369,6 @@ app.post('/api/register', (req, res) => {
   })
 })
 
-// Вход
 app.post('/api/login', (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase()
   const password = String(req.body?.password || '')
@@ -391,7 +399,6 @@ app.post('/api/login', (req, res) => {
   })
 })
 
-// Текущий пользователь
 app.get('/api/me', (req, res) => {
   const account = getRequestAccount(req)
 
@@ -514,10 +521,9 @@ app.delete('/api/channels/:id', (req, res) => {
 })
 
 // ================================
-// API ЛИЧНЫХ СООБЩЕНИЙ
+// API ПОЛЬЗОВАТЕЛЕЙ
 // ================================
 
-// Список остальных пользователей
 app.get('/api/users', (req, res) => {
   const account = getRequestAccount(req)
 
@@ -527,9 +533,7 @@ app.get('/api/users', (req, res) => {
     })
   }
 
-  const onlineIds = new Set(
-    [...users.values()].map(user => user.accountId)
-  )
+  const onlineIds = getOnlineAccountIds()
 
   const result = database.accounts
     .filter(user => user.id !== account.id)
@@ -544,7 +548,84 @@ app.get('/api/users', (req, res) => {
   res.json({ users: result })
 })
 
-// Количество непрочитанных сообщений
+// ================================
+// SPIRIT 0.8 — СПИСОК ДИАЛОГОВ
+// ================================
+
+app.get('/api/dms', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  const onlineIds = getOnlineAccountIds()
+
+  const conversations = new Map<string, {
+    lastMessage: DirectMessage
+    lastIndex: number
+    unreadCount: number
+  }>()
+
+  for (const [index, message] of database.directMessages.entries()) {
+    let otherUserId: string | null = null
+
+    if (message.fromId === account.id) {
+      otherUserId = message.toId
+    } else if (message.toId === account.id) {
+      otherUserId = message.fromId
+    }
+
+    if (!otherUserId) continue
+
+    const existing = conversations.get(otherUserId)
+
+    const unreadIncrement =
+      message.toId === account.id && !message.readAt ? 1 : 0
+
+    if (existing) {
+      existing.lastMessage = message
+      existing.lastIndex = index
+      existing.unreadCount += unreadIncrement
+    } else {
+      conversations.set(otherUserId, {
+        lastMessage: message,
+        lastIndex: index,
+        unreadCount: unreadIncrement
+      })
+    }
+  }
+
+  const result = [...conversations.entries()]
+    .sort((a, b) => b[1].lastIndex - a[1].lastIndex)
+    .map(([userId, conversation]) => {
+      const user = database.accounts.find(item => item.id === userId)
+
+      if (!user) return null
+
+      return {
+        user: {
+          id: user.id,
+          name: user.name,
+          color: user.color,
+          role: user.role,
+          online: onlineIds.has(user.id)
+        },
+        lastMessage: conversation.lastMessage,
+        unreadCount: conversation.unreadCount
+      }
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null)
+
+  res.json({ conversations: result })
+})
+
+// ================================
+// НЕПРОЧИТАННЫЕ СООБЩЕНИЯ
+// ================================
+
 app.get('/api/dms/unread', (req, res) => {
   const account = getRequestAccount(req)
 
@@ -565,7 +646,10 @@ app.get('/api/dms/unread', (req, res) => {
   res.json({ unread })
 })
 
-// Получить историю диалога
+// ================================
+// ИСТОРИЯ ДИАЛОГА
+// ================================
+
 app.get('/api/dms/:userId', (req, res) => {
   const account = getRequestAccount(req)
 
@@ -608,7 +692,10 @@ app.get('/api/dms/:userId', (req, res) => {
   })
 })
 
-// Отправить личное сообщение
+// ================================
+// ОТПРАВКА ЛИЧНОГО СООБЩЕНИЯ
+// ================================
+
 app.post('/api/dms/:userId', (req, res) => {
   const account = getRequestAccount(req)
 
@@ -656,14 +743,16 @@ app.post('/api/dms/:userId', (req, res) => {
   database.directMessages.push(message)
   saveDatabase()
 
-  // Отправляем только участникам этого личного диалога
   io.to(`user:${account.id}`).emit('dm:message', message)
   io.to(`user:${otherUser.id}`).emit('dm:message', message)
 
   res.status(201).json({ message })
 })
 
-// Пометить входящие сообщения от пользователя как прочитанные
+// ================================
+// ПРОЧИТАННЫЕ СООБЩЕНИЯ
+// ================================
+
 app.post('/api/dms/:userId/read', (req, res) => {
   const account = getRequestAccount(req)
 
@@ -725,13 +814,12 @@ io.use((socket, next) => {
 })
 
 // ================================
-// КАНАЛЫ И ПРИСУТСТВИЕ
+// КАНАЛЫ, ЛИЧНЫЕ СООБЩЕНИЯ И ПРИСУТСТВИЕ
 // ================================
 
 io.on('connection', socket => {
   const account = socket.data.account as ReturnType<typeof publicAccount>
 
-  // Персональная комната для личных сообщений
   socket.join(`user:${account.id}`)
 
   const onlineUser: OnlineUser = {
@@ -744,6 +832,58 @@ io.on('connection', socket => {
   users.set(socket.id, onlineUser)
 
   io.emit('presence', [...users.values()])
+
+  // =================================
+  // SPIRIT 0.9 — ИНДИКАТОР ПЕЧАТИ
+  // =================================
+
+  socket.on('dm:typing', (payload: {
+    toId?: string
+    isTyping?: boolean
+  }) => {
+    const toId = String(payload?.toId || '')
+    const isTyping = payload?.isTyping === true
+
+    if (!toId || toId === account.id) return
+
+    const recipientExists = database.accounts.some(
+      user => user.id === toId
+    )
+
+    if (!recipientExists) return
+
+    // Запоминаем, кому отправлен последний статус печати.
+    const previousTypingTo = socket.data.typingTo as string | undefined
+
+    // Если пользователь переключился на другой диалог,
+    // выключаем индикатор в предыдущем.
+    if (previousTypingTo && previousTypingTo !== toId) {
+      io.to(`user:${previousTypingTo}`).emit('dm:typing', {
+        userId: account.id,
+        isTyping: false
+      })
+    }
+
+    if (isTyping) {
+      socket.data.typingTo = toId
+
+      io.to(`user:${toId}`).emit('dm:typing', {
+        userId: account.id,
+        isTyping: true
+      })
+    } else {
+      socket.data.typingTo = undefined
+
+      io.to(`user:${toId}`).emit('dm:typing', {
+        userId: account.id,
+        isTyping: false
+      })
+    }
+  })
+
+  // =================================
+  // ПОДКЛЮЧЕНИЕ К КАНАЛУ
+  // =================================
 
   socket.on('channel:join', async (payload: { channel?: string }) => {
     const channel = payload?.channel
@@ -774,6 +914,10 @@ io.on('connection', socket => {
       messages: history
     })
   })
+
+  // =================================
+  // ОТПРАВКА СООБЩЕНИЯ В КАНАЛ
+  // =================================
 
   socket.on('chat:send', (payload: {
     text?: string
@@ -818,8 +962,22 @@ io.on('connection', socket => {
     io.to(channel).emit('message', message)
   })
 
+  // =================================
+  // ОТКЛЮЧЕНИЕ
+  // =================================
+
   socket.on('disconnect', () => {
+    const typingTo = socket.data.typingTo as string | undefined
+
+    if (typingTo) {
+      io.to(`user:${typingTo}`).emit('dm:typing', {
+        userId: account.id,
+        isTyping: false
+      })
+    }
+
     users.delete(socket.id)
+
     io.emit('presence', [...users.values()])
   })
 })
@@ -831,5 +989,5 @@ io.on('connection', socket => {
 const port = Number(process.env.PORT || 3001)
 
 httpServer.listen(port, '0.0.0.0', () => {
-  console.log(`Spirit server is running at http://localhost:${port}`)
+  console.log(`Spirit server 0.9.0 is running at http://localhost:${port}`)
 })
