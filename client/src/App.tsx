@@ -1,4 +1,3 @@
-
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { io, Socket } from 'socket.io-client'
 import {
@@ -8,6 +7,15 @@ import {
   UserPlus, X
 } from 'lucide-react'
 
+type UserRole = 'admin' | 'member'
+type ViewMode = 'server' | 'dms'
+
+type Reaction = {
+  userId: string
+  userName: string
+  emoji: string
+}
+
 type ChatMessage = {
   id: string
   user: string
@@ -15,6 +23,9 @@ type ChatMessage = {
   time: string
   channel?: string
   system?: boolean
+  authorId?: string
+  editedAt?: string | null
+  reactions?: Reaction[]
 }
 
 type PresenceUser = {
@@ -35,8 +46,6 @@ type ChannelHistory = {
   messages: ChatMessage[]
 }
 
-type UserRole = 'admin' | 'member'
-
 type DmUser = {
   id: string
   name: string
@@ -53,6 +62,8 @@ type DirectMessage = {
   text: string
   time: string
   readAt: string | null
+  editedAt?: string | null
+  reactions?: Reaction[]
 }
 
 type DmConversation = {
@@ -61,13 +72,21 @@ type DmConversation = {
   unreadCount: number
 }
 
-type ViewMode = 'server' | 'dms'
-
 const SERVER_URL =
   import.meta.env.VITE_SERVER_URL ||
   `${window.location.protocol}//${window.location.hostname}:3001`
 
 const palette = ['#9c82ff', '#55c6b0', '#f0a36d', '#e879a9', '#70a5f5']
+const reactionEmojis = ['❤️', '😂', '👍', '🔥', '🎉', '👀']
+
+const messageActionStyle: React.CSSProperties = {
+  border: 'none',
+  background: 'transparent',
+  color: '#9b91b8',
+  cursor: 'pointer',
+  padding: '2px 0',
+  fontSize: 11
+}
 
 export default function App() {
   const [socket, setSocket] = useState<Socket | null>(null)
@@ -92,20 +111,27 @@ export default function App() {
   const [activeChannel, setActiveChannel] = useState('general')
   const [showMembers, setShowMembers] = useState(true)
 
-  // Переключение между сервером и личными сообщениями
   const [viewMode, setViewMode] = useState<ViewMode>('server')
 
-  // Личные сообщения
   const [dmUsers, setDmUsers] = useState<DmUser[]>([])
   const [activeDmUser, setActiveDmUser] = useState<DmUser | null>(null)
   const [dmMessages, setDmMessages] = useState<DirectMessage[]>([])
   const [dmDraft, setDmDraft] = useState('')
   const [unread, setUnread] = useState<Record<string, number>>({})
 
-  // Spirit 0.8 — список диалогов и поиск
   const [dmConversations, setDmConversations] = useState<DmConversation[]>([])
   const [dmSearch, setDmSearch] = useState('')
   const [showNewMessage, setShowNewMessage] = useState(false)
+
+  const [isOtherTyping, setIsOtherTyping] = useState(false)
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const typingTargetRef = useRef<string | null>(null)
+
+  // Spirit 1.0 — редактирование сообщений
+  const [editingChannelId, setEditingChannelId] = useState<string | null>(null)
+  const [editingDmId, setEditingDmId] = useState<string | null>(null)
+  const [editDraft, setEditDraft] = useState('')
+  const [reactionPicker, setReactionPicker] = useState<string | null>(null)
 
   const activeChannelRef = useRef(activeChannel)
   activeChannelRef.current = activeChannel
@@ -117,7 +143,7 @@ export default function App() {
   viewModeRef.current = viewMode
 
   // =================================
-  // ЗАГРУЗКА КАНАЛОВ
+  // ЗАГРУЗКА ДАННЫХ
   // =================================
 
   async function loadChannels() {
@@ -133,7 +159,6 @@ export default function App() {
 
       const data = await response.json()
       const loadedChannels: Channel[] = data.channels || []
-
       setChannels(loadedChannels)
 
       if (
@@ -146,10 +171,6 @@ export default function App() {
       console.error('Ошибка загрузки каналов:', error)
     }
   }
-
-  // =================================
-  // ЗАГРУЗКА ПОЛЬЗОВАТЕЛЕЙ
-  // =================================
 
   async function loadDmUsers() {
     const token = localStorage.getItem('spirit-token')
@@ -169,10 +190,6 @@ export default function App() {
     }
   }
 
-  // =================================
-  // ЗАГРУЗКА ПОСЛЕДНИХ ДИАЛОГОВ
-  // =================================
-
   async function loadDmConversations() {
     const token = localStorage.getItem('spirit-token')
     if (!token) return
@@ -182,9 +199,7 @@ export default function App() {
         headers: { Authorization: `Bearer ${token}` }
       })
 
-      if (!response.ok) {
-        throw new Error('Не удалось загрузить диалоги')
-      }
+      if (!response.ok) throw new Error('Не удалось загрузить диалоги')
 
       const data = await response.json()
       setDmConversations(data.conversations || [])
@@ -192,10 +207,6 @@ export default function App() {
       console.error('Ошибка загрузки диалогов:', error)
     }
   }
-
-  // =================================
-  // НЕПРОЧИТАННЫЕ СООБЩЕНИЯ
-  // =================================
 
   async function loadUnread() {
     const token = localStorage.getItem('spirit-token')
@@ -223,25 +234,60 @@ export default function App() {
     ])
   }
 
-  // =================================
-  // ПОИСК УЧАСТНИКОВ
-  // =================================
-
   const filteredDmUsers = useMemo(() => {
     const query = dmSearch.trim().toLowerCase()
-
     if (!query) return dmUsers
-
-    return dmUsers.filter(user =>
-      user.name.toLowerCase().includes(query)
-    )
+    return dmUsers.filter(user => user.name.toLowerCase().includes(query))
   }, [dmUsers, dmSearch])
 
   // =================================
-  // ОТКРЫТИЕ ЛИЧНОГО ДИАЛОГА
+  // ИНДИКАТОР НАБОРА ТЕКСТА
+  // =================================
+
+  function stopDmTyping(targetId = typingTargetRef.current) {
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current)
+      typingTimeoutRef.current = null
+    }
+
+    if (targetId && socket?.connected) {
+      socket.emit('dm:typing', { toId: targetId, isTyping: false })
+    }
+
+    typingTargetRef.current = null
+  }
+
+  function handleDmDraftChange(value: string) {
+    setDmDraft(value)
+    const recipient = activeDmUserRef.current
+
+    if (!recipient || !socket?.connected || !connected) return
+
+    if (!value.trim()) {
+      stopDmTyping(recipient.id)
+      return
+    }
+
+    if (typingTargetRef.current !== recipient.id) {
+      stopDmTyping()
+      typingTargetRef.current = recipient.id
+      socket.emit('dm:typing', { toId: recipient.id, isTyping: true })
+    }
+
+    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
+
+    typingTimeoutRef.current = setTimeout(() => {
+      stopDmTyping(recipient.id)
+    }, 1500)
+  }
+
+  // =================================
+  // ЛИЧНЫЕ ДИАЛОГИ
   // =================================
 
   async function openDm(user: DmUser) {
+    stopDmTyping()
+    setIsOtherTyping(false)
     setViewMode('dms')
     setShowNewMessage(false)
     setDmSearch('')
@@ -249,6 +295,7 @@ export default function App() {
     activeDmUserRef.current = user
     setDmMessages([])
     setDmDraft('')
+    cancelEdit()
 
     const token = localStorage.getItem('spirit-token')
     if (!token) return
@@ -256,17 +303,11 @@ export default function App() {
     try {
       const response = await fetch(
         `${SERVER_URL}/api/dms/${encodeURIComponent(user.id)}`,
-        {
-          headers: { Authorization: `Bearer ${token}` }
-        }
+        { headers: { Authorization: `Bearer ${token}` } }
       )
 
       const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Не удалось открыть диалог')
-      }
-
+      if (!response.ok) throw new Error(data.error || 'Не удалось открыть диалог')
       if (activeDmUserRef.current?.id !== user.id) return
 
       setDmMessages(data.messages || [])
@@ -287,9 +328,7 @@ export default function App() {
 
       refreshDmData()
     } catch (error) {
-      window.alert(
-        error instanceof Error ? error.message : 'Ошибка загрузки диалога'
-      )
+      window.alert(error instanceof Error ? error.message : 'Ошибка загрузки диалога')
     }
   }
 
@@ -301,7 +340,7 @@ export default function App() {
   }
 
   // =================================
-  // ВОССТАНОВЛЕНИЕ АВТОРИЗАЦИИ
+  // АВТОРИЗАЦИЯ
   // =================================
 
   useEffect(() => {
@@ -324,24 +363,15 @@ export default function App() {
         setMyId(data.user.id)
         setRole(data.user.role || 'member')
       })
-      .catch(() => {
-        localStorage.removeItem('spirit-token')
-      })
-      .finally(() => {
-        setAuthChecked(true)
-      })
+      .catch(() => localStorage.removeItem('spirit-token'))
+      .finally(() => setAuthChecked(true))
   }, [])
 
   useEffect(() => {
     if (!name || !authChecked) return
-
     loadChannels()
     refreshDmData()
   }, [name, authChecked])
-
-  // =================================
-  // РЕГИСТРАЦИЯ И ВХОД
-  // =================================
 
   async function enter(e: FormEvent) {
     e.preventDefault()
@@ -349,20 +379,10 @@ export default function App() {
     setAuthLoading(true)
 
     try {
-      const endpoint =
-        authMode === 'register' ? '/api/register' : '/api/login'
-
-      const body =
-        authMode === 'register'
-          ? {
-              name: draftName.trim(),
-              email: email.trim(),
-              password
-            }
-          : {
-              email: email.trim(),
-              password
-            }
+      const endpoint = authMode === 'register' ? '/api/register' : '/api/login'
+      const body = authMode === 'register'
+        ? { name: draftName.trim(), email: email.trim(), password }
+        : { email: email.trim(), password }
 
       const response = await fetch(`${SERVER_URL}${endpoint}`, {
         method: 'POST',
@@ -371,13 +391,9 @@ export default function App() {
       })
 
       const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Не удалось выполнить вход')
-      }
+      if (!response.ok) throw new Error(data.error || 'Не удалось выполнить вход')
 
       localStorage.setItem('spirit-token', data.token)
-
       setName(data.user.name)
       setMyId(data.user.id)
       setRole(data.user.role || 'member')
@@ -385,18 +401,14 @@ export default function App() {
       setDraftName('')
       setViewMode('server')
     } catch (error) {
-      setAuthError(
-        error instanceof Error
-          ? error.message
-          : 'Ошибка соединения с сервером'
-      )
+      setAuthError(error instanceof Error ? error.message : 'Ошибка соединения с сервером')
     } finally {
       setAuthLoading(false)
     }
   }
 
   // =================================
-  // СОЗДАНИЕ КАНАЛА
+  // КАНАЛЫ
   // =================================
 
   async function createChannel() {
@@ -418,10 +430,7 @@ export default function App() {
       })
 
       const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Не удалось создать канал')
-      }
+      if (!response.ok) throw new Error(data.error || 'Не удалось создать канал')
 
       setChannels(data.channels || [])
       setViewMode('server')
@@ -429,24 +438,16 @@ export default function App() {
       activeDmUserRef.current = null
       setActiveChannel(data.channel.id)
     } catch (error) {
-      window.alert(
-        error instanceof Error ? error.message : 'Ошибка создания канала'
-      )
+      window.alert(error instanceof Error ? error.message : 'Ошибка создания канала')
     }
   }
-
-  // =================================
-  // УДАЛЕНИЕ КАНАЛА
-  // =================================
 
   async function deleteChannel(channel: Channel) {
     if (role !== 'admin') return
 
-    const confirmed = window.confirm(
+    if (!window.confirm(
       `Удалить канал #${channel.name}?\n\nВсе сообщения этого канала также будут удалены. Это действие нельзя отменить.`
-    )
-
-    if (!confirmed) return
+    )) return
 
     const token = localStorage.getItem('spirit-token')
 
@@ -460,37 +461,28 @@ export default function App() {
       )
 
       const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Не удалось удалить канал')
-      }
+      if (!response.ok) throw new Error(data.error || 'Не удалось удалить канал')
 
       const updatedChannels: Channel[] = data.channels || []
       setChannels(updatedChannels)
 
       if (activeChannelRef.current === channel.id) {
         setMessages([])
-
-        if (updatedChannels.length > 0) {
-          setActiveChannel(updatedChannels[0].id)
-        }
+        if (updatedChannels.length > 0) setActiveChannel(updatedChannels[0].id)
       }
     } catch (error) {
-      window.alert(
-        error instanceof Error ? error.message : 'Ошибка удаления канала'
-      )
+      window.alert(error instanceof Error ? error.message : 'Ошибка удаления канала')
     }
   }
 
   // =================================
-  // ПОДКЛЮЧЕНИЕ SOCKET.IO
+  // SOCKET.IO
   // =================================
 
   useEffect(() => {
     if (!name || !authChecked || !myId) return
 
     const token = localStorage.getItem('spirit-token')
-
     if (!token) {
       setName('')
       return
@@ -510,6 +502,13 @@ export default function App() {
 
     s.on('disconnect', () => {
       setConnected(false)
+      setIsOtherTyping(false)
+      typingTargetRef.current = null
+
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current)
+        typingTimeoutRef.current = null
+      }
     })
 
     s.on('connect_error', error => {
@@ -535,14 +534,22 @@ export default function App() {
       }
     })
 
+    s.on('message:updated', (updated: ChatMessage) => {
+      setMessages(prev =>
+        prev.map(message => message.id === updated.id ? updated : message)
+      )
+    })
+
+    s.on('message:deleted', (data: { messageId: string }) => {
+      setMessages(prev => prev.filter(message => message.id !== data.messageId))
+    })
+
     s.on('channels:updated', (updatedChannels: Channel[]) => {
       setChannels(updatedChannels)
 
       if (
         updatedChannels.length > 0 &&
-        !updatedChannels.some(
-          channel => channel.id === activeChannelRef.current
-        )
+        !updatedChannels.some(channel => channel.id === activeChannelRef.current)
       ) {
         setMessages([])
         setActiveChannel(updatedChannels[0].id)
@@ -552,15 +559,10 @@ export default function App() {
     s.on('presence', (list: PresenceUser[]) => {
       setUsers(list)
 
-      const onlineIds = new Set(
-        list.map(user => user.accountId).filter(Boolean)
-      )
+      const onlineIds = new Set(list.map(user => user.accountId).filter(Boolean))
 
       setDmUsers(prev =>
-        prev.map(user => ({
-          ...user,
-          online: onlineIds.has(user.id)
-        }))
+        prev.map(user => ({ ...user, online: onlineIds.has(user.id) }))
       )
 
       setDmConversations(prev =>
@@ -574,29 +576,23 @@ export default function App() {
       )
     })
 
-    // Новое личное сообщение
     s.on('dm:message', (message: DirectMessage) => {
       const currentDm = activeDmUserRef.current
-
       const belongsToCurrentUser =
         message.fromId === myId || message.toId === myId
 
       if (!belongsToCurrentUser) return
 
-      const otherUserId =
-        message.fromId === myId ? message.toId : message.fromId
+      const otherUserId = message.fromId === myId ? message.toId : message.fromId
 
       if (currentDm?.id === otherUserId) {
         addDmMessage(message)
 
         if (message.toId === myId) {
-          fetch(
-            `${SERVER_URL}/api/dms/${encodeURIComponent(otherUserId)}/read`,
-            {
-              method: 'POST',
-              headers: { Authorization: `Bearer ${token}` }
-            }
-          )
+          fetch(`${SERVER_URL}/api/dms/${encodeURIComponent(otherUserId)}/read`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` }
+          })
 
           setUnread(prev => {
             const next = { ...prev }
@@ -614,7 +610,46 @@ export default function App() {
       refreshDmData()
     })
 
-    // Собеседник прочитал наши сообщения
+    s.on('dm:updated', (updated: DirectMessage) => {
+      const currentUser = activeDmUserRef.current
+
+      if (
+        currentUser &&
+        (
+          (updated.fromId === myId && updated.toId === currentUser.id) ||
+          (updated.toId === myId && updated.fromId === currentUser.id)
+        )
+      ) {
+        setDmMessages(prev =>
+          prev.map(message => message.id === updated.id ? updated : message)
+        )
+      }
+
+      refreshDmData()
+    })
+
+    s.on('dm:deleted', (data: {
+      messageId: string
+      fromId: string
+      toId: string
+    }) => {
+      const currentUser = activeDmUserRef.current
+
+      if (
+        currentUser &&
+        (
+          (data.fromId === myId && data.toId === currentUser.id) ||
+          (data.toId === myId && data.fromId === currentUser.id)
+        )
+      ) {
+        setDmMessages(prev =>
+          prev.filter(message => message.id !== data.messageId)
+        )
+      }
+
+      refreshDmData()
+    })
+
     s.on('dm:read', (data: { userId: string; readAt: string }) => {
       setDmMessages(prev =>
         prev.map(message =>
@@ -625,25 +660,30 @@ export default function App() {
       )
     })
 
+    s.on('dm:typing', (data: { userId: string; isTyping: boolean }) => {
+      if (activeDmUserRef.current?.id === data.userId) {
+        setIsOtherTyping(data.isTyping)
+      }
+    })
+
     return () => {
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current)
+        typingTimeoutRef.current = null
+      }
+
+      typingTargetRef.current = null
+      setIsOtherTyping(false)
       s.disconnect()
       setSocket(null)
       setConnected(false)
     }
   }, [name, authChecked, myId])
 
-  // =================================
-  // ВХОД В ВЫБРАННЫЙ КАНАЛ
-  // =================================
-
   useEffect(() => {
     if (!socket || !connected) return
-
     setMessages([])
-
-    socket.emit('channel:join', {
-      channel: activeChannel
-    })
+    socket.emit('channel:join', { channel: activeChannel })
   }, [socket, connected, activeChannel])
 
   // =================================
@@ -651,12 +691,15 @@ export default function App() {
   // =================================
 
   function openServer() {
+    stopDmTyping()
+    setIsOtherTyping(false)
     setViewMode('server')
     setActiveDmUser(null)
     activeDmUserRef.current = null
     setDmDraft('')
     setShowNewMessage(false)
     setDmSearch('')
+    cancelEdit()
   }
 
   function openDmSection() {
@@ -667,6 +710,8 @@ export default function App() {
   }
 
   function changeChannel(channelId: string) {
+    stopDmTyping()
+    setIsOtherTyping(false)
     setViewMode('server')
 
     if (channelId === activeChannel && !activeDmUser) return
@@ -676,19 +721,13 @@ export default function App() {
     setDmDraft('')
     setMessages([])
     setActiveChannel(channelId)
+    cancelEdit()
   }
 
-  // =================================
-  // ЦВЕТ И ИМЯ
-  // =================================
-
   const myColor = useMemo(
-    () =>
-      palette[
-        Math.abs(
-          name.split('').reduce((a, c) => a + c.charCodeAt(0), 0)
-        ) % palette.length
-      ],
+    () => palette[
+      Math.abs(name.split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % palette.length
+    ],
     [name]
   )
 
@@ -703,26 +742,21 @@ export default function App() {
 
   function send(e: FormEvent) {
     e.preventDefault()
-
     const text = draft.trim()
     if (!text || !socket || !connected) return
 
-    socket.emit('chat:send', {
-      text,
-      channel: activeChannel
-    })
-
+    socket.emit('chat:send', { text, channel: activeChannel })
     setDraft('')
   }
 
   async function sendDm(e: FormEvent) {
     e.preventDefault()
-
     const text = dmDraft.trim()
     const recipient = activeDmUser
 
     if (!text || !recipient || !connected) return
 
+    stopDmTyping(recipient.id)
     const token = localStorage.getItem('spirit-token')
     if (!token) return
 
@@ -742,26 +776,349 @@ export default function App() {
       )
 
       const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Не удалось отправить сообщение')
-      }
+      if (!response.ok) throw new Error(data.error || 'Не удалось отправить сообщение')
 
       addDmMessage(data.message)
       refreshDmData()
     } catch (error) {
       setDmDraft(text)
-      window.alert(
-        error instanceof Error ? error.message : 'Ошибка отправки сообщения'
-      )
+      window.alert(error instanceof Error ? error.message : 'Ошибка отправки сообщения')
     }
   }
+
+  // =================================
+  // SPIRIT 1.0 — РЕДАКТИРОВАНИЕ
+  // =================================
+
+  function startEditChannel(message: ChatMessage) {
+    if (message.authorId !== myId) return
+    setEditingChannelId(message.id)
+    setEditingDmId(null)
+    setEditDraft(message.text)
+  }
+
+  function startEditDm(message: DirectMessage) {
+    if (message.fromId !== myId) return
+    setEditingDmId(message.id)
+    setEditingChannelId(null)
+    setEditDraft(message.text)
+  }
+
+  function cancelEdit() {
+    setEditingChannelId(null)
+    setEditingDmId(null)
+    setEditDraft('')
+  }
+
+  async function saveChannelEdit(messageId: string) {
+    const text = editDraft.trim()
+    if (!text) return
+
+    const token = localStorage.getItem('spirit-token')
+
+    try {
+      const response = await fetch(
+        `${SERVER_URL}/api/messages/${encodeURIComponent(messageId)}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ text })
+        }
+      )
+
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Не удалось изменить сообщение')
+
+      setMessages(prev =>
+        prev.map(message => message.id === messageId ? data.message : message)
+      )
+      cancelEdit()
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Ошибка редактирования')
+    }
+  }
+
+  async function saveDmEdit(message: DirectMessage) {
+    const text = editDraft.trim()
+    if (!text || !activeDmUser) return
+
+    const token = localStorage.getItem('spirit-token')
+
+    try {
+      const response = await fetch(
+        `${SERVER_URL}/api/dms/${encodeURIComponent(activeDmUser.id)}/${encodeURIComponent(message.id)}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ text })
+        }
+      )
+
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Не удалось изменить сообщение')
+
+      setDmMessages(prev =>
+        prev.map(item => item.id === message.id ? data.message : item)
+      )
+
+      cancelEdit()
+      refreshDmData()
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Ошибка редактирования')
+    }
+  }
+
+  // =================================
+  // SPIRIT 1.0 — УДАЛЕНИЕ
+  // =================================
+
+  async function deleteChannelMessage(message: ChatMessage) {
+    if (message.authorId !== myId) return
+    if (!window.confirm('Удалить это сообщение?')) return
+
+    const token = localStorage.getItem('spirit-token')
+
+    try {
+      const response = await fetch(
+        `${SERVER_URL}/api/messages/${encodeURIComponent(message.id)}`,
+        {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` }
+        }
+      )
+
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Не удалось удалить сообщение')
+
+      setMessages(prev => prev.filter(item => item.id !== message.id))
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Ошибка удаления')
+    }
+  }
+
+  async function deleteDmMessage(message: DirectMessage) {
+    if (message.fromId !== myId || !activeDmUser) return
+    if (!window.confirm('Удалить это личное сообщение?')) return
+
+    const token = localStorage.getItem('spirit-token')
+
+    try {
+      const response = await fetch(
+        `${SERVER_URL}/api/dms/${encodeURIComponent(activeDmUser.id)}/${encodeURIComponent(message.id)}`,
+        {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` }
+        }
+      )
+
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Не удалось удалить сообщение')
+
+      setDmMessages(prev => prev.filter(item => item.id !== message.id))
+      refreshDmData()
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Ошибка удаления')
+    }
+  }
+
+  // =================================
+  // SPIRIT 1.0 — РЕАКЦИИ
+  // =================================
+
+  async function toggleChannelReaction(message: ChatMessage, emoji: string) {
+    const token = localStorage.getItem('spirit-token')
+
+    try {
+      const response = await fetch(
+        `${SERVER_URL}/api/messages/${encodeURIComponent(message.id)}/reactions`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ emoji })
+        }
+      )
+
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Не удалось поставить реакцию')
+
+      setMessages(prev =>
+        prev.map(item => item.id === message.id ? data.message : item)
+      )
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Ошибка реакции')
+    }
+  }
+
+  async function toggleDmReaction(message: DirectMessage, emoji: string) {
+    if (!activeDmUser) return
+
+    const token = localStorage.getItem('spirit-token')
+
+    try {
+      const response = await fetch(
+        `${SERVER_URL}/api/dms/${encodeURIComponent(activeDmUser.id)}/${encodeURIComponent(message.id)}/reactions`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ emoji })
+        }
+      )
+
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Не удалось поставить реакцию')
+
+      setDmMessages(prev =>
+        prev.map(item => item.id === message.id ? data.message : item)
+      )
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Ошибка реакции')
+    }
+  }
+
+  function renderReactions(
+  messageId: string,
+  reactions: Reaction[] | undefined,
+  onReact: (emoji: string) => void
+) {
+  const grouped = (reactions || []).reduce<
+    { emoji: string; count: number; mine: boolean }[]
+  >((result, reaction) => {
+    const existing = result.find(item => item.emoji === reaction.emoji)
+
+    if (existing) {
+      existing.count += 1
+      if (reaction.userId === myId) existing.mine = true
+    } else {
+      result.push({
+        emoji: reaction.emoji,
+        count: 1,
+        mine: reaction.userId === myId
+      })
+    }
+
+    return result
+  }, [])
+
+  return (
+    <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 5,
+      marginTop: 7
+    }}>
+      {grouped.map(item => (
+        <button
+          key={item.emoji}
+          type="button"
+          onClick={() => onReact(item.emoji)}
+          title="Убрать или поставить реакцию"
+          style={{
+            border: item.mine
+              ? '1px solid #9c82ff'
+              : '1px solid rgba(255,255,255,0.1)',
+            background: item.mine
+              ? 'rgba(156,130,255,0.22)'
+              : 'rgba(255,255,255,0.05)',
+            color: '#eee9ff',
+            borderRadius: 12,
+            padding: '4px 9px',
+            cursor: 'pointer',
+            fontSize: 12
+          }}
+        >
+          {item.emoji} {item.count}
+        </button>
+      ))}
+
+      <div style={{ position: 'relative' }}>
+        <button
+          type="button"
+          onClick={() =>
+            setReactionPicker(prev => prev === messageId ? null : messageId)
+          }
+          title="Добавить реакцию"
+          style={{
+            width: 27,
+            height: 25,
+            border: '1px solid rgba(255,255,255,0.1)',
+            background: reactionPicker === messageId
+              ? 'rgba(156,130,255,0.2)'
+              : 'rgba(255,255,255,0.05)',
+            color: '#b9a7ff',
+            borderRadius: 9,
+            cursor: 'pointer',
+            fontSize: 17,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
+        >
+          +
+        </button>
+
+        {reactionPicker === messageId && (
+          <div style={{
+            position: 'absolute',
+            left: 0,
+            bottom: 32,
+            zIndex: 20,
+            display: 'flex',
+            gap: 5,
+            padding: 8,
+            background: '#29243b',
+            border: '1px solid rgba(255,255,255,0.12)',
+            borderRadius: 12,
+            boxShadow: '0 8px 25px rgba(0,0,0,0.35)'
+          }}>
+            {reactionEmojis.map(emoji => (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => {
+                  onReact(emoji)
+                  setReactionPicker(null)
+                }}
+                title={`Поставить ${emoji}`}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  borderRadius: 7,
+                  padding: 5,
+                  cursor: 'pointer',
+                  fontSize: 19
+                }}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
 
   // =================================
   // ВЫХОД
   // =================================
 
   function logout() {
+    stopDmTyping()
+    setIsOtherTyping(false)
+
     localStorage.removeItem('spirit-token')
     localStorage.removeItem('spirit-name')
 
@@ -786,10 +1143,11 @@ export default function App() {
     setConnected(false)
     setActiveChannel('general')
     setViewMode('server')
+    cancelEdit()
   }
 
   // =================================
-  // ЗАГРУЗКА
+  // ЭКРАН ЗАГРУЗКИ
   // =================================
 
   if (!authChecked) {
@@ -887,11 +1245,7 @@ export default function App() {
 
             {authError && <div className="auth-error">{authError}</div>}
 
-            <button
-              className="primary wide"
-              type="submit"
-              disabled={authLoading}
-            >
+            <button className="primary wide" type="submit" disabled={authLoading}>
               {authLoading
                 ? 'Подождите...'
                 : authMode === 'login'
@@ -900,9 +1254,7 @@ export default function App() {
             </button>
           </form>
 
-          <small>
-            Твоё пространство. Твои люди. Твой Spirit.
-          </small>
+          <small>Твоё пространство. Твои люди. Твой Spirit.</small>
         </div>
 
         <div className="welcome-glow" />
@@ -920,7 +1272,6 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      {/* ЛЕВАЯ ПАНЕЛЬ НАВИГАЦИИ */}
       <aside className="rail">
         <div className="rail-logo">S</div>
         <div className="rail-divider" />
@@ -940,19 +1291,16 @@ export default function App() {
           style={{ position: 'relative' }}
         >
           <MessageCircle size={19} />
-
           {Object.values(unread).some(count => count > 0) && (
-            <i
-              style={{
-                position: 'absolute',
-                right: 5,
-                top: 5,
-                width: 8,
-                height: 8,
-                borderRadius: '50%',
-                background: '#e879a9'
-              }}
-            />
+            <i style={{
+              position: 'absolute',
+              right: 5,
+              top: 5,
+              width: 8,
+              height: 8,
+              borderRadius: '50%',
+              background: '#e879a9'
+            }} />
           )}
         </button>
 
@@ -967,18 +1315,13 @@ export default function App() {
         </div>
       </aside>
 
-      {/* БОКОВАЯ ПАНЕЛЬ */}
       <aside className="sidebar">
         <button className="workspace-switch">
           <div className="mini-mark">S</div>
           <span>
-            <b>
-              {viewMode === 'dms' ? 'Личные сообщения' : 'Spirit Space'}
-            </b>
+            <b>{viewMode === 'dms' ? 'Личные сообщения' : 'Spirit Space'}</b>
             <small>
-              {viewMode === 'dms'
-                ? 'Твои личные переписки'
-                : 'Приватное сообщество'}
+              {viewMode === 'dms' ? 'Твои личные переписки' : 'Приватное сообщество'}
             </small>
           </span>
           <ChevronDown size={16} />
@@ -987,10 +1330,8 @@ export default function App() {
         <div className="sidebar-scroll">
           {viewMode === 'server' ? (
             <>
-              {/* КАНАЛЫ СЕРВЕРА */}
               <div className="section-label">
                 ТВОИ КАНАЛЫ
-
                 {role === 'admin' && (
                   <button title="Создать канал" onClick={createChannel}>
                     <Plus size={15} />
@@ -1010,11 +1351,7 @@ export default function App() {
                     }}
                   >
                     <button
-                      className={`channel ${
-                        activeChannel === channel.id && viewMode === 'server'
-                          ? 'selected'
-                          : ''
-                      }`}
+                      className={`channel ${activeChannel === channel.id && viewMode === 'server' ? 'selected' : ''}`}
                       onClick={() => changeChannel(channel.id)}
                       style={{ flex: 1, minWidth: 0 }}
                     >
@@ -1048,17 +1385,12 @@ export default function App() {
                 ))}
 
                 {channels.length === 0 && (
-                  <p style={{
-                    padding: '8px 12px',
-                    color: '#8e88a6',
-                    fontSize: 12
-                  }}>
+                  <p style={{ padding: '8px 12px', color: '#8e88a6', fontSize: 12 }}>
                     Загружаем каналы...
                   </p>
                 )}
               </div>
 
-              {/* ГОЛОСОВЫЕ КОМНАТЫ */}
               <div className="section-label voice-label" style={{ marginTop: 25 }}>
                 ГОЛОСОВЫЕ КОМНАТЫ
                 <button title="Добавить комнату">
@@ -1080,19 +1412,15 @@ export default function App() {
               </div>
 
               <div className="sidebar-promo">
-                <div className="promo-icon">
-                  <Sparkles size={17} />
-                </div>
+                <div className="promo-icon"><Sparkles size={17} /></div>
                 <b>Твоё место.</b>
                 <p>Только свои люди. Только ваши правила.</p>
               </div>
             </>
           ) : (
             <>
-              {/* ЛИЧНЫЕ СООБЩЕНИЯ */}
               <div className="section-label">
                 ЛИЧНЫЕ СООБЩЕНИЯ
-
                 <button
                   title="Новое сообщение"
                   onClick={() => {
@@ -1110,36 +1438,23 @@ export default function App() {
                   setShowNewMessage(true)
                   setDmSearch('')
                 }}
-                style={{
-                  width: '100%',
-                  color: '#b9a7ff',
-                  marginBottom: 10
-                }}
+                style={{ width: '100%', color: '#b9a7ff', marginBottom: 10 }}
               >
                 <Plus size={17} />
                 Новое сообщение
               </button>
 
-              {/* ПОИСК */}
               <div style={{ position: 'relative', margin: '0 0 16px' }}>
                 <Search
                   size={15}
-                  style={{
-                    position: 'absolute',
-                    left: 11,
-                    top: 11,
-                    color: '#8e88a6'
-                  }}
+                  style={{ position: 'absolute', left: 11, top: 11, color: '#8e88a6' }}
                 />
 
                 <input
                   value={dmSearch}
                   onChange={e => {
                     setDmSearch(e.target.value)
-
-                    if (e.target.value.trim()) {
-                      setShowNewMessage(true)
-                    }
+                    if (e.target.value.trim()) setShowNewMessage(true)
                   }}
                   placeholder="Поиск участников..."
                   style={{
@@ -1178,7 +1493,6 @@ export default function App() {
                 <>
                   <div className="section-label">
                     НОВЫЙ ДИАЛОГ
-
                     <button
                       title="Закрыть поиск"
                       onClick={() => {
@@ -1193,9 +1507,7 @@ export default function App() {
                   {filteredDmUsers.map(user => (
                     <button
                       key={user.id}
-                      className={`channel dm-channel ${
-                        activeDmUser?.id === user.id ? 'selected' : ''
-                      }`}
+                      className={`channel dm-channel ${activeDmUser?.id === user.id ? 'selected' : ''}`}
                       onClick={() => openDm(user)}
                       style={{ width: '100%' }}
                     >
@@ -1211,19 +1523,16 @@ export default function App() {
                         }}
                       >
                         {user.name.slice(0, 1).toUpperCase()}
-
-                        <i
-                          style={{
-                            position: 'absolute',
-                            right: -2,
-                            bottom: -1,
-                            width: 8,
-                            height: 8,
-                            borderRadius: '50%',
-                            border: '2px solid #211d30',
-                            background: user.online ? '#55c6b0' : '#777185'
-                          }}
-                        />
+                        <i style={{
+                          position: 'absolute',
+                          right: -2,
+                          bottom: -1,
+                          width: 8,
+                          height: 8,
+                          borderRadius: '50%',
+                          border: '2px solid #211d30',
+                          background: user.online ? '#55c6b0' : '#777185'
+                        }} />
                       </span>
 
                       <span style={{
@@ -1235,17 +1544,12 @@ export default function App() {
                       }}>
                         {user.name}
                       </span>
-
                       <UserPlus size={14} />
                     </button>
                   ))}
 
                   {filteredDmUsers.length === 0 && (
-                    <p style={{
-                      padding: '8px 12px',
-                      color: '#8e88a6',
-                      fontSize: 12
-                    }}>
+                    <p style={{ padding: '8px 12px', color: '#8e88a6', fontSize: 12 }}>
                       Участники не найдены
                     </p>
                   )}
@@ -1254,11 +1558,7 @@ export default function App() {
                 <>
                   <div className="section-label">
                     ПОСЛЕДНИЕ ДИАЛОГИ
-
-                    <button
-                      title="Обновить"
-                      onClick={refreshDmData}
-                    >
+                    <button title="Обновить" onClick={refreshDmData}>
                       <Plus size={15} />
                     </button>
                   </div>
@@ -1271,15 +1571,9 @@ export default function App() {
                     return (
                       <button
                         key={user.id}
-                        className={`channel dm-channel ${
-                          activeDmUser?.id === user.id ? 'selected' : ''
-                        }`}
+                        className={`channel dm-channel ${activeDmUser?.id === user.id ? 'selected' : ''}`}
                         onClick={() => openDm(user)}
-                        style={{
-                          width: '100%',
-                          alignItems: 'center',
-                          minHeight: 48
-                        }}
+                        style={{ width: '100%', alignItems: 'center', minHeight: 48 }}
                       >
                         <span
                           className="avatar"
@@ -1293,19 +1587,16 @@ export default function App() {
                           }}
                         >
                           {user.name.slice(0, 1).toUpperCase()}
-
-                          <i
-                            style={{
-                              position: 'absolute',
-                              right: -2,
-                              bottom: -1,
-                              width: 8,
-                              height: 8,
-                              borderRadius: '50%',
-                              border: '2px solid #211d30',
-                              background: user.online ? '#55c6b0' : '#777185'
-                            }}
-                          />
+                          <i style={{
+                            position: 'absolute',
+                            right: -2,
+                            bottom: -1,
+                            width: 8,
+                            height: 8,
+                            borderRadius: '50%',
+                            border: '2px solid #211d30',
+                            background: user.online ? '#55c6b0' : '#777185'
+                          }} />
                         </span>
 
                         <span style={{
@@ -1345,10 +1636,7 @@ export default function App() {
                           gap: 4,
                           flexShrink: 0
                         }}>
-                          <small style={{
-                            fontSize: 9,
-                            color: '#8e88a6'
-                          }}>
+                          <small style={{ fontSize: 9, color: '#8e88a6' }}>
                             {lastMessage.time}
                           </small>
 
@@ -1374,11 +1662,7 @@ export default function App() {
                   })}
 
                   {dmConversations.length === 0 && (
-                    <p style={{
-                      padding: '8px 12px',
-                      color: '#8e88a6',
-                      fontSize: 12
-                    }}>
+                    <p style={{ padding: '8px 12px', color: '#8e88a6', fontSize: 12 }}>
                       Пока нет переписок. Нажми «Новое сообщение», чтобы начать.
                     </p>
                   )}
@@ -1397,7 +1681,6 @@ export default function App() {
           )}
         </div>
 
-        {/* ПРОФИЛЬ */}
         <div className="profile-bar">
           <div className="avatar" style={{ background: myColor }}>
             {name.slice(0, 1).toUpperCase()}
@@ -1427,18 +1710,18 @@ export default function App() {
         <header className="topbar">
           <div className="channel-heading">
             <div className="hash-icon">
-              {isDmOpen
-                ? <MessageCircle size={20} />
-                : <Hash size={20} />}
+              {isDmOpen ? <MessageCircle size={20} /> : <Hash size={20} />}
             </div>
 
             <div>
               <b>{currentTitle}</b>
               <small>
                 {isDmOpen
-                  ? activeDmUser?.online
-                    ? 'В сети'
-                    : 'Не в сети'
+                  ? isOtherTyping
+                    ? 'Печатает…'
+                    : activeDmUser?.online
+                      ? 'В сети'
+                      : 'Не в сети'
                   : viewMode === 'dms'
                     ? 'Твои личные переписки'
                     : 'Место, где собираются свои'}
@@ -1504,14 +1787,10 @@ export default function App() {
                     <div
                       className="avatar message-avatar"
                       style={{
-                        background: isMine
-                          ? myColor
-                          : activeDmUser?.color || '#9c82ff'
+                        background: isMine ? myColor : activeDmUser?.color || '#9c82ff'
                       }}
                     >
-                      {(isMine ? name : message.fromName)
-                        .slice(0, 1)
-                        .toUpperCase()}
+                      {(isMine ? name : message.fromName).slice(0, 1).toUpperCase()}
                     </div>
 
                     <div className="message-body">
@@ -1520,13 +1799,93 @@ export default function App() {
                         <time>{message.time}</time>
                       </div>
 
-                      <p>{message.text}</p>
+                      {editingDmId === message.id ? (
+                        <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                          <input
+                            value={editDraft}
+                            onChange={e => setEditDraft(e.target.value)}
+                            maxLength={2000}
+                            autoFocus
+                            style={{
+                              flex: 1,
+                              minWidth: 0,
+                              background: '#211d30',
+                              color: '#eee9ff',
+                              border: '1px solid #9c82ff',
+                              borderRadius: 6,
+                              padding: 7
+                            }}
+                          />
+                          <button
+                            onClick={() => saveDmEdit(message)}
+                            style={{
+                              background: '#8b6cf0',
+                              color: '#ffffff',
+                              border: 'none',
+                              borderRadius: 7,
+                              padding: '7px 12px',
+                              cursor: 'pointer',
+                              fontSize: 12,
+                              fontWeight: 600,
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            Сохранить
+                          </button>
+                          <button
+                            onClick={() => setEditingDmId(null)}
+                            style={{
+                              background: '#302a43',
+                              color: '#eee9ff',
+                              border: '1px solid rgba(255,255,255,0.12)',
+                              borderRadius: 7,
+                              padding: '7px 12px',
+                              cursor: 'pointer',
+                              fontSize: 12,
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            Отмена
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <p>{message.text}</p>
+                          {message.editedAt && (
+                            <small style={{ color: '#8e88a6', fontSize: 10 }}>
+                              изменено
+                            </small>
+                          )}
+                        </>
+                      )}
+
+                      {renderReactions(
+                        message.id,
+                        message.reactions,
+                        emoji => toggleDmReaction(message, emoji)
+                      )}
+
+                      {isMine && editingDmId !== message.id && (
+                        <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
+                          <button
+                            type="button"
+                            onClick={() => startEditDm(message)}
+                            style={messageActionStyle}
+                          >
+                            Изменить
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteDmMessage(message)}
+                            style={messageActionStyle}
+                          >
+                            Удалить
+                          </button>
+                        </div>
+                      )}
 
                       {isMine && (
-                        <small style={{
-                          color: '#9b91b8',
-                          fontSize: 10
-                        }}>
+                        <small style={{ color: '#9b91b8', fontSize: 10 }}>
                           {message.readAt ? 'Прочитано' : 'Отправлено'}
                         </small>
                       )}
@@ -1540,10 +1899,8 @@ export default function App() {
               <div className="intro-symbol">
                 <MessageCircle size={27} />
               </div>
-
               <h2>Личные сообщения</h2>
               <p>Выбери участника слева, чтобы начать переписку.</p>
-
               <div className="intro-line">
                 <span /> ТВОИ ЛИЧНЫЕ ДИАЛОГИ <span />
               </div>
@@ -1554,11 +1911,8 @@ export default function App() {
                 <div className="intro-symbol">
                   <Hash size={27} />
                 </div>
-
                 <h2>Добро пожаловать в #{channelName}!</h2>
-
                 <p>Это начало вашей истории. Напиши первое сообщение.</p>
-
                 <div className="intro-line">
                   <span /> SPIRIT COMMUNITY <span />
                 </div>
@@ -1572,14 +1926,11 @@ export default function App() {
                   <div
                     className="avatar message-avatar"
                     style={{
-                      background:
-                        palette[
-                          Math.abs(
-                            m.user
-                              .split('')
-                              .reduce((a, c) => a + c.charCodeAt(0), 0)
-                          ) % palette.length
-                        ]
+                      background: palette[
+                        Math.abs(
+                          m.user.split('').reduce((a, c) => a + c.charCodeAt(0), 0)
+                        ) % palette.length
+                      ]
                     }}
                   >
                     {m.user.slice(0, 1).toUpperCase()}
@@ -1590,7 +1941,66 @@ export default function App() {
                       <b>{m.user}</b>
                       <time>{m.time}</time>
                     </div>
-                    <p>{m.text}</p>
+
+                    {editingChannelId === m.id ? (
+                      <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                        <input
+                          value={editDraft}
+                          onChange={e => setEditDraft(e.target.value)}
+                          maxLength={2000}
+                          autoFocus
+                          style={{
+                            flex: 1,
+                            minWidth: 0,
+                            background: '#211d30',
+                            color: '#eee9ff',
+                            border: '1px solid #9c82ff',
+                            borderRadius: 6,
+                            padding: 7
+                          }}
+                        />
+                        <button type="button" onClick={() => saveChannelEdit(m.id)}>
+                          Сохранить
+                        </button>
+                        <button type="button" onClick={cancelEdit}>
+                          Отмена
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <p>{m.text}</p>
+                        {m.editedAt && (
+                          <small style={{ color: '#8e88a6', fontSize: 10 }}>
+                            изменено
+                          </small>
+                        )}
+                      </>
+                    )}
+
+                    {!m.system && renderReactions(
+                      m.id,
+                      m.reactions,
+                      emoji => toggleChannelReaction(m, emoji)
+                    )}
+
+                    {m.authorId === myId && editingChannelId !== m.id && (
+                      <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
+                        <button
+                          type="button"
+                          onClick={() => startEditChannel(m)}
+                          style={messageActionStyle}
+                        >
+                          Изменить
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteChannelMessage(m)}
+                          style={messageActionStyle}
+                        >
+                          Удалить
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </article>
               ))}
@@ -1602,34 +2012,22 @@ export default function App() {
         <div className="composer-wrap">
           {isDmOpen ? (
             <form className="composer" onSubmit={sendDm}>
-              <button
-                type="button"
-                className="composer-plus"
-                title="Вложения (скоро)"
-              >
+              <button type="button" className="composer-plus" title="Вложения (скоро)">
                 <Plus size={20} />
               </button>
 
               <input
                 value={dmDraft}
-                onChange={e => setDmDraft(e.target.value)}
+                onChange={e => handleDmDraftChange(e.target.value)}
                 placeholder={`Написать ${activeDmUser?.name}...`}
                 maxLength={2000}
               />
 
-              <button
-                type="button"
-                className="icon-button composer-tool"
-                title="Файлы (скоро)"
-              >
+              <button type="button" className="icon-button composer-tool" title="Файлы (скоро)">
                 <Paperclip size={18} />
               </button>
 
-              <button
-                type="button"
-                className="icon-button composer-tool"
-                title="Реакции (скоро)"
-              >
+              <button type="button" className="icon-button composer-tool" title="Реакции (скоро)">
                 <Smile size={19} />
               </button>
 
@@ -1644,11 +2042,7 @@ export default function App() {
             </form>
           ) : viewMode === 'server' ? (
             <form className="composer" onSubmit={send}>
-              <button
-                type="button"
-                className="composer-plus"
-                title="Вложения (скоро)"
-              >
+              <button type="button" className="composer-plus" title="Вложения (скоро)">
                 <Plus size={20} />
               </button>
 
@@ -1658,19 +2052,11 @@ export default function App() {
                 placeholder={`Написать в #${channelName}...`}
               />
 
-              <button
-                type="button"
-                className="icon-button composer-tool"
-                title="Файлы (скоро)"
-              >
+              <button type="button" className="icon-button composer-tool" title="Файлы (скоро)">
                 <Paperclip size={18} />
               </button>
 
-              <button
-                type="button"
-                className="icon-button composer-tool"
-                title="Реакции (скоро)"
-              >
+              <button type="button" className="icon-button composer-tool" title="Реакции (скоро)">
                 <Smile size={19} />
               </button>
 
@@ -1694,7 +2080,7 @@ export default function App() {
         </div>
       </main>
 
-      {/* СПИСОК УЧАСТНИКОВ — ТОЛЬКО В СЕРВЕРЕ */}
+      {/* СПИСОК УЧАСТНИКОВ */}
       {showMembers && viewMode === 'server' && (
         <aside className="members">
           <div className="members-title">
@@ -1731,18 +2117,10 @@ export default function App() {
               }}
               title={`Написать ${user.name}`}
             >
-              <div
-                className="avatar small-avatar"
-                style={{ background: user.color }}
-              >
+              <div className="avatar small-avatar" style={{ background: user.color }}>
                 {user.name.slice(0, 1).toUpperCase()}
-                <i
-                  style={{
-                    background: user.online ? '#55c6b0' : '#777185'
-                  }}
-                />
+                <i style={{ background: user.online ? '#55c6b0' : '#777185' }} />
               </div>
-
               <span>
                 {user.name}
                 {user.role === 'admin' && <small>Администратор</small>}

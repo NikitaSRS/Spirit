@@ -47,12 +47,21 @@ type Account = {
   role: 'admin' | 'member'
 }
 
+type Reaction = {
+  userId: string
+  userName: string
+  emoji: string
+}
+
 type ChatMessage = {
   id: string
   user: string
+  authorId?: string
   text: string
   time: string
   channel: string
+  editedAt?: string | null
+  reactions?: Reaction[]
 }
 
 type DirectMessage = {
@@ -63,6 +72,8 @@ type DirectMessage = {
   text: string
   time: string
   readAt: string | null
+  editedAt?: string | null
+  reactions?: Reaction[]
 }
 
 type Database = {
@@ -123,11 +134,16 @@ function loadDatabase(): Database {
       (message: Partial<ChatMessage>) => ({
         id: message.id || randomUUID(),
         user: message.user || 'Неизвестный',
+        authorId: message.authorId || undefined,
         text: message.text || '',
         time: message.time || '',
         channel: message.channel && validChannelIds.includes(message.channel)
           ? message.channel
-          : 'general'
+          : 'general',
+        editedAt: message.editedAt || null,
+        reactions: Array.isArray(message.reactions)
+          ? message.reactions
+          : []
       })
     )
 
@@ -145,7 +161,11 @@ function loadDatabase(): Database {
               fromName: message.fromName || 'Неизвестный',
               text: message.text || '',
               time: message.time || '',
-              readAt: message.readAt || null
+              readAt: message.readAt || null,
+              editedAt: message.editedAt || null,
+              reactions: Array.isArray(message.reactions)
+                ? message.reactions
+                : []
             }))
         : []
 
@@ -275,6 +295,38 @@ function formatTime() {
 }
 
 // ================================
+// ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ 1.0
+// ================================
+
+function normalizeEmoji(value: unknown): string {
+  return String(value || '').trim().slice(0, 16)
+}
+
+function emitChannelMessageUpdate(message: ChatMessage) {
+  io.to(message.channel).emit('message:updated', message)
+}
+
+function emitChannelMessageDelete(channelId: string, messageId: string) {
+  io.to(channelId).emit('message:deleted', { messageId })
+}
+
+function emitDmMessageUpdate(message: DirectMessage) {
+  io.to(`user:${message.fromId}`).emit('dm:updated', message)
+  io.to(`user:${message.toId}`).emit('dm:updated', message)
+}
+
+function emitDmMessageDelete(message: DirectMessage) {
+  const payload = {
+    messageId: message.id,
+    fromId: message.fromId,
+    toId: message.toId
+  }
+
+  io.to(`user:${message.fromId}`).emit('dm:deleted', payload)
+  io.to(`user:${message.toId}`).emit('dm:deleted', payload)
+}
+
+// ================================
 // SOCKET.IO
 // ================================
 
@@ -283,7 +335,7 @@ const httpServer = createServer(app)
 const io = new Server(httpServer, {
   cors: {
     origin: true,
-    methods: ['GET', 'POST']
+    methods: ['GET', 'POST', 'PATCH', 'DELETE']
   },
   maxHttpBufferSize: 1e6
 })
@@ -311,7 +363,7 @@ app.get('/health', (_req, res) => {
   res.json({
     ok: true,
     app: 'Spirit',
-    version: '0.9.0'
+    version: '1.0.0'
   })
 })
 
@@ -549,6 +601,165 @@ app.get('/api/users', (req, res) => {
 })
 
 // ================================
+// SPIRIT 1.0 — РЕДАКТИРОВАНИЕ СООБЩЕНИЙ КАНАЛОВ
+// ================================
+
+app.patch('/api/messages/:messageId', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  const message = database.messages.find(
+    item => item.id === req.params.messageId
+  )
+
+  if (!message) {
+    return res.status(404).json({
+      error: 'Сообщение не найдено'
+    })
+  }
+
+  if (message.authorId !== account.id) {
+    return res.status(403).json({
+      error: 'Редактировать можно только свои сообщения'
+    })
+  }
+
+  const text = String(req.body?.text || '').trim()
+
+  if (!text || text.length > 2000) {
+    return res.status(400).json({
+      error: 'Сообщение должно содержать от 1 до 2000 символов'
+    })
+  }
+
+  message.text = text
+  message.editedAt = new Date().toISOString()
+
+  saveDatabase()
+  emitChannelMessageUpdate(message)
+
+  res.json({ message })
+})
+
+// ================================
+// УДАЛЕНИЕ СООБЩЕНИЙ КАНАЛОВ
+// ================================
+
+app.delete('/api/messages/:messageId', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  const index = database.messages.findIndex(
+    item => item.id === req.params.messageId
+  )
+
+  if (index === -1) {
+    return res.status(404).json({
+      error: 'Сообщение не найдено'
+    })
+  }
+
+  const message = database.messages[index]
+
+  if (message.authorId !== account.id) {
+    return res.status(403).json({
+      error: 'Удалять можно только свои сообщения'
+    })
+  }
+
+  database.messages.splice(index, 1)
+  saveDatabase()
+
+  emitChannelMessageDelete(message.channel, message.id)
+
+  res.json({ ok: true })
+})
+
+// ================================
+// РЕАКЦИИ НА СООБЩЕНИЯ КАНАЛОВ
+// ================================
+
+app.post('/api/messages/:messageId/reactions', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  const message = database.messages.find(
+    item => item.id === req.params.messageId
+  )
+
+  if (!message) {
+    return res.status(404).json({
+      error: 'Сообщение не найдено'
+    })
+  }
+
+  const emoji = normalizeEmoji(req.body?.emoji)
+
+  if (!emoji || emoji.length > 16) {
+    return res.status(400).json({
+      error: 'Некорректная реакция'
+    })
+  }
+
+  if (!message.reactions) {
+    message.reactions = []
+  }
+
+  const existingIndex = message.reactions.findIndex(
+    reaction =>
+      reaction.userId === account.id &&
+      reaction.emoji === emoji
+  )
+
+  let added = false
+
+  if (existingIndex !== -1) {
+    message.reactions.splice(existingIndex, 1)
+  } else {
+    const userReactionCount = message.reactions.filter(
+      reaction => reaction.userId === account.id
+    ).length
+
+    if (userReactionCount >= 20) {
+      return res.status(400).json({
+        error: 'Можно поставить не более 20 реакций на одно сообщение'
+      })
+    }
+
+    message.reactions.push({
+      userId: account.id,
+      userName: account.name,
+      emoji
+    })
+
+    added = true
+  }
+
+  saveDatabase()
+  emitChannelMessageUpdate(message)
+
+  res.json({
+    added,
+    message
+  })
+})
+
+// ================================
 // SPIRIT 0.8 — СПИСОК ДИАЛОГОВ
 // ================================
 
@@ -737,7 +948,9 @@ app.post('/api/dms/:userId', (req, res) => {
     fromName: account.name,
     text,
     time: formatTime(),
-    readAt: null
+    readAt: null,
+    editedAt: null,
+    reactions: []
   }
 
   database.directMessages.push(message)
@@ -747,6 +960,184 @@ app.post('/api/dms/:userId', (req, res) => {
   io.to(`user:${otherUser.id}`).emit('dm:message', message)
 
   res.status(201).json({ message })
+})
+
+// ================================
+// SPIRIT 1.0 — РЕДАКТИРОВАНИЕ ЛИЧНЫХ СООБЩЕНИЙ
+// ================================
+
+app.patch('/api/dms/:userId/:messageId', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  const otherUserId = req.params.userId
+
+  const message = database.directMessages.find(
+    item =>
+      item.id === req.params.messageId &&
+      (
+        (item.fromId === account.id && item.toId === otherUserId) ||
+        (item.fromId === otherUserId && item.toId === account.id)
+      )
+  )
+
+  if (!message) {
+    return res.status(404).json({
+      error: 'Сообщение не найдено'
+    })
+  }
+
+  if (message.fromId !== account.id) {
+    return res.status(403).json({
+      error: 'Редактировать можно только свои сообщения'
+    })
+  }
+
+  const text = String(req.body?.text || '').trim()
+
+  if (!text || text.length > 2000) {
+    return res.status(400).json({
+      error: 'Сообщение должно содержать от 1 до 2000 символов'
+    })
+  }
+
+  message.text = text
+  message.editedAt = new Date().toISOString()
+
+  saveDatabase()
+  emitDmMessageUpdate(message)
+
+  res.json({ message })
+})
+
+// ================================
+// УДАЛЕНИЕ ЛИЧНЫХ СООБЩЕНИЙ
+// ================================
+
+app.delete('/api/dms/:userId/:messageId', (req, res) => {
+  const account = getRequestAccount(req)
+  const otherUserId = req.params.userId
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  const index = database.directMessages.findIndex(
+    item =>
+      item.id === req.params.messageId &&
+      (
+        (item.fromId === account.id && item.toId === otherUserId) ||
+        (item.fromId === otherUserId && item.toId === account.id)
+      )
+  )
+
+  if (index === -1) {
+    return res.status(404).json({
+      error: 'Сообщение не найдено'
+    })
+  }
+
+  const message = database.directMessages[index]
+
+  if (message.fromId !== account.id) {
+    return res.status(403).json({
+      error: 'Удалять можно только свои сообщения'
+    })
+  }
+
+  database.directMessages.splice(index, 1)
+  saveDatabase()
+
+  emitDmMessageDelete(message)
+
+  res.json({ ok: true })
+})
+
+// ================================
+// РЕАКЦИИ НА ЛИЧНЫЕ СООБЩЕНИЯ
+// ================================
+
+app.post('/api/dms/:userId/:messageId/reactions', (req, res) => {
+  const account = getRequestAccount(req)
+  const otherUserId = req.params.userId
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  const message = database.directMessages.find(
+    item =>
+      item.id === req.params.messageId &&
+      (
+        (item.fromId === account.id && item.toId === otherUserId) ||
+        (item.fromId === otherUserId && item.toId === account.id)
+      )
+  )
+
+  if (!message) {
+    return res.status(404).json({
+      error: 'Сообщение не найдено'
+    })
+  }
+
+  const emoji = normalizeEmoji(req.body?.emoji)
+
+  if (!emoji || emoji.length > 16) {
+    return res.status(400).json({
+      error: 'Некорректная реакция'
+    })
+  }
+
+  if (!message.reactions) {
+    message.reactions = []
+  }
+
+  const existingIndex = message.reactions.findIndex(
+    reaction =>
+      reaction.userId === account.id &&
+      reaction.emoji === emoji
+  )
+
+  let added = false
+
+  if (existingIndex !== -1) {
+    message.reactions.splice(existingIndex, 1)
+  } else {
+    const userReactionCount = message.reactions.filter(
+      reaction => reaction.userId === account.id
+    ).length
+
+    if (userReactionCount >= 20) {
+      return res.status(400).json({
+        error: 'Можно поставить не более 20 реакций на одно сообщение'
+      })
+    }
+
+    message.reactions.push({
+      userId: account.id,
+      userName: account.name,
+      emoji
+    })
+
+    added = true
+  }
+
+  saveDatabase()
+  emitDmMessageUpdate(message)
+
+  res.json({
+    added,
+    message
+  })
 })
 
 // ================================
@@ -852,11 +1243,8 @@ io.on('connection', socket => {
 
     if (!recipientExists) return
 
-    // Запоминаем, кому отправлен последний статус печати.
     const previousTypingTo = socket.data.typingTo as string | undefined
 
-    // Если пользователь переключился на другой диалог,
-    // выключаем индикатор в предыдущем.
     if (previousTypingTo && previousTypingTo !== toId) {
       io.to(`user:${previousTypingTo}`).emit('dm:typing', {
         userId: account.id,
@@ -936,9 +1324,12 @@ io.on('connection', socket => {
     const message: ChatMessage = {
       id: randomUUID(),
       user: account.name,
+      authorId: account.id,
       text,
       channel,
-      time: formatTime()
+      time: formatTime(),
+      editedAt: null,
+      reactions: []
     }
 
     database.messages.push(message)
@@ -989,5 +1380,5 @@ io.on('connection', socket => {
 const port = Number(process.env.PORT || 3001)
 
 httpServer.listen(port, '0.0.0.0', () => {
-  console.log(`Spirit server 0.9.0 is running at http://localhost:${port}`)
+  console.log(`Spirit server 1.0.0 is running at http://localhost:${port}`)
 })
