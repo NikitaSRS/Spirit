@@ -1,0 +1,165 @@
+{
+  "accounts": [
+    {
+      "id": "7e3b4dbb-674a-4fdf-b1ce-07e4cefab7ef",
+      "name": "Roboboy",
+      "email": "example@exmp.com",
+      "salt": "44dc499982b27f3a810f648c756ac706",
+      "passwordHash": "1014197c26c1569a39fe27ef16d3d91d614c9dc32a431d806187caf331c8d6483e0fbd8e184d2e3dbfee5add6b8cd28427f35fb0b4146c09b5387dc0b4963a95",
+      "color": "#9c82ff",
+      "role": "member"
+    },
+    {
+      "id": "42501a84-6996-4c6f-9e1b-d9b95ffa36c9",
+      "name": "Rota",
+      "email": "exemple@exemp.com",
+      "salt": "6932385956d0f84d614151fd10e7d760",
+      "passwordHash": "de632bd60629eb9e0977f7c22070d82ffef1c8716792303d2e71b157167fa86990d4a6fc41b7c4fc411db16d8d7e655d079b82acd11b7f2c5d45096a868449ca",
+      "color": "#e879a9",
+      "role": "member"
+    },
+    {
+      "id": "da3f6f8c-e89a-4001-949a-c010c04d4bb4",
+      "name": "clown",
+      "email": "exec@exe.com",
+      "salt": "45aa05a5fba28d5e2918f6a80b911661",
+      "passwordHash": "82f41620d71dd3330146ff63a1bd5d770f5895900b05b1163880966372b1d8016c1a1a7bd045006def6c7fe24223c7060e8c80dea77aff2c34f66c408362b9e8",
+      "color": "#f0a36d",
+      "role": "member"
+    },
+    {
+      "id": "c7b4246f-8eb7-4a3d-a8e4-b0f6ee4db867",
+      "name": "Greed",
+      "email": "admin@admin.com",
+      "salt": "d39bb54c7ebbb59fd48b755c5c39997b",
+      "passwordHash": "988ed3a87ae754a83535d3b69b3b6faeb51b10e6bda4bae7a2417252bdcb2bc142a31d36863c521b193dc689e44c2b11f8e2760088b75204152aa5aa10978b41",
+      "color": "#55c6b0",
+      "role": "admin"
+    }
+  ],
+  "messages": [
+    {
+      "id": "d848d904-9e3f-424d-ae5f-0e2f9d22359b",
+      "user": "clown",
+      "text": "nj,jk",
+      "time": "12:47",
+      "channel": "general"
+    },
+    {
+      "id": "f539300b-2377-46dc-9182-2313cee16a3e",
+      "user": "Rota",
+      "text": "Nj,jkdsdsds",
+      "time": "12:47",
+      "channel": "general"
+    },
+    {
+      "id": "921338bc-7bb7-4e3c-b880-90ea28742e94",
+      "user": "clown",
+      "text": "123",
+      "time": "13:04",
+      "channel": "games"
+    },
+    {
+      "id": "0b2f16c5-b9ba-4926-8f8a-184c9c94f289",
+      "user": "clown",
+      "text": "123",
+      "time": "13:04",
+      "channel": "games"
+    },
+    {
+      "id": "9812b4da-9e8b-477a-b7c8-db726d008c4b",
+      "user": "clown",
+      "text": "123",
+      "time": "13:04",
+      "channel": "memes"
+    },
+    {
+      "id": "5f578506-d40b-4224-bc07-772db18531e8",
+      "user": "clown",
+      "text": "123",
+      "time": "13:07",
+      "channel": "games"
+    },
+    {
+      "id": "c2e13977-57b9-4086-b838-3460cbb16f07",
+      "user": "clown",
+      "text": "22222",
+      "time": "13:07",
+      "channel": "memes"
+    },
+    {
+      "id": "be1ce85e-dbff-4399-ae32-d38dbfc6869b",
+      "user": "clown",
+      "text": "222",
+      "time": "13:07",
+      "channel": "general"
+    },
+    {
+      "id": "1b8a7f80-8de0-4830-b817-537d89195129",
+      "user": "Greed",
+      "text": "dffgd",
+      "time": "13:11",
+      "channel": "memes"
+    },
+    {
+      "id": "de65a792-1ac8-44b3-ba72-2a2ae25d74e9",
+      "user": "Greed",
+      "text": "авав",
+      "time": "13:17",
+      "channel": "games"
+    },
+    {
+      "id": "cf9de56b-0d11-4dd0-8e56-cdd38c8b9714",
+      "user": "Greed",
+      "text": "авав",
+      "time": "13:17",
+      "channel": "memes"
+    }
+  ],
+  "channels": [
+    {
+      "id": "general",
+      "name": "общий",
+      "createdAt": "2026-12-16T10:14:01.283Z"
+    },
+    {
+      "id": "games",
+      "name": "игры",
+      "createdAt": "2026-12-16T10:14:01.283Z"
+    },
+    {
+      "id": "memes",
+      "name": "мемы",
+      "createdAt": "2026-12-16T10:14:01.283Z"
+    }
+  ],
+  "directMessages": [
+    {
+      "id": "2a13334f-55fc-4757-93f2-ad92430a053f",
+      "fromId": "c7b4246f-8eb7-4a3d-a8e4-b0f6ee4db867",
+      "toId": "da3f6f8c-e89a-4001-949a-c010c04d4bb4",
+      "fromName": "Greed",
+      "text": "Lox",
+      "time": "13:25",
+      "readAt": "2026-12-16T10:25:14.413Z"
+    },
+    {
+      "id": "36e4c9f1-f0b8-434d-8525-1872434798b7",
+      "fromId": "c7b4246f-8eb7-4a3d-a8e4-b0f6ee4db867",
+      "toId": "da3f6f8c-e89a-4001-949a-c010c04d4bb4",
+      "fromName": "Greed",
+      "text": "Ботяра",
+      "time": "13:35",
+      "readAt": "2026-12-16T10:35:03.520Z"
+    },
+    {
+      "id": "259c88d3-cc96-4e03-abb8-f1e0969ab5ce",
+      "fromId": "da3f6f8c-e89a-4001-949a-c010c04d4bb4",
+      "toId": "c7b4246f-8eb7-4a3d-a8e4-b0f6ee4db867",
+      "fromName": "clown",
+      "text": "Сам такой",
+      "time": "13:35",
+      "readAt": "2026-12-16T10:35:21.640Z"
+    }
+  ]
+}

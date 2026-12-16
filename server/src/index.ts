@@ -1,0 +1,835 @@
+
+import express, { Request } from 'express'
+import cors from 'cors'
+import { createServer } from 'node:http'
+import { Server } from 'socket.io'
+import {
+  randomUUID,
+  randomBytes,
+  scryptSync,
+  timingSafeEqual,
+  createHmac
+} from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
+
+const app = express()
+
+app.use(cors({ origin: true }))
+app.use(express.json())
+
+// ================================
+// БАЗА ДАННЫХ
+// ================================
+
+const dataDir = path.join(process.cwd(), 'server', 'data')
+const dataFile = path.join(dataDir, 'spirit.json')
+
+if (!fs.existsSync(dataDir)) {
+  fs.mkdirSync(dataDir, { recursive: true })
+}
+
+const ADMIN_EMAIL = 'admin@admin.com'
+
+type Channel = {
+  id: string
+  name: string
+  createdAt: string
+}
+
+type Account = {
+  id: string
+  name: string
+  email: string
+  passwordHash: string
+  salt: string
+  color: string
+  role: 'admin' | 'member'
+}
+
+type ChatMessage = {
+  id: string
+  user: string
+  text: string
+  time: string
+  channel: string
+}
+
+type DirectMessage = {
+  id: string
+  fromId: string
+  toId: string
+  fromName: string
+  text: string
+  time: string
+  readAt: string | null
+}
+
+type Database = {
+  accounts: Account[]
+  messages: ChatMessage[]
+  channels: Channel[]
+  directMessages: DirectMessage[]
+}
+
+const defaultChannels: Channel[] = [
+  {
+    id: 'general',
+    name: 'общий',
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: 'games',
+    name: 'игры',
+    createdAt: new Date().toISOString()
+  },
+  {
+    id: 'memes',
+    name: 'мемы',
+    createdAt: new Date().toISOString()
+  }
+]
+
+function loadDatabase(): Database {
+  if (!fs.existsSync(dataFile)) {
+    return {
+      accounts: [],
+      messages: [],
+      channels: defaultChannels,
+      directMessages: []
+    }
+  }
+
+  try {
+    const data = JSON.parse(fs.readFileSync(dataFile, 'utf8'))
+
+    const accounts: Account[] = (data.accounts || []).map(
+      (account: Account) => ({
+        ...account,
+        role: account.email?.toLowerCase() === ADMIN_EMAIL
+          ? 'admin'
+          : 'member'
+      })
+    )
+
+    const channels: Channel[] =
+      Array.isArray(data.channels) && data.channels.length > 0
+        ? data.channels
+        : defaultChannels
+
+    const validChannelIds = channels.map(channel => channel.id)
+
+    const messages: ChatMessage[] = (data.messages || []).map(
+      (message: Partial<ChatMessage>) => ({
+        id: message.id || randomUUID(),
+        user: message.user || 'Неизвестный',
+        text: message.text || '',
+        time: message.time || '',
+        channel: message.channel && validChannelIds.includes(message.channel)
+          ? message.channel
+          : 'general'
+      })
+    )
+
+    const directMessages: DirectMessage[] =
+      Array.isArray(data.directMessages)
+        ? data.directMessages
+            .filter((message: Partial<DirectMessage>) =>
+              accounts.some(user => user.id === message.fromId) &&
+              accounts.some(user => user.id === message.toId)
+            )
+            .map((message: Partial<DirectMessage>) => ({
+              id: message.id || randomUUID(),
+              fromId: message.fromId!,
+              toId: message.toId!,
+              fromName: message.fromName || 'Неизвестный',
+              text: message.text || '',
+              time: message.time || '',
+              readAt: message.readAt || null
+            }))
+        : []
+
+    return {
+      accounts,
+      messages,
+      channels,
+      directMessages
+    }
+  } catch {
+    return {
+      accounts: [],
+      messages: [],
+      channels: defaultChannels,
+      directMessages: []
+    }
+  }
+}
+
+let database = loadDatabase()
+
+function saveDatabase() {
+  fs.writeFileSync(dataFile, JSON.stringify(database, null, 2))
+}
+
+saveDatabase()
+
+const colors = [
+  '#9c82ff',
+  '#55c6b0',
+  '#f0a36d',
+  '#e879a9',
+  '#70a5f5'
+]
+
+const SECRET =
+  process.env.SPIRIT_SECRET || 'change-this-secret-before-deployment'
+
+// ================================
+// АВТОРИЗАЦИЯ
+// ================================
+
+function hashPassword(password: string, salt: string) {
+  return scryptSync(password, salt, 64).toString('hex')
+}
+
+function createToken(userId: string) {
+  const payload = Buffer.from(JSON.stringify({
+    userId,
+    expires: Date.now() + 30 * 24 * 60 * 60 * 1000
+  })).toString('base64url')
+
+  const signature = createHmac('sha256', SECRET)
+    .update(payload)
+    .digest('base64url')
+
+  return `${payload}.${signature}`
+}
+
+function verifyToken(token: string): string | null {
+  try {
+    const [payload, signature] = token.split('.')
+
+    if (!payload || !signature) return null
+
+    const expected = createHmac('sha256', SECRET)
+      .update(payload)
+      .digest('base64url')
+
+    const a = Buffer.from(signature)
+    const b = Buffer.from(expected)
+
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+      return null
+    }
+
+    const data = JSON.parse(
+      Buffer.from(payload, 'base64url').toString()
+    )
+
+    if (
+      typeof data.userId !== 'string' ||
+      typeof data.expires !== 'number' ||
+      data.expires < Date.now()
+    ) {
+      return null
+    }
+
+    return data.userId
+  } catch {
+    return null
+  }
+}
+
+function publicAccount(account: Account) {
+  return {
+    id: account.id,
+    name: account.name,
+    email: account.email,
+    color: account.color,
+    role: account.role
+  }
+}
+
+function getAccountFromToken(token: string) {
+  const userId = verifyToken(token)
+
+  if (!userId) return null
+
+  return database.accounts.find(user => user.id === userId) || null
+}
+
+function getRequestAccount(req: Request) {
+  const header = req.headers.authorization || ''
+  const token = header.startsWith('Bearer ')
+    ? header.slice(7)
+    : ''
+
+  return getAccountFromToken(token)
+}
+
+function formatTime() {
+  return new Date().toLocaleTimeString('ru-RU', {
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+}
+
+// ================================
+// SOCKET.IO
+// ================================
+
+const httpServer = createServer(app)
+
+const io = new Server(httpServer, {
+  cors: {
+    origin: true,
+    methods: ['GET', 'POST']
+  },
+  maxHttpBufferSize: 1e6
+})
+
+type OnlineUser = {
+  id: string
+  accountId: string
+  name: string
+  color: string
+}
+
+const users = new Map<string, OnlineUser>()
+
+// ================================
+// HTTP API
+// ================================
+
+app.get('/health', (_req, res) => {
+  res.json({
+    ok: true,
+    app: 'Spirit',
+    version: '0.6.0'
+  })
+})
+
+// Регистрация
+app.post('/api/register', (req, res) => {
+  const name = String(req.body?.name || '').trim().slice(0, 24)
+  const email = String(req.body?.email || '').trim().toLowerCase()
+  const password = String(req.body?.password || '')
+
+  if (name.length < 2) {
+    return res.status(400).json({
+      error: 'Никнейм должен содержать минимум 2 символа'
+    })
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({
+      error: 'Укажи корректный email'
+    })
+  }
+
+  if (password.length < 8 || password.length > 128) {
+    return res.status(400).json({
+      error: 'Пароль должен содержать от 8 до 128 символов'
+    })
+  }
+
+  if (database.accounts.some(user => user.email === email)) {
+    return res.status(409).json({
+      error: 'Аккаунт с таким email уже существует'
+    })
+  }
+
+  const salt = randomBytes(16).toString('hex')
+
+  const account: Account = {
+    id: randomUUID(),
+    name,
+    email,
+    salt,
+    passwordHash: hashPassword(password, salt),
+    color: colors[Math.floor(Math.random() * colors.length)],
+    role: email === ADMIN_EMAIL ? 'admin' : 'member'
+  }
+
+  database.accounts.push(account)
+  saveDatabase()
+
+  res.status(201).json({
+    token: createToken(account.id),
+    user: publicAccount(account)
+  })
+})
+
+// Вход
+app.post('/api/login', (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase()
+  const password = String(req.body?.password || '')
+
+  const account = database.accounts.find(user => user.email === email)
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Неверный email или пароль'
+    })
+  }
+
+  const hash = Buffer.from(hashPassword(password, account.salt), 'hex')
+  const savedHash = Buffer.from(account.passwordHash, 'hex')
+
+  if (
+    hash.length !== savedHash.length ||
+    !timingSafeEqual(hash, savedHash)
+  ) {
+    return res.status(401).json({
+      error: 'Неверный email или пароль'
+    })
+  }
+
+  res.json({
+    token: createToken(account.id),
+    user: publicAccount(account)
+  })
+})
+
+// Текущий пользователь
+app.get('/api/me', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  res.json({ user: publicAccount(account) })
+})
+
+// ================================
+// API КАНАЛОВ
+// ================================
+
+app.get('/api/channels', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  res.json({
+    channels: database.channels
+  })
+})
+
+app.post('/api/channels', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  if (account.role !== 'admin') {
+    return res.status(403).json({
+      error: 'Создавать каналы может только администратор'
+    })
+  }
+
+  const name = String(req.body?.name || '').trim()
+
+  if (name.length < 2 || name.length > 30) {
+    return res.status(400).json({
+      error: 'Название канала должно содержать от 2 до 30 символов'
+    })
+  }
+
+  const channel: Channel = {
+    id: `channel-${randomUUID()}`,
+    name,
+    createdAt: new Date().toISOString()
+  }
+
+  database.channels.push(channel)
+  saveDatabase()
+
+  io.emit('channels:updated', database.channels)
+
+  res.status(201).json({
+    channel,
+    channels: database.channels
+  })
+})
+
+app.delete('/api/channels/:id', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  if (account.role !== 'admin') {
+    return res.status(403).json({
+      error: 'Удалять каналы может только администратор'
+    })
+  }
+
+  const channelId = req.params.id
+  const channelIndex = database.channels.findIndex(
+    channel => channel.id === channelId
+  )
+
+  if (channelIndex === -1) {
+    return res.status(404).json({
+      error: 'Канал не найден'
+    })
+  }
+
+  if (database.channels.length <= 1) {
+    return res.status(400).json({
+      error: 'Нельзя удалить последний канал'
+    })
+  }
+
+  database.channels.splice(channelIndex, 1)
+
+  database.messages = database.messages.filter(
+    message => message.channel !== channelId
+  )
+
+  saveDatabase()
+
+  io.in(channelId).socketsLeave(channelId)
+
+  io.emit('channel:deleted', { channelId })
+  io.emit('channels:updated', database.channels)
+
+  res.json({
+    ok: true,
+    channels: database.channels
+  })
+})
+
+// ================================
+// API ЛИЧНЫХ СООБЩЕНИЙ
+// ================================
+
+// Список остальных пользователей
+app.get('/api/users', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  const onlineIds = new Set(
+    [...users.values()].map(user => user.accountId)
+  )
+
+  const result = database.accounts
+    .filter(user => user.id !== account.id)
+    .map(user => ({
+      id: user.id,
+      name: user.name,
+      color: user.color,
+      role: user.role,
+      online: onlineIds.has(user.id)
+    }))
+
+  res.json({ users: result })
+})
+
+// Количество непрочитанных сообщений
+app.get('/api/dms/unread', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  const unread: Record<string, number> = {}
+
+  for (const message of database.directMessages) {
+    if (message.toId === account.id && !message.readAt) {
+      unread[message.fromId] = (unread[message.fromId] || 0) + 1
+    }
+  }
+
+  res.json({ unread })
+})
+
+// Получить историю диалога
+app.get('/api/dms/:userId', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  const otherUserId = req.params.userId
+
+  if (otherUserId === account.id) {
+    return res.status(400).json({
+      error: 'Нельзя открыть диалог с самим собой'
+    })
+  }
+
+  const otherUser = database.accounts.find(
+    user => user.id === otherUserId
+  )
+
+  if (!otherUser) {
+    return res.status(404).json({
+      error: 'Пользователь не найден'
+    })
+  }
+
+  const messages = database.directMessages.filter(message =>
+    (message.fromId === account.id && message.toId === otherUserId) ||
+    (message.fromId === otherUserId && message.toId === account.id)
+  )
+
+  res.json({
+    user: {
+      id: otherUser.id,
+      name: otherUser.name,
+      color: otherUser.color
+    },
+    messages
+  })
+})
+
+// Отправить личное сообщение
+app.post('/api/dms/:userId', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  const otherUserId = req.params.userId
+  const text = String(req.body?.text || '').trim().slice(0, 2000)
+
+  if (otherUserId === account.id) {
+    return res.status(400).json({
+      error: 'Нельзя отправить сообщение самому себе'
+    })
+  }
+
+  if (!text) {
+    return res.status(400).json({
+      error: 'Сообщение не может быть пустым'
+    })
+  }
+
+  const otherUser = database.accounts.find(
+    user => user.id === otherUserId
+  )
+
+  if (!otherUser) {
+    return res.status(404).json({
+      error: 'Получатель не найден'
+    })
+  }
+
+  const message: DirectMessage = {
+    id: randomUUID(),
+    fromId: account.id,
+    toId: otherUser.id,
+    fromName: account.name,
+    text,
+    time: formatTime(),
+    readAt: null
+  }
+
+  database.directMessages.push(message)
+  saveDatabase()
+
+  // Отправляем только участникам этого личного диалога
+  io.to(`user:${account.id}`).emit('dm:message', message)
+  io.to(`user:${otherUser.id}`).emit('dm:message', message)
+
+  res.status(201).json({ message })
+})
+
+// Пометить входящие сообщения от пользователя как прочитанные
+app.post('/api/dms/:userId/read', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  const otherUserId = req.params.userId
+
+  if (!database.accounts.some(user => user.id === otherUserId)) {
+    return res.status(404).json({
+      error: 'Пользователь не найден'
+    })
+  }
+
+  const readAt = new Date().toISOString()
+  let changed = false
+
+  for (const message of database.directMessages) {
+    if (
+      message.fromId === otherUserId &&
+      message.toId === account.id &&
+      !message.readAt
+    ) {
+      message.readAt = readAt
+      changed = true
+    }
+  }
+
+  if (changed) {
+    saveDatabase()
+
+    io.to(`user:${otherUserId}`).emit('dm:read', {
+      userId: account.id,
+      readAt
+    })
+  }
+
+  res.json({ ok: true })
+})
+
+// ================================
+// SOCKET.IO АВТОРИЗАЦИЯ
+// ================================
+
+io.use((socket, next) => {
+  const token = String(socket.handshake.auth?.token || '')
+  const account = getAccountFromToken(token)
+
+  if (!account) {
+    return next(new Error('Необходима авторизация'))
+  }
+
+  socket.data.account = publicAccount(account)
+
+  next()
+})
+
+// ================================
+// КАНАЛЫ И ПРИСУТСТВИЕ
+// ================================
+
+io.on('connection', socket => {
+  const account = socket.data.account as ReturnType<typeof publicAccount>
+
+  // Персональная комната для личных сообщений
+  socket.join(`user:${account.id}`)
+
+  const onlineUser: OnlineUser = {
+    id: socket.id,
+    accountId: account.id,
+    name: account.name,
+    color: account.color
+  }
+
+  users.set(socket.id, onlineUser)
+
+  io.emit('presence', [...users.values()])
+
+  socket.on('channel:join', async (payload: { channel?: string }) => {
+    const channel = payload?.channel
+
+    if (
+      !channel ||
+      !database.channels.some(item => item.id === channel)
+    ) {
+      return
+    }
+
+    const previousChannel = socket.data.channel as string | undefined
+
+    if (previousChannel) {
+      await socket.leave(previousChannel)
+    }
+
+    await socket.join(channel)
+
+    socket.data.channel = channel
+
+    const history = database.messages.filter(
+      message => message.channel === channel
+    )
+
+    socket.emit('channel:history', {
+      channel,
+      messages: history
+    })
+  })
+
+  socket.on('chat:send', (payload: {
+    text?: string
+    channel?: string
+  }) => {
+    const channel = socket.data.channel as string | undefined
+    const text = String(payload?.text || '').trim().slice(0, 2000)
+
+    if (!channel || !text) return
+    if (payload?.channel !== channel) return
+
+    if (!database.channels.some(item => item.id === channel)) {
+      return
+    }
+
+    const message: ChatMessage = {
+      id: randomUUID(),
+      user: account.name,
+      text,
+      channel,
+      time: formatTime()
+    }
+
+    database.messages.push(message)
+
+    const channelMessages = database.messages.filter(
+      item => item.channel === channel
+    )
+
+    if (channelMessages.length > 150) {
+      const oldestIndex = database.messages.findIndex(
+        item => item.channel === channel
+      )
+
+      if (oldestIndex !== -1) {
+        database.messages.splice(oldestIndex, 1)
+      }
+    }
+
+    saveDatabase()
+
+    io.to(channel).emit('message', message)
+  })
+
+  socket.on('disconnect', () => {
+    users.delete(socket.id)
+    io.emit('presence', [...users.values()])
+  })
+})
+
+// ================================
+// ЗАПУСК
+// ================================
+
+const port = Number(process.env.PORT || 3001)
+
+httpServer.listen(port, '0.0.0.0', () => {
+  console.log(`Spirit server is running at http://localhost:${port}`)
+})
