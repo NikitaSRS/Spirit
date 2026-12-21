@@ -163,7 +163,7 @@ export default function App() {
   const [editDraft, setEditDraft] = useState('')
   const [replyTo, setReplyTo] = useState<MessageReply | null>(null)
   const [pendingFiles, setPendingFiles] = useState<MessageAttachment[]>([])
-  const [imageViewer, setImageViewer] = useState<MessageAttachment | null>(null)
+  const [imageViewer, setImageViewer] = useState<{ images: MessageAttachment[]; index: number } | null>(null)
   const [uploadingFiles, setUploadingFiles] = useState(false)
   const [isDragActive, setIsDragActive] = useState(false)
   const dragDepthRef = useRef(0)
@@ -183,6 +183,8 @@ export default function App() {
     if (!imageViewer) return
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') setImageViewer(null)
+      if (event.key === 'ArrowLeft') setImageViewer(current => current ? { ...current, index: (current.index - 1 + current.images.length) % current.images.length } : null)
+      if (event.key === 'ArrowRight') setImageViewer(current => current ? { ...current, index: (current.index + 1) % current.images.length } : null)
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
@@ -886,13 +888,14 @@ export default function App() {
 
   function renderAttachments(attachments: MessageAttachment[] | undefined) {
     if (!attachments?.length) return null
+    const images = attachments.filter(file => file.mimeType.startsWith('image/'))
     return <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
       {attachments.map(file => {
         const url = `${SERVER_URL}${file.url}`
         const token = localStorage.getItem('spirit-token') || ''
         const isImage = file.mimeType.startsWith('image/')
         return isImage ? (
-          <button key={file.id} type="button" onClick={() => setImageViewer(file)}
+          <button key={file.id} type="button" onClick={() => setImageViewer({ images, index: images.findIndex(image => image.id === file.id) })}
             aria-label={`Открыть изображение ${file.originalName}`}
             style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 5, maxWidth: 220,
               padding: 8, border: '1px solid rgba(156,130,255,0.28)', borderRadius: 8,
@@ -2575,21 +2578,30 @@ function renderReactions(
             </div>
           )}
         </div>
-        {imageViewer && (
-          <div className="image-viewer" role="dialog" aria-modal="true" aria-label={`Просмотр изображения: ${imageViewer.originalName}`}
-            onMouseDown={event => { if (event.target === event.currentTarget) setImageViewer(null) }}>
-            <div className="image-viewer-toolbar">
-              <span title={imageViewer.originalName}>{imageViewer.originalName}</span>
-              <div>
-                <button type="button" onClick={() => void downloadAttachment(imageViewer)} title="Скачать оригинал" aria-label="Скачать оригинал">
-                  ↓
-                </button>
-                <button type="button" onClick={() => setImageViewer(null)} title="Закрыть" aria-label="Закрыть просмотр">×</button>
+        {imageViewer && (() => {
+          const currentImage = imageViewer.images[imageViewer.index]
+          if (!currentImage) return null
+          const moveImage = (direction: number) => setImageViewer(current => current
+            ? { ...current, index: (current.index + direction + current.images.length) % current.images.length }
+            : null)
+          return (
+            <div className="image-viewer" role="dialog" aria-modal="true" aria-label={`Просмотр изображения: ${currentImage.originalName}`}
+              onMouseDown={event => { if (event.target === event.currentTarget) setImageViewer(null) }}>
+              <div className="image-viewer-toolbar">
+                <span title={currentImage.originalName}>{currentImage.originalName} · {imageViewer.index + 1} / {imageViewer.images.length}</span>
+                <div>
+                  <button type="button" onClick={() => void downloadAttachment(currentImage)} title="Скачать оригинал" aria-label="Скачать оригинал">↓</button>
+                  <button type="button" onClick={() => setImageViewer(null)} title="Закрыть" aria-label="Закрыть просмотр">×</button>
+                </div>
               </div>
+              {imageViewer.images.length > 1 && <>
+                <button type="button" className="image-viewer-nav image-viewer-prev" onClick={() => moveImage(-1)} aria-label="Предыдущее изображение" title="Предыдущее изображение">‹</button>
+                <button type="button" className="image-viewer-nav image-viewer-next" onClick={() => moveImage(1)} aria-label="Следующее изображение" title="Следующее изображение">›</button>
+              </>}
+              <AttachmentImage url={`${SERVER_URL}${currentImage.url}`} token={localStorage.getItem('spirit-token') || ''} alt={currentImage.originalName} large />
             </div>
-            <AttachmentImage url={`${SERVER_URL}${imageViewer.url}`} token={localStorage.getItem('spirit-token') || ''} alt={imageViewer.originalName} large />
-          </div>
-        )}
+          )
+        })()}
       </main>
 
       {/* СПИСОК УЧАСТНИКОВ */}
