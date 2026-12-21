@@ -164,6 +164,8 @@ export default function App() {
   const [replyTo, setReplyTo] = useState<MessageReply | null>(null)
   const [pendingFiles, setPendingFiles] = useState<MessageAttachment[]>([])
   const [uploadingFiles, setUploadingFiles] = useState(false)
+  const [isDragActive, setIsDragActive] = useState(false)
+  const dragDepthRef = useRef(0)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [openMessageMenu, setOpenMessageMenu] = useState<string | null>(null)
 
@@ -786,6 +788,31 @@ export default function App() {
 
   const isDmOpen = viewMode === 'dms' && Boolean(activeDmUser)
 
+
+  function handleDragEnter(event: React.DragEvent<HTMLElement>) {
+    event.preventDefault()
+    if (!event.dataTransfer.types.includes('Files')) return
+    dragDepthRef.current += 1
+    setIsDragActive(true)
+  }
+
+  function handleDragOver(event: React.DragEvent<HTMLElement>) {
+    event.preventDefault()
+    if (event.dataTransfer.types.includes('Files')) event.dataTransfer.dropEffect = 'copy'
+  }
+
+  function handleDragLeave(event: React.DragEvent<HTMLElement>) {
+    event.preventDefault()
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+    if (dragDepthRef.current === 0) setIsDragActive(false)
+  }
+
+  function handleFileDrop(event: React.DragEvent<HTMLElement>) {
+    event.preventDefault()
+    dragDepthRef.current = 0
+    setIsDragActive(false)
+    if (event.dataTransfer.files.length) void uploadSelectedFiles(event.dataTransfer.files)
+  }
 
   async function uploadSelectedFiles(files: FileList | File[]) {
     const targetType = isDmOpen ? 'dm' : 'channel'
@@ -1830,7 +1857,8 @@ function renderReactions(
       </aside>
 
       {/* ЦЕНТРАЛЬНАЯ ОБЛАСТЬ */}
-      <main className="chat-area">
+      <main className="chat-area" onDragEnter={handleDragEnter} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleFileDrop}>
+        {isDragActive && <div className="file-drop-overlay" aria-live="polite"><div className="file-drop-message"><Paperclip size={25} /><b>Отпустите файлы, чтобы прикрепить</b><span>До 10 файлов на сообщение</span></div></div>}
         <header className="topbar">
           <div className="channel-heading">
             <div className="hash-icon">
@@ -2357,11 +2385,16 @@ function renderReactions(
 
         {/* ПОЛЕ ВВОДА */}
         <div className="composer-wrap">
-          {pendingFiles.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-            {pendingFiles.map(file => <span key={file.id} style={{ padding: '6px 9px', borderRadius: 7, background: 'rgba(156,130,255,0.12)', color: '#c9bcff', fontSize: 11 }}>
-              📎 {file.originalName} <button type="button" onClick={() => setPendingFiles(prev => prev.filter(item => item.id !== file.id))} style={{ border: 0, background: 'transparent', color: '#c9bcff', cursor: 'pointer' }}>×</button>
-            </span>)}
+          {pendingFiles.length > 0 && <div className="pending-attachments">
+            {pendingFiles.map(file => <div className="pending-attachment" key={file.id}>
+              {file.mimeType.startsWith('image/') ? (
+                <AttachmentImage url={`${SERVER_URL}${file.url}`} token={localStorage.getItem('spirit-token') || ''} alt={file.originalName} />
+              ) : <span className="pending-file-icon">📎</span>}
+              <span className="pending-file-name" title={file.originalName}>{file.originalName}</span>
+              <button type="button" aria-label={`Убрать ${file.originalName}`} title="Убрать файл" onClick={() => setPendingFiles(prev => prev.filter(item => item.id !== file.id))}>×</button>
+            </div>)}
           </div>}
+          {uploadingFiles && <div className="upload-status">Загружаем файлы…</div>}
           <input ref={fileInputRef} type="file" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.zip,.docx,.xlsx,.pptx" style={{ display: 'none' }}
             onChange={event => { if (event.target.files) void uploadSelectedFiles(event.target.files) }} />
           {isDmOpen ? (
