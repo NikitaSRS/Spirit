@@ -2240,7 +2240,19 @@ function renderReactions(
                     )}
 
                     {!m.system && editingChannelId !== m.id && (
-                      <div style={{ position: 'relative', marginTop: 6 }}>
+                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, marginTop: 6 }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReplyTo({ messageId: m.id, user: m.user, text: m.text })
+                            setOpenMessageMenu(null)
+                          }}
+                          title="Ответить"
+                          style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 9px', border: '1px solid rgba(156,130,255,0.22)', borderRadius: 7, background: 'rgba(156,130,255,0.09)', color: '#b9a7ff', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}
+                        >
+                          <span style={{ fontSize: 15 }}>↩</span>
+                          Ответить
+                        </button>
                         <button
                           type="button"
                           onClick={() =>
