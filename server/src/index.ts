@@ -177,7 +177,8 @@ function loadDatabase(): Database {
         reactions: Array.isArray(message.reactions)
           ? message.reactions
           : [],
-        replyTo: message.replyTo || null
+        replyTo: message.replyTo || null,
+        attachments: Array.isArray(message.attachments) ? message.attachments : []
       })
     )
 
@@ -200,7 +201,8 @@ function loadDatabase(): Database {
               reactions: Array.isArray(message.reactions)
                 ? message.reactions
                 : [],
-              replyTo: message.replyTo || null
+              replyTo: message.replyTo || null,
+              attachments: Array.isArray(message.attachments) ? message.attachments : []
             }))
         : []
 
@@ -1176,10 +1178,8 @@ app.post('/api/dms/:userId', (req, res) => {
     })
   }
 
-  if (!text) {
-    return res.status(400).json({
-      error: 'Сообщение не может быть пустым'
-    })
+  if (!text && (!Array.isArray(req.body?.attachmentIds) || req.body.attachmentIds.length === 0)) {
+    return res.status(400).json({ error: 'Сообщение не может быть пустым' })
   }
 
   const otherUser = database.accounts.find(
@@ -1584,7 +1584,7 @@ socket.on('chat:send', (payload: {
   const channel = socket.data.channel as string | undefined
   const text = String(payload?.text || '').trim().slice(0, 2000)
 
-  if (!channel || !text) return
+  if (!channel || (!text && (!Array.isArray(payload?.attachmentIds) || payload.attachmentIds.length === 0))) return
   if (payload?.channel !== channel) return
 
   if (!database.channels.some(item => item.id === channel)) {
