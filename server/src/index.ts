@@ -70,6 +70,7 @@ type ChatMessage = {
   editedAt?: string | null
   reactions?: Reaction[]
   replyTo?: MessageReply | null
+  attachments?: MessageAttachment[]
 }
 
 type DirectMessage = {
@@ -83,6 +84,7 @@ type DirectMessage = {
   editedAt?: string | null
   reactions?: Reaction[]
   replyTo?: MessageReply | null
+  attachments?: MessageAttachment[]
 }
 
 type Attachment = {
@@ -95,6 +97,14 @@ type Attachment = {
   mimeType: string
   size: number
   createdAt: string
+}
+
+type MessageAttachment = {
+  id: string
+  originalName: string
+  mimeType: string
+  size: number
+  url: string
 }
 
 type Database = {
@@ -319,6 +329,27 @@ function formatTime() {
     hour: '2-digit',
     minute: '2-digit'
   })
+}
+
+function getMessageAttachments(ids: unknown, ownerId: string, targetType: 'channel' | 'dm', targetId: string): MessageAttachment[] | null {
+  if (ids === undefined || ids === null) return []
+  if (!Array.isArray(ids) || ids.length > 10) return null
+
+  const uniqueIds = [...new Set(ids.filter((id): id is string => typeof id === 'string'))]
+  if (uniqueIds.length !== ids.length) return null
+
+  const found = uniqueIds.map(id => database.attachments.find(item =>
+    item.id === id && item.ownerId === ownerId && item.targetType === targetType && item.targetId === targetId
+  ))
+
+  if (found.some(item => !item)) return null
+  return found.map(item => ({
+    id: item!.id,
+    originalName: item!.originalName,
+    mimeType: item!.mimeType,
+    size: item!.size,
+    url: `/api/attachments/${item!.id}`
+  }))
 }
 
 // ================================
@@ -1133,6 +1164,11 @@ app.post('/api/dms/:userId', (req, res) => {
   const replyToMessageId = String(
   req.body?.replyToMessageId || ''
 ).trim()
+  const attachments = getMessageAttachments(req.body?.attachmentIds, account.id, 'dm', otherUserId)
+
+  if (!attachments) {
+    return res.status(400).json({ error: 'Одно или несколько вложений недоступны' })
+  }
 
   if (otherUserId === account.id) {
     return res.status(400).json({
@@ -1190,7 +1226,8 @@ if (replyToMessageId) {
     readAt: null,
     editedAt: null,
     reactions: [],
-    replyTo
+    replyTo,
+    attachments
   }
 
   database.directMessages.push(message)
@@ -1542,6 +1579,7 @@ socket.on('chat:send', (payload: {
   text?: string
   channel?: string
   replyToMessageId?: string | null
+  attachmentIds?: string[]
 }) => {
   const channel = socket.data.channel as string | undefined
   const text = String(payload?.text || '').trim().slice(0, 2000)
@@ -1552,6 +1590,9 @@ socket.on('chat:send', (payload: {
   if (!database.channels.some(item => item.id === channel)) {
     return
   }
+
+  const attachments = getMessageAttachments(payload.attachmentIds, account.id, 'channel', channel)
+  if (!attachments) return
 
   let replyTo: MessageReply | null = null
 
@@ -1580,7 +1621,8 @@ socket.on('chat:send', (payload: {
     time: formatTime(),
     editedAt: null,
     reactions: [],
-    replyTo
+    replyTo,
+    attachments
   }
 
   database.messages.push(message)
