@@ -53,6 +53,12 @@ type Reaction = {
   emoji: string
 }
 
+type MessageReply = {
+  messageId: string
+  user: string
+  text: string
+}
+
 type ChatMessage = {
   id: string
   user: string
@@ -62,6 +68,7 @@ type ChatMessage = {
   channel: string
   editedAt?: string | null
   reactions?: Reaction[]
+  replyTo?: MessageReply | null
 }
 
 type DirectMessage = {
@@ -74,6 +81,7 @@ type DirectMessage = {
   readAt: string | null
   editedAt?: string | null
   reactions?: Reaction[]
+  replyTo?: MessageReply | null
 }
 
 type Database = {
@@ -143,7 +151,8 @@ function loadDatabase(): Database {
         editedAt: message.editedAt || null,
         reactions: Array.isArray(message.reactions)
           ? message.reactions
-          : []
+          : [],
+        replyTo: message.replyTo || null
       })
     )
 
@@ -165,7 +174,8 @@ function loadDatabase(): Database {
               editedAt: message.editedAt || null,
               reactions: Array.isArray(message.reactions)
                 ? message.reactions
-                : []
+                : [],
+              replyTo: message.replyTo || null
             }))
         : []
 
@@ -919,6 +929,10 @@ app.post('/api/dms/:userId', (req, res) => {
   const otherUserId = req.params.userId
   const text = String(req.body?.text || '').trim().slice(0, 2000)
 
+  const replyToMessageId = String(
+  req.body?.replyToMessageId || ''
+).trim()
+
   if (otherUserId === account.id) {
     return res.status(400).json({
       error: 'Нельзя отправить сообщение самому себе'
@@ -940,6 +954,30 @@ app.post('/api/dms/:userId', (req, res) => {
       error: 'Получатель не найден'
     })
   }
+  let replyTo: MessageReply | null = null
+
+if (replyToMessageId) {
+  const original = database.directMessages.find(
+    item =>
+      item.id === replyToMessageId &&
+      (
+        (item.fromId === account.id && item.toId === otherUser.id) ||
+        (item.fromId === otherUser.id && item.toId === account.id)
+      )
+  )
+
+  if (!original) {
+    return res.status(404).json({
+      error: 'Сообщение для ответа не найдено'
+    })
+  }
+
+  replyTo = {
+    messageId: original.id,
+    user: original.fromName,
+    text: original.text
+  }
+}
 
   const message: DirectMessage = {
     id: randomUUID(),
@@ -950,7 +988,8 @@ app.post('/api/dms/:userId', (req, res) => {
     time: formatTime(),
     readAt: null,
     editedAt: null,
-    reactions: []
+    reactions: [],
+    replyTo
   }
 
   database.directMessages.push(message)
@@ -1222,52 +1261,43 @@ io.on('connection', socket => {
 
   users.set(socket.id, onlineUser)
 
-  io.emit('presence', [...users.values()])
+  io.emit(
+  'presence',
+  [...new Map(
+    [...users.values()].map(user => [user.accountId, user])
+  ).values()]
+)
 
   // =================================
   // SPIRIT 0.9 — ИНДИКАТОР ПЕЧАТИ
   // =================================
 
-  socket.on('dm:typing', (payload: {
-    toId?: string
-    isTyping?: boolean
-  }) => {
-    const toId = String(payload?.toId || '')
-    const isTyping = payload?.isTyping === true
+socket.on('disconnect', () => {
+  const typingTo = socket.data.typingTo as string | undefined
 
-    if (!toId || toId === account.id) return
+  if (typingTo) {
+    io.to(`user:${typingTo}`).emit('dm:typing', {
+      userId: account.id,
+      isTyping: false
+    })
+  }
 
-    const recipientExists = database.accounts.some(
-      user => user.id === toId
-    )
+  users.delete(socket.id)
 
-    if (!recipientExists) return
+  // Проверяем, остались ли у пользователя другие подключения
+  const stillOnline = [...users.values()].some(
+    user => user.accountId === account.id
+  )
 
-    const previousTypingTo = socket.data.typingTo as string | undefined
+  // Обновляем статусы у всех клиентов
+  io.emit('presence', [...users.values()])
 
-    if (previousTypingTo && previousTypingTo !== toId) {
-      io.to(`user:${previousTypingTo}`).emit('dm:typing', {
-        userId: account.id,
-        isTyping: false
-      })
-    }
-
-    if (isTyping) {
-      socket.data.typingTo = toId
-
-      io.to(`user:${toId}`).emit('dm:typing', {
-        userId: account.id,
-        isTyping: true
-      })
-    } else {
-      socket.data.typingTo = undefined
-
-      io.to(`user:${toId}`).emit('dm:typing', {
-        userId: account.id,
-        isTyping: false
-      })
-    }
-  })
+  console.log(
+    stillOnline
+      ? `${account.name}: закрыто одно подключение`
+      : `${account.name}: вышел из сети`
+  )
+})
 
   // =================================
   // ПОДКЛЮЧЕНИЕ К КАНАЛУ
@@ -1307,51 +1337,71 @@ io.on('connection', socket => {
   // ОТПРАВКА СООБЩЕНИЯ В КАНАЛ
   // =================================
 
-  socket.on('chat:send', (payload: {
-    text?: string
-    channel?: string
-  }) => {
-    const channel = socket.data.channel as string | undefined
-    const text = String(payload?.text || '').trim().slice(0, 2000)
+socket.on('chat:send', (payload: {
+  text?: string
+  channel?: string
+  replyToMessageId?: string | null
+}) => {
+  const channel = socket.data.channel as string | undefined
+  const text = String(payload?.text || '').trim().slice(0, 2000)
 
-    if (!channel || !text) return
-    if (payload?.channel !== channel) return
+  if (!channel || !text) return
+  if (payload?.channel !== channel) return
 
-    if (!database.channels.some(item => item.id === channel)) {
-      return
+  if (!database.channels.some(item => item.id === channel)) {
+    return
+  }
+
+  let replyTo: MessageReply | null = null
+
+  if (payload.replyToMessageId) {
+    const original = database.messages.find(
+      item =>
+        item.id === payload.replyToMessageId &&
+        item.channel === channel
+    )
+
+    if (!original) return
+
+    replyTo = {
+      messageId: original.id,
+      user: original.user,
+      text: original.text
     }
+  }
 
-    const message: ChatMessage = {
-      id: randomUUID(),
-      user: account.name,
-      authorId: account.id,
-      text,
-      channel,
-      time: formatTime(),
-      editedAt: null,
-      reactions: []
-    }
+  const message: ChatMessage = {
+    id: randomUUID(),
+    user: account.name,
+    authorId: account.id,
+    text,
+    channel,
+    time: formatTime(),
+    editedAt: null,
+    reactions: [],
+    replyTo
+  }
 
-    database.messages.push(message)
+  database.messages.push(message)
 
-    const channelMessages = database.messages.filter(
+  const channelMessages = database.messages.filter(
+    item => item.channel === channel
+  )
+
+  if (channelMessages.length > 150) {
+    const oldestIndex = database.messages.findIndex(
       item => item.channel === channel
     )
 
-    if (channelMessages.length > 150) {
-      const oldestIndex = database.messages.findIndex(
-        item => item.channel === channel
-      )
-
-      if (oldestIndex !== -1) {
-        database.messages.splice(oldestIndex, 1)
-      }
+    if (oldestIndex !== -1) {
+      database.messages.splice(oldestIndex, 1)
     }
+  }
 
-    saveDatabase()
+  saveDatabase()
 
-    io.to(channel).emit('message', message)
-  })
+  io.to(channel).emit('message', message)
+})
 
   // =================================
   // ОТКЛЮЧЕНИЕ

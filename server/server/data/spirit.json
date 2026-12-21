@@ -35,6 +35,15 @@
       "passwordHash": "988ed3a87ae754a83535d3b69b3b6faeb51b10e6bda4bae7a2417252bdcb2bc142a31d36863c521b193dc689e44c2b11f8e2760088b75204152aa5aa10978b41",
       "color": "#55c6b0",
       "role": "admin"
+    },
+    {
+      "id": "5376d6ac-97d1-4eec-827f-e2695782c762",
+      "name": "Kol",
+      "email": "example@examp.com",
+      "salt": "08a5d795ed17283d08b880184fb5c9e6",
+      "passwordHash": "11c36d39690f94c99aaada435fad54628f2d681ab9891bfe3dfdfd10c56a9b21d55df4a8cba71bd769879b94116d0b25dcdc6318e92d10283c751dc9716734a2",
+      "color": "#9c82ff",
+      "role": "member"
     }
   ],
   "messages": [
@@ -45,7 +54,8 @@
       "time": "12:47",
       "channel": "general",
       "editedAt": null,
-      "reactions": []
+      "reactions": [],
+      "replyTo": null
     },
     {
       "id": "f539300b-2377-46dc-9182-2313cee16a3e",
@@ -54,7 +64,8 @@
       "time": "12:47",
       "channel": "general",
       "editedAt": null,
-      "reactions": []
+      "reactions": [],
+      "replyTo": null
     },
     {
       "id": "921338bc-7bb7-4e3c-b880-90ea28742e94",
@@ -63,7 +74,8 @@
       "time": "13:04",
       "channel": "games",
       "editedAt": null,
-      "reactions": []
+      "reactions": [],
+      "replyTo": null
     },
     {
       "id": "0b2f16c5-b9ba-4926-8f8a-184c9c94f289",
@@ -72,7 +84,8 @@
       "time": "13:04",
       "channel": "games",
       "editedAt": null,
-      "reactions": []
+      "reactions": [],
+      "replyTo": null
     },
     {
       "id": "9812b4da-9e8b-477a-b7c8-db726d008c4b",
@@ -81,7 +94,8 @@
       "time": "13:04",
       "channel": "memes",
       "editedAt": null,
-      "reactions": []
+      "reactions": [],
+      "replyTo": null
     },
     {
       "id": "5f578506-d40b-4224-bc07-772db18531e8",
@@ -90,7 +104,8 @@
       "time": "13:07",
       "channel": "games",
       "editedAt": null,
-      "reactions": []
+      "reactions": [],
+      "replyTo": null
     },
     {
       "id": "c2e13977-57b9-4086-b838-3460cbb16f07",
@@ -99,7 +114,8 @@
       "time": "13:07",
       "channel": "memes",
       "editedAt": null,
-      "reactions": []
+      "reactions": [],
+      "replyTo": null
     },
     {
       "id": "be1ce85e-dbff-4399-ae32-d38dbfc6869b",
@@ -108,7 +124,8 @@
       "time": "13:07",
       "channel": "general",
       "editedAt": null,
-      "reactions": []
+      "reactions": [],
+      "replyTo": null
     },
     {
       "id": "1b8a7f80-8de0-4830-b817-537d89195129",
@@ -117,7 +134,8 @@
       "time": "13:11",
       "channel": "memes",
       "editedAt": null,
-      "reactions": []
+      "reactions": [],
+      "replyTo": null
     },
     {
       "id": "de65a792-1ac8-44b3-ba72-2a2ae25d74e9",
@@ -126,7 +144,8 @@
       "time": "13:17",
       "channel": "games",
       "editedAt": null,
-      "reactions": []
+      "reactions": [],
+      "replyTo": null
     },
     {
       "id": "cf9de56b-0d11-4dd0-8e56-cdd38c8b9714",
@@ -135,7 +154,8 @@
       "time": "13:17",
       "channel": "memes",
       "editedAt": null,
-      "reactions": []
+      "reactions": [],
+      "replyTo": null
     },
     {
       "id": "660207d3-8aed-4ad3-93f4-06421d39c869",
@@ -144,7 +164,8 @@
       "time": "14:01",
       "channel": "general",
       "editedAt": null,
-      "reactions": []
+      "reactions": [],
+      "replyTo": null
     },
     {
       "id": "43264a0d-f27b-41fb-be4e-61561ec33ebb",
@@ -164,7 +185,8 @@
           "userName": "clown",
           "emoji": "❤️"
         }
-      ]
+      ],
+      "replyTo": null
     },
     {
       "id": "27e599b5-c7a3-413a-8672-b1777edbb001",
@@ -174,17 +196,40 @@
       "time": "14:18",
       "channel": "general",
       "editedAt": "2026-12-16T11:18:45.879Z",
-      "reactions": []
+      "reactions": [
+        {
+          "userId": "da3f6f8c-e89a-4001-949a-c010c04d4bb4",
+          "userName": "clown",
+          "emoji": "🎉"
+        }
+      ],
+      "replyTo": null
     },
     {
       "id": "ba7754aa-2ffa-4db3-97d4-1d31986a8ea6",
       "user": "clown",
       "authorId": "da3f6f8c-e89a-4001-949a-c010c04d4bb4",
       "text": "Хой",
-      "channel": "general",
       "time": "14:25",
+      "channel": "general",
       "editedAt": null,
-      "reactions": []
+      "reactions": [],
+      "replyTo": null
+    },
+    {
+      "id": "d794abd7-84c1-4ab4-953a-7d6744c528d0",
+      "user": "clown",
+      "authorId": "da3f6f8c-e89a-4001-949a-c010c04d4bb4",
+      "text": "Гол",
+      "channel": "general",
+      "time": "11:44",
+      "editedAt": null,
+      "reactions": [],
+      "replyTo": {
+        "messageId": "ba7754aa-2ffa-4db3-97d4-1d31986a8ea6",
+        "user": "clown",
+        "text": "Хой"
+      }
     }
   ],
   "channels": [
@@ -214,7 +259,8 @@
       "time": "13:25",
       "readAt": "2026-12-16T10:25:14.413Z",
       "editedAt": null,
-      "reactions": []
+      "reactions": [],
+      "replyTo": null
     },
     {
       "id": "259c88d3-cc96-4e03-abb8-f1e0969ab5ce",
@@ -231,7 +277,8 @@
           "userName": "Greed",
           "emoji": "❤️"
         }
-      ]
+      ],
+      "replyTo": null
     },
     {
       "id": "ad2dc797-39c3-422c-9849-f23a1bf7e5db",
@@ -242,7 +289,8 @@
       "time": "13:55",
       "readAt": "2026-12-16T10:55:51.132Z",
       "editedAt": null,
-      "reactions": []
+      "reactions": [],
+      "replyTo": null
     },
     {
       "id": "5586e7cc-a5e8-4487-8658-e2b4c2d76387",
@@ -259,7 +307,56 @@
           "userName": "Greed",
           "emoji": "😂"
         }
-      ]
+      ],
+      "replyTo": null
+    },
+    {
+      "id": "509f2abb-40e1-472f-94ce-08011fe4fab0",
+      "fromId": "5376d6ac-97d1-4eec-827f-e2695782c762",
+      "toId": "da3f6f8c-e89a-4001-949a-c010c04d4bb4",
+      "fromName": "Kol",
+      "text": "123",
+      "time": "13:07",
+      "readAt": "2026-12-17T10:07:48.753Z",
+      "editedAt": null,
+      "reactions": [],
+      "replyTo": null
+    },
+    {
+      "id": "98b65d9d-a1d8-4411-83a0-bb46d0bb48b7",
+      "fromId": "5376d6ac-97d1-4eec-827f-e2695782c762",
+      "toId": "da3f6f8c-e89a-4001-949a-c010c04d4bb4",
+      "fromName": "Kol",
+      "text": "324",
+      "time": "13:07",
+      "readAt": "2026-12-17T10:07:48.753Z",
+      "editedAt": null,
+      "reactions": [],
+      "replyTo": null
+    },
+    {
+      "id": "3cc9ec7c-8f4e-49b9-bdd7-67c43d4e874a",
+      "fromId": "5376d6ac-97d1-4eec-827f-e2695782c762",
+      "toId": "da3f6f8c-e89a-4001-949a-c010c04d4bb4",
+      "fromName": "Kol",
+      "text": "123",
+      "time": "13:07",
+      "readAt": "2026-12-17T10:07:48.753Z",
+      "editedAt": null,
+      "reactions": [],
+      "replyTo": null
+    },
+    {
+      "id": "e9a4e358-d621-4b61-b45f-5e706640c0a6",
+      "fromId": "5376d6ac-97d1-4eec-827f-e2695782c762",
+      "toId": "da3f6f8c-e89a-4001-949a-c010c04d4bb4",
+      "fromName": "Kol",
+      "text": "324",
+      "time": "13:07",
+      "readAt": "2026-12-17T10:07:48.753Z",
+      "editedAt": null,
+      "reactions": [],
+      "replyTo": null
     }
   ]
 }

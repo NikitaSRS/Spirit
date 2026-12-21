@@ -16,6 +16,12 @@ type Reaction = {
   emoji: string
 }
 
+type MessageReply = {
+  messageId: string
+  user: string
+  text: string
+}
+
 type ChatMessage = {
   id: string
   user: string
@@ -26,6 +32,7 @@ type ChatMessage = {
   authorId?: string
   editedAt?: string | null
   reactions?: Reaction[]
+  replyTo?: MessageReply | null
 }
 
 type PresenceUser = {
@@ -64,6 +71,7 @@ type DirectMessage = {
   readAt: string | null
   editedAt?: string | null
   reactions?: Reaction[]
+  replyTo?: MessageReply | null
 }
 
 type DmConversation = {
@@ -118,6 +126,10 @@ export default function App() {
   const [dmMessages, setDmMessages] = useState<DirectMessage[]>([])
   const [dmDraft, setDmDraft] = useState('')
   const [unread, setUnread] = useState<Record<string, number>>({})
+  const [dmNotification, setDmNotification] = useState<{
+  fromName: string
+  text: string
+} | null>(null)
 
   const [dmConversations, setDmConversations] = useState<DmConversation[]>([])
   const [dmSearch, setDmSearch] = useState('')
@@ -131,7 +143,8 @@ export default function App() {
   const [editingChannelId, setEditingChannelId] = useState<string | null>(null)
   const [editingDmId, setEditingDmId] = useState<string | null>(null)
   const [editDraft, setEditDraft] = useState('')
-  const [reactionPicker, setReactionPicker] = useState<string | null>(null)
+  const [replyTo, setReplyTo] = useState<MessageReply | null>(null)
+  const [openMessageMenu, setOpenMessageMenu] = useState<string | null>(null)
 
   const activeChannelRef = useRef(activeChannel)
   activeChannelRef.current = activeChannel
@@ -286,6 +299,8 @@ export default function App() {
   // =================================
 
   async function openDm(user: DmUser) {
+    setReplyTo(null)
+    setOpenMessageMenu(null)
     stopDmTyping()
     setIsOtherTyping(false)
     setViewMode('dms')
@@ -585,7 +600,7 @@ export default function App() {
 
       const otherUserId = message.fromId === myId ? message.toId : message.fromId
 
-      if (currentDm?.id === otherUserId) {
+      if (viewModeRef.current === 'dms' && currentDm?.id === otherUserId) {
         addDmMessage(message)
 
         if (message.toId === myId) {
@@ -600,13 +615,17 @@ export default function App() {
             return next
           })
         }
-      } else if (message.toId === myId) {
-        setUnread(prev => ({
-          ...prev,
-          [otherUserId]: (prev[otherUserId] || 0) + 1
-        }))
-      }
+        } else if (message.toId === myId) {
+          setUnread(prev => ({
+            ...prev,
+            [otherUserId]: (prev[otherUserId] || 0) + 1
+          }))
 
+          setDmNotification({
+            fromName: message.fromName,
+            text: message.text
+          })
+        }
       refreshDmData()
     })
 
@@ -691,6 +710,8 @@ export default function App() {
   // =================================
 
   function openServer() {
+    setReplyTo(null)
+    setOpenMessageMenu(null)
     stopDmTyping()
     setIsOtherTyping(false)
     setViewMode('server')
@@ -703,6 +724,8 @@ export default function App() {
   }
 
   function openDmSection() {
+    setReplyTo(null)
+    setOpenMessageMenu(null)
     setViewMode('dms')
     setShowNewMessage(false)
     setDmSearch('')
@@ -710,6 +733,8 @@ export default function App() {
   }
 
   function changeChannel(channelId: string) {
+    setReplyTo(null)
+    setOpenMessageMenu(null)
     stopDmTyping()
     setIsOtherTyping(false)
     setViewMode('server')
@@ -740,14 +765,20 @@ export default function App() {
   // ОТПРАВКА СООБЩЕНИЙ
   // =================================
 
-  function send(e: FormEvent) {
-    e.preventDefault()
-    const text = draft.trim()
-    if (!text || !socket || !connected) return
+function send(e: FormEvent) {
+  e.preventDefault()
+  const text = draft.trim()
+  if (!text || !socket || !connected) return
 
-    socket.emit('chat:send', { text, channel: activeChannel })
-    setDraft('')
-  }
+  socket.emit('chat:send', {
+    text,
+    channel: activeChannel,
+    replyToMessageId: replyTo?.messageId || null
+  })
+
+  setDraft('')
+  setReplyTo(null)
+}
 
   async function sendDm(e: FormEvent) {
     e.preventDefault()
@@ -771,7 +802,10 @@ export default function App() {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`
           },
-          body: JSON.stringify({ text })
+          body: JSON.stringify({
+          text,
+          replyToMessageId: replyTo?.messageId || null
+          })
         }
       )
 
@@ -779,6 +813,7 @@ export default function App() {
       if (!response.ok) throw new Error(data.error || 'Не удалось отправить сообщение')
 
       addDmMessage(data.message)
+      setReplyTo(null)
       refreshDmData()
     } catch (error) {
       setDmDraft(text)
@@ -987,8 +1022,7 @@ export default function App() {
     }
   }
 
-  function renderReactions(
-  messageId: string,
+function renderReactions(
   reactions: Reaction[] | undefined,
   onReact: (emoji: string) => void
 ) {
@@ -1010,6 +1044,8 @@ export default function App() {
 
     return result
   }, [])
+
+  if (grouped.length === 0) return null
 
   return (
     <div style={{
@@ -1042,71 +1078,6 @@ export default function App() {
           {item.emoji} {item.count}
         </button>
       ))}
-
-      <div style={{ position: 'relative' }}>
-        <button
-          type="button"
-          onClick={() =>
-            setReactionPicker(prev => prev === messageId ? null : messageId)
-          }
-          title="Добавить реакцию"
-          style={{
-            width: 27,
-            height: 25,
-            border: '1px solid rgba(255,255,255,0.1)',
-            background: reactionPicker === messageId
-              ? 'rgba(156,130,255,0.2)'
-              : 'rgba(255,255,255,0.05)',
-            color: '#b9a7ff',
-            borderRadius: 9,
-            cursor: 'pointer',
-            fontSize: 17,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}
-        >
-          +
-        </button>
-
-        {reactionPicker === messageId && (
-          <div style={{
-            position: 'absolute',
-            left: 0,
-            bottom: 32,
-            zIndex: 20,
-            display: 'flex',
-            gap: 5,
-            padding: 8,
-            background: '#29243b',
-            border: '1px solid rgba(255,255,255,0.12)',
-            borderRadius: 12,
-            boxShadow: '0 8px 25px rgba(0,0,0,0.35)'
-          }}>
-            {reactionEmojis.map(emoji => (
-              <button
-                key={emoji}
-                type="button"
-                onClick={() => {
-                  onReact(emoji)
-                  setReactionPicker(null)
-                }}
-                title={`Поставить ${emoji}`}
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  borderRadius: 7,
-                  padding: 5,
-                  cursor: 'pointer',
-                  fontSize: 19
-                }}
-              >
-                {emoji}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
     </div>
   )
 }
@@ -1116,6 +1087,8 @@ export default function App() {
   // =================================
 
   function logout() {
+    setReplyTo(null)
+    setOpenMessageMenu(null)
     stopDmTyping()
     setIsOtherTyping(false)
 
@@ -1272,7 +1245,58 @@ export default function App() {
 
   return (
     <div className="app-shell">
+    {dmNotification && (
+  <div style={{
+    position: 'fixed',
+    top: 20,
+    right: 20,
+    zIndex: 9999,
+    width: 300,
+    padding: 14,
+    borderRadius: 12,
+    background: '#29243b',
+    border: '1px solid #554777',
+    boxShadow: '0 8px 30px rgba(0,0,0,0.35)',
+    color: '#fff'
+  }}>
+    <div style={{
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 8
+    }}>
+      <strong style={{ fontSize: 13 }}>
+        Новое сообщение
+      </strong>
+
+      <button
+        onClick={() => setDmNotification(null)}
+        style={{
+          background: 'transparent',
+          border: 'none',
+          color: '#aaa0c4',
+          cursor: 'pointer'
+        }}
+      >
+        <X size={16} />
+      </button>
+    </div>
+
+    <div style={{ fontSize: 12, color: '#bba9ff', marginBottom: 5 }}>
+      {dmNotification.fromName}
+    </div>
+
+    <div style={{
+      fontSize: 13,
+      color: '#e5e0f0',
+      overflowWrap: 'anywhere'
+    }}>
+      {dmNotification.text}
+    </div>
+  </div>
+)}
       <aside className="rail">
+
         <div className="rail-logo">S</div>
         <div className="rail-divider" />
 
@@ -1794,6 +1818,23 @@ export default function App() {
                     </div>
 
                     <div className="message-body">
+                      {message.replyTo && (
+                      <div style={{
+                        marginBottom: 7,
+                        padding: '7px 10px',
+                        borderLeft: '3px solid #9c82ff',
+                        background: 'rgba(156,130,255,0.08)',
+                        borderRadius: 5,
+                        fontSize: 12
+                      }}>
+                        <b style={{ color: '#b9a7ff' }}>
+                          {message.replyTo.user}
+                        </b>
+                        <div style={{ color: '#aaa0bd', marginTop: 3 }}>
+                          {message.replyTo.text}
+                        </div>
+                      </div>
+                    )}
                       <div className="message-meta">
                         <b>{isMine ? name : message.fromName}</b>
                         <time>{message.time}</time>
@@ -1860,27 +1901,118 @@ export default function App() {
                       )}
 
                       {renderReactions(
-                        message.id,
                         message.reactions,
                         emoji => toggleDmReaction(message, emoji)
                       )}
+                      
+                      {editingDmId !== message.id && (
+                        <div style={{ position: 'relative', marginTop: 6 }}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenMessageMenu(prev =>
+                                prev === `dm:${message.id}` ? null : `dm:${message.id}`
+                              )
+                            }
+                            title="Действия с сообщением"
+                            style={{
+                              background: 'rgba(255,255,255,0.05)',
+                              color: '#b9a7ff',
+                              border: '1px solid rgba(255,255,255,0.1)',
+                              borderRadius: 7,
+                              padding: '2px 9px',
+                              cursor: 'pointer',
+                              fontSize: 17,
+                              lineHeight: 1.2
+                            }}
+                          >
+                            ⋯
+                          </button>
 
-                      {isMine && editingDmId !== message.id && (
-                        <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
-                          <button
-                            type="button"
-                            onClick={() => startEditDm(message)}
-                            style={messageActionStyle}
-                          >
-                            Изменить
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => deleteDmMessage(message)}
-                            style={messageActionStyle}
-                          >
-                            Удалить
-                          </button>
+                          {openMessageMenu === `dm:${message.id}` && (
+                            <div style={{
+                              position: 'absolute',
+                              left: 0,
+                              top: 30,
+                              zIndex: 30,
+                              minWidth: 175,
+                              padding: 5,
+                              background: '#29243b',
+                              border: '1px solid rgba(255,255,255,0.12)',
+                              borderRadius: 9,
+                              boxShadow: '0 8px 25px rgba(0,0,0,0.35)'
+                            }}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setReplyTo({
+                                    messageId: message.id,
+                                    user: isMine ? name : message.fromName,
+                                    text: message.text
+                                  })
+                                  setOpenMessageMenu(null)
+                                }}
+                                style={messageActionStyle}
+                              >
+                                Ответить
+                              </button>
+
+                              <div style={{
+                                display: 'flex',
+                                gap: 4,
+                                padding: '5px 7px',
+                                flexWrap: 'wrap'
+                              }}>
+                                {reactionEmojis.map(emoji => (
+                                  <button
+                                    key={emoji}
+                                    type="button"
+                                    title={`Поставить ${emoji}`}
+                                    onClick={() => {
+                                      toggleDmReaction(message, emoji)
+                                      setOpenMessageMenu(null)
+                                    }}
+                                    style={{
+                                      border: 'none',
+                                      background: 'rgba(255,255,255,0.05)',
+                                      borderRadius: 6,
+                                      padding: 4,
+                                      cursor: 'pointer',
+                                      fontSize: 17
+                                    }}
+                                  >
+                                    {emoji}
+                                  </button>
+                                ))}
+                              </div>
+
+                              {isMine && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      startEditDm(message)
+                                      setOpenMessageMenu(null)
+                                    }}
+                                    style={messageActionStyle}
+                                  >
+                                    Изменить
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      deleteDmMessage(message)
+                                      setOpenMessageMenu(null)
+                                    }}
+                                    style={messageActionStyle}
+                                  >
+                                    Удалить
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          )}
                         </div>
                       )}
 
@@ -1937,6 +2069,23 @@ export default function App() {
                   </div>
 
                   <div className="message-body">
+                    {m.replyTo && (
+                    <div style={{
+                      marginBottom: 7,
+                      padding: '7px 10px',
+                      borderLeft: '3px solid #9c82ff',
+                      background: 'rgba(156,130,255,0.08)',
+                      borderRadius: 5,
+                      fontSize: 12
+                    }}>
+                      <b style={{ color: '#b9a7ff' }}>
+                        {m.replyTo.user}
+                      </b>
+                      <div style={{ color: '#aaa0bd', marginTop: 3 }}>
+                        {m.replyTo.text}
+                      </div>
+                    </div>
+                  )}
                     <div className="message-meta">
                       <b>{m.user}</b>
                       <time>{m.time}</time>
@@ -1978,27 +2127,118 @@ export default function App() {
                     )}
 
                     {!m.system && renderReactions(
-                      m.id,
                       m.reactions,
                       emoji => toggleChannelReaction(m, emoji)
                     )}
 
-                    {m.authorId === myId && editingChannelId !== m.id && (
-                      <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
+                    {!m.system && editingChannelId !== m.id && (
+                      <div style={{ position: 'relative', marginTop: 6 }}>
                         <button
                           type="button"
-                          onClick={() => startEditChannel(m)}
-                          style={messageActionStyle}
+                          onClick={() =>
+                            setOpenMessageMenu(prev =>
+                              prev === `channel:${m.id}` ? null : `channel:${m.id}`
+                            )
+                          }
+                          title="Действия с сообщением"
+                          style={{
+                            background: 'rgba(255,255,255,0.05)',
+                            color: '#b9a7ff',
+                            border: '1px solid rgba(255,255,255,0.1)',
+                            borderRadius: 7,
+                            padding: '2px 9px',
+                            cursor: 'pointer',
+                            fontSize: 17,
+                            lineHeight: 1.2
+                          }}
                         >
-                          Изменить
+                          ⋯
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteChannelMessage(m)}
-                          style={messageActionStyle}
-                        >
-                          Удалить
-                        </button>
+
+                        {openMessageMenu === `channel:${m.id}` && (
+                          <div style={{
+                            position: 'absolute',
+                            left: 0,
+                            top: 30,
+                            zIndex: 30,
+                            minWidth: 175,
+                            padding: 5,
+                            background: '#29243b',
+                            border: '1px solid rgba(255,255,255,0.12)',
+                            borderRadius: 9,
+                            boxShadow: '0 8px 25px rgba(0,0,0,0.35)'
+                          }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReplyTo({
+                                  messageId: m.id,
+                                  user: m.user,
+                                  text: m.text
+                                })
+                                setOpenMessageMenu(null)
+                              }}
+                              style={messageActionStyle}
+                            >
+                              Ответить
+                            </button>
+
+                            <div style={{
+                              display: 'flex',
+                              gap: 4,
+                              padding: '5px 7px',
+                              flexWrap: 'wrap'
+                            }}>
+                              {reactionEmojis.map(emoji => (
+                                <button
+                                  key={emoji}
+                                  type="button"
+                                  title={`Поставить ${emoji}`}
+                                  onClick={() => {
+                                    toggleChannelReaction(m, emoji)
+                                    setOpenMessageMenu(null)
+                                  }}
+                                  style={{
+                                    border: 'none',
+                                    background: 'rgba(255,255,255,0.05)',
+                                    borderRadius: 6,
+                                    padding: 4,
+                                    cursor: 'pointer',
+                                    fontSize: 17
+                                  }}
+                                >
+                                  {emoji}
+                                </button>
+                              ))}
+                            </div>
+
+                            {m.authorId === myId && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    startEditChannel(m)
+                                    setOpenMessageMenu(null)
+                                  }}
+                                  style={messageActionStyle}
+                                >
+                                  Изменить
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    deleteChannelMessage(m)
+                                    setOpenMessageMenu(null)
+                                  }}
+                                  style={messageActionStyle}
+                                >
+                                  Удалить
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -2011,64 +2251,142 @@ export default function App() {
         {/* ПОЛЕ ВВОДА */}
         <div className="composer-wrap">
           {isDmOpen ? (
-            <form className="composer" onSubmit={sendDm}>
-              <button type="button" className="composer-plus" title="Вложения (скоро)">
-                <Plus size={20} />
-              </button>
+            <>
+              {replyTo && (
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  padding: '9px 12px',
+                  marginBottom: 8,
+                  background: 'rgba(156,130,255,0.09)',
+                  borderLeft: '3px solid #9c82ff',
+                  borderRadius: 7
+                }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ color: '#b9a7ff', fontSize: 12, fontWeight: 600 }}>
+                      Ответ для: {replyTo.user}
+                    </div>
+                    <div style={{
+                      color: '#aaa0bd',
+                      fontSize: 12,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap'
+                    }}>
+                      {replyTo.text}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReplyTo(null)}
+                    title="Отменить ответ"
+                    style={messageActionStyle}
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
 
-              <input
-                value={dmDraft}
-                onChange={e => handleDmDraftChange(e.target.value)}
-                placeholder={`Написать ${activeDmUser?.name}...`}
-                maxLength={2000}
-              />
+              <form className="composer" onSubmit={sendDm}>
+                <button type="button" className="composer-plus" title="Вложения (скоро)">
+                  <Plus size={20} />
+                </button>
 
-              <button type="button" className="icon-button composer-tool" title="Файлы (скоро)">
-                <Paperclip size={18} />
-              </button>
+                <input
+                  value={dmDraft}
+                  onChange={e => handleDmDraftChange(e.target.value)}
+                  placeholder={`Написать ${activeDmUser?.name}...`}
+                  maxLength={2000}
+                />
 
-              <button type="button" className="icon-button composer-tool" title="Реакции (скоро)">
-                <Smile size={19} />
-              </button>
+                <button type="button" className="icon-button composer-tool" title="Файлы (скоро)">
+                  <Paperclip size={18} />
+                </button>
 
-              <button
-                className="send-button"
-                type="submit"
-                disabled={!dmDraft.trim() || !connected}
-                title="Отправить"
-              >
-                <Send size={18} />
-              </button>
-            </form>
+                <button type="button" className="icon-button composer-tool" title="Реакции (скоро)">
+                  <Smile size={19} />
+                </button>
+
+                <button
+                  className="send-button"
+                  type="submit"
+                  disabled={!dmDraft.trim() || !connected}
+                  title="Отправить"
+                >
+                  <Send size={18} />
+                </button>
+              </form>
+            </>
           ) : viewMode === 'server' ? (
-            <form className="composer" onSubmit={send}>
-              <button type="button" className="composer-plus" title="Вложения (скоро)">
-                <Plus size={20} />
-              </button>
+            <>
+              {replyTo && (
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  padding: '9px 12px',
+                  marginBottom: 8,
+                  background: 'rgba(156,130,255,0.09)',
+                  borderLeft: '3px solid #9c82ff',
+                  borderRadius: 7
+                }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ color: '#b9a7ff', fontSize: 12, fontWeight: 600 }}>
+                      Ответ для: {replyTo.user}
+                    </div>
+                    <div style={{
+                      color: '#aaa0bd',
+                      fontSize: 12,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap'
+                    }}>
+                      {replyTo.text}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReplyTo(null)}
+                    title="Отменить ответ"
+                    style={messageActionStyle}
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
 
-              <input
-                value={draft}
-                onChange={e => setDraft(e.target.value)}
-                placeholder={`Написать в #${channelName}...`}
-              />
+              <form className="composer" onSubmit={send}>
+                <button type="button" className="composer-plus" title="Вложения (скоро)">
+                  <Plus size={20} />
+                </button>
 
-              <button type="button" className="icon-button composer-tool" title="Файлы (скоро)">
-                <Paperclip size={18} />
-              </button>
+                <input
+                  value={draft}
+                  onChange={e => setDraft(e.target.value)}
+                  placeholder={`Написать в #${channelName}...`}
+                />
 
-              <button type="button" className="icon-button composer-tool" title="Реакции (скоро)">
-                <Smile size={19} />
-              </button>
+                <button type="button" className="icon-button composer-tool" title="Файлы (скоро)">
+                  <Paperclip size={18} />
+                </button>
 
-              <button
-                className="send-button"
-                type="submit"
-                disabled={!draft.trim() || !connected}
-                title="Отправить"
-              >
-                <Send size={18} />
-              </button>
-            </form>
+                <button type="button" className="icon-button composer-tool" title="Реакции (скоро)">
+                  <Smile size={19} />
+                </button>
+
+                <button
+                  className="send-button"
+                  type="submit"
+                  disabled={!draft.trim() || !connected}
+                  title="Отправить"
+                >
+                  <Send size={18} />
+                </button>
+              </form>
+            </>
           ) : null}
 
           {(isDmOpen || viewMode === 'server') && (
