@@ -12,6 +12,7 @@ import {
 } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { saveUploadedFile, getStoredFilePath, MAX_UPLOAD_SIZE } from './fileStorage.js'
 
 const app = express()
 
@@ -84,11 +85,24 @@ type DirectMessage = {
   replyTo?: MessageReply | null
 }
 
+type Attachment = {
+  id: string
+  ownerId: string
+  targetType: 'channel' | 'dm'
+  targetId: string
+  originalName: string
+  storedName: string
+  mimeType: string
+  size: number
+  createdAt: string
+}
+
 type Database = {
   accounts: Account[]
   messages: ChatMessage[]
   channels: Channel[]
   directMessages: DirectMessage[]
+  attachments: Attachment[]
 }
 
 const defaultChannels: Channel[] = [
@@ -115,7 +129,8 @@ function loadDatabase(): Database {
       accounts: [],
       messages: [],
       channels: defaultChannels,
-      directMessages: []
+      directMessages: [],
+      attachments: []
     }
   }
 
@@ -183,14 +198,16 @@ function loadDatabase(): Database {
       accounts,
       messages,
       channels,
-      directMessages
+      directMessages,
+      attachments: Array.isArray(data.attachments) ? data.attachments : []
     }
   } catch {
     return {
       accounts: [],
       messages: [],
       channels: defaultChannels,
-      directMessages: []
+      directMessages: [],
+      attachments: []
     }
   }
 }
@@ -471,6 +488,190 @@ app.get('/api/me', (req, res) => {
   }
 
   res.json({ user: publicAccount(account) })
+})
+
+
+// ================================
+// SPIRIT 1.4.1 — ЗАГРУЗКА И ХРАНЕНИЕ ФАЙЛОВ
+// ================================
+
+app.post(
+  '/api/uploads',
+  express.raw({ type: '*/*', limit: MAX_UPLOAD_SIZE }),
+  async (req, res) => {
+    const account = getRequestAccount(req)
+
+    if (!account) {
+      return res.status(401).json({
+        error: 'Необходима авторизация'
+      })
+    }
+
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      return res.status(400).json({
+        error: 'Файл не получен'
+      })
+    }
+
+    const targetType = String(req.headers['x-spirit-target-type'] || '')
+    const targetId = String(req.headers['x-spirit-target-id'] || '')
+
+    let originalName = ''
+
+    try {
+      originalName = decodeURIComponent(
+        String(req.headers['x-file-name'] || '')
+      )
+    } catch {
+      return res.status(400).json({
+        error: 'Некорректное имя файла'
+      })
+    }
+
+    originalName = path.basename(path.win32.basename(originalName))
+      .replace(/[\x00-\x1f\x7f]/g, '')
+      .trim()
+      .slice(0, 180)
+
+    if (!originalName || originalName === '.' || originalName === '..') {
+      return res.status(400).json({
+        error: 'Некорректное имя файла'
+      })
+    }
+
+    if (targetType !== 'channel' && targetType !== 'dm') {
+      return res.status(400).json({
+        error: 'Некорректный тип назначения файла'
+      })
+    }
+
+    if (
+      targetType === 'channel' &&
+      !database.channels.some(channel => channel.id === targetId)
+    ) {
+      return res.status(404).json({
+        error: 'Канал не найден'
+      })
+    }
+
+    if (
+      targetType === 'dm' &&
+      (
+        targetId === account.id ||
+        !database.accounts.some(user => user.id === targetId)
+      )
+    ) {
+      return res.status(404).json({
+        error: 'Получатель не найден'
+      })
+    }
+
+    try {
+      const stored = await saveUploadedFile(originalName, req.body)
+
+      const attachment: Attachment = {
+        id: randomUUID(),
+        ownerId: account.id,
+        targetType,
+        targetId,
+        originalName,
+        storedName: stored.storedName,
+        mimeType: stored.mimeType,
+        size: stored.size,
+        createdAt: new Date().toISOString()
+      }
+
+      database.attachments.push(attachment)
+      saveDatabase()
+
+      res.status(201).json({
+        attachment: {
+          id: attachment.id,
+          originalName: attachment.originalName,
+          mimeType: attachment.mimeType,
+          size: attachment.size,
+          url: `/api/attachments/${attachment.id}`
+        }
+      })
+    } catch (error) {
+      const message = error instanceof Error
+        ? error.message
+        : 'Не удалось сохранить файл'
+
+      const status = [
+        'Файл пустой',
+        'Максимальный размер файла — 25 МБ',
+        'Этот тип файла пока не поддерживается',
+        'Содержимое файла не соответствует его типу'
+      ].includes(message) ? 400 : 500
+
+      res.status(status).json({ error: message })
+    }
+  }
+)
+
+app.get('/api/attachments/:attachmentId', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({
+      error: 'Необходима авторизация'
+    })
+  }
+
+  const attachment = database.attachments.find(
+    item => item.id === req.params.attachmentId
+  )
+
+  if (!attachment) {
+    return res.status(404).json({
+      error: 'Файл не найден'
+    })
+  }
+
+  const canAccess =
+    attachment.ownerId === account.id ||
+    (
+      attachment.targetType === 'dm' &&
+      attachment.targetId === account.id
+    ) ||
+    (
+      attachment.targetType === 'channel' &&
+      database.channels.some(channel => channel.id === attachment.targetId)
+    )
+
+  if (!canAccess) {
+    return res.status(403).json({
+      error: 'Нет доступа к этому файлу'
+    })
+  }
+
+  res.setHeader('Content-Type', attachment.mimeType)
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('Cache-Control', 'private, no-store')
+
+  const disposition = attachment.mimeType.startsWith('image/')
+    ? 'inline'
+    : 'attachment'
+
+  res.setHeader(
+    'Content-Disposition',
+    `${disposition}; filename*=UTF-8''${encodeURIComponent(attachment.originalName)}`
+  )
+
+  try {
+    res.sendFile(getStoredFilePath(attachment.storedName), error => {
+      if (error && !res.headersSent) {
+        res.status(404).json({
+          error: 'Файл отсутствует на сервере'
+        })
+      }
+    })
+  } catch {
+    res.status(404).json({
+      error: 'Некорректный путь к файлу'
+    })
+  }
 })
 
 // ================================
