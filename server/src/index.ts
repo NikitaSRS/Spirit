@@ -227,15 +227,7 @@ function loadDatabase(): Database {
 let database = loadDatabase()
 
 function saveDatabase() {
-  const temporaryFile = `${dataFile}.${randomUUID()}.tmp`
-  try {
-    fs.writeFileSync(temporaryFile, JSON.stringify(database, null, 2), { flag: 'wx' })
-    fs.renameSync(temporaryFile, dataFile)
-  } finally {
-    if (fs.existsSync(temporaryFile)) {
-      fs.unlinkSync(temporaryFile)
-    }
-  }
+  fs.writeFileSync(dataFile, JSON.stringify(database, null, 2))
 }
 
 async function removeUnusedAttachments(attachmentIds: string[]) {
