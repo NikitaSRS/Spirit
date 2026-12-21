@@ -100,6 +100,20 @@ const messageActionStyle: React.CSSProperties = {
   fontSize: 11
 }
 
+function AttachmentImage({ url, token, alt }: { url: string; token: string; alt: string }) {
+  const [src, setSrc] = useState('')
+  useEffect(() => {
+    let objectUrl = ''
+    let active = true
+    fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+      .then(response => { if (!response.ok) throw new Error(''); return response.blob() })
+      .then(blob => { objectUrl = URL.createObjectURL(blob); if (active) setSrc(objectUrl) })
+      .catch(() => undefined)
+    return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
+  }, [url, token])
+  return src ? <img src={src} alt={alt} style={{ maxWidth: 200, maxHeight: 150, objectFit: 'contain', borderRadius: 5 }} /> : <span style={{ fontSize: 22 }}>🖼️</span>
+}
+
 export default function App() {
   const [socket, setSocket] = useState<Socket | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -307,6 +321,7 @@ export default function App() {
 
   async function openDm(user: DmUser) {
     setReplyTo(null)
+    setPendingFiles([])
     setOpenMessageMenu(null)
     stopDmTyping()
     setIsOtherTyping(false)
@@ -717,6 +732,7 @@ export default function App() {
   // =================================
 
   function openServer() {
+    setPendingFiles([])
     setReplyTo(null)
     setOpenMessageMenu(null)
     stopDmTyping()
@@ -731,6 +747,7 @@ export default function App() {
   }
 
   function openDmSection() {
+    setPendingFiles([])
     setReplyTo(null)
     setOpenMessageMenu(null)
     setViewMode('dms')
@@ -740,6 +757,7 @@ export default function App() {
   }
 
   function changeChannel(channelId: string) {
+    setPendingFiles([])
     setReplyTo(null)
     setOpenMessageMenu(null)
     stopDmTyping()
@@ -830,8 +848,7 @@ export default function App() {
         }} style={{ display: 'flex', flexDirection: 'column', gap: 5, maxWidth: 220,
           padding: 8, border: '1px solid rgba(156,130,255,0.28)', borderRadius: 8,
           background: 'rgba(156,130,255,0.07)', color: '#c9bcff', textDecoration: 'none', fontSize: 12 }}>
-          {file.mimeType.startsWith('image/') ? <img src={url} alt={file.originalName}
-            style={{ maxWidth: 200, maxHeight: 150, objectFit: 'contain', borderRadius: 5 }} /> : <span style={{ fontSize: 22 }}>📎</span>}
+          {file.mimeType.startsWith('image/') ? <AttachmentImage url={url} token={token} alt={file.originalName} /> : <span style={{ fontSize: 22 }}>📎</span>}
           <span style={{ overflowWrap: 'anywhere' }}>{file.originalName}</span>
           <small style={{ color: '#9187aa' }}>{(file.size / 1024 / 1024).toFixed(2)} МБ · открыть</small>
         </a>
@@ -1169,6 +1186,7 @@ function renderReactions(
   // =================================
 
   function logout() {
+    setPendingFiles([])
     setReplyTo(null)
     setOpenMessageMenu(null)
     stopDmTyping()
