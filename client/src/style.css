@@ -1220,3 +1220,103 @@ button:disabled {
     height: 32px;
   }
 }
+
+
+/* Spirit 1.4.3 — file drop and attachment preview */
+.chat-area {
+  position: relative;
+}
+
+.file-drop-overlay {
+  position: absolute;
+  z-index: 20;
+  inset: 12px;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--purple-light);
+  border-radius: 14px;
+  background: rgba(16, 14, 23, 0.88);
+  pointer-events: none;
+}
+
+.file-drop-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  color: var(--purple-light);
+  text-align: center;
+}
+
+.file-drop-message b {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.file-drop-message span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.pending-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.pending-attachment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 230px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--panel-light);
+  font-size: 11px;
+}
+
+.pending-attachment img {
+  display: block;
+  max-width: 58px !important;
+  max-height: 48px !important;
+}
+
+.pending-file-icon {
+  flex-shrink: 0;
+  font-size: 18px;
+}
+
+.pending-file-name {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pending-attachment button {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.pending-attachment button:hover {
+  color: var(--text);
+  background: var(--panel-hover);
+}
+
+.upload-status {
+  margin: -2px 2px 7px;
+  color: var(--muted);
+  font-size: 10px;
+}
