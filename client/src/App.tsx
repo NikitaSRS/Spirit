@@ -2024,7 +2024,7 @@ function renderReactions(
                               setOpenMessageMenu(null)
                             }}
                             title="Ответить"
-                            style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 9px', border: '1px solid rgba(156,130,255,0.22)', borderRadius: 7, background: 'rgba(156,130,255,0.09)', color: '#b9a7ff', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}
+                            style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '3px 6px', border: '1px solid transparent', borderRadius: 6, background: 'transparent', color: '#9188a8', cursor: 'pointer', fontSize: 10, fontWeight: 500, opacity: 0.78 }}
                           >
                             <span style={{ fontSize: 15 }}>↩</span>
                             Ответить
@@ -2038,14 +2038,15 @@ function renderReactions(
                             }
                             title="Действия с сообщением"
                             style={{
-                              background: 'rgba(255,255,255,0.05)',
-                              color: '#b9a7ff',
-                              border: '1px solid rgba(255,255,255,0.1)',
-                              borderRadius: 7,
-                              padding: '2px 9px',
+                              background: 'transparent',
+                              color: '#9188a8',
+                              border: '1px solid transparent',
+                              borderRadius: 6,
+                              padding: '1px 5px',
                               cursor: 'pointer',
-                              fontSize: 17,
-                              lineHeight: 1.2
+                              fontSize: 16,
+                              lineHeight: 1.2,
+                              opacity: 0.72
                             }}
                           >
                             ⋯
@@ -2248,7 +2249,7 @@ function renderReactions(
                             setOpenMessageMenu(null)
                           }}
                           title="Ответить"
-                          style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 9px', border: '1px solid rgba(156,130,255,0.22)', borderRadius: 7, background: 'rgba(156,130,255,0.09)', color: '#b9a7ff', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}
+                          style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '3px 6px', border: '1px solid transparent', borderRadius: 6, background: 'transparent', color: '#9188a8', cursor: 'pointer', fontSize: 10, fontWeight: 500, opacity: 0.78 }}
                         >
                           <span style={{ fontSize: 15 }}>↩</span>
                           Ответить
@@ -2262,14 +2263,15 @@ function renderReactions(
                           }
                           title="Действия с сообщением"
                           style={{
-                            background: 'rgba(255,255,255,0.05)',
-                            color: '#b9a7ff',
-                            border: '1px solid rgba(255,255,255,0.1)',
-                            borderRadius: 7,
-                            padding: '2px 9px',
+                            background: 'transparent',
+                            color: '#9188a8',
+                            border: '1px solid transparent',
+                            borderRadius: 6,
+                            padding: '1px 5px',
                             cursor: 'pointer',
-                            fontSize: 17,
-                            lineHeight: 1.2
+                            fontSize: 16,
+                            lineHeight: 1.2,
+                            opacity: 0.72
                           }}
                         >
                           ⋯
