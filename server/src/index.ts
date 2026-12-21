@@ -12,7 +12,7 @@ import {
 } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { saveUploadedFile, getStoredFilePath, MAX_UPLOAD_SIZE } from './fileStorage.js'
+import { saveUploadedFile, deleteStoredFile, getStoredFilePath, MAX_UPLOAD_SIZE } from './fileStorage.js'
 
 const app = express()
 
@@ -227,7 +227,39 @@ function loadDatabase(): Database {
 let database = loadDatabase()
 
 function saveDatabase() {
-  fs.writeFileSync(dataFile, JSON.stringify(database, null, 2))
+  const temporaryFile = `${dataFile}.${randomUUID()}.tmp`
+  try {
+    fs.writeFileSync(temporaryFile, JSON.stringify(database, null, 2), { flag: 'wx' })
+    fs.renameSync(temporaryFile, dataFile)
+  } finally {
+    if (fs.existsSync(temporaryFile)) {
+      fs.unlinkSync(temporaryFile)
+    }
+  }
+}
+
+async function removeUnusedAttachments(attachmentIds: string[]) {
+  const uniqueIds = [...new Set(attachmentIds)]
+  const stillReferenced = new Set([
+    ...database.messages.flatMap(message => (message.attachments || []).map(file => file.id)),
+    ...database.directMessages.flatMap(message => (message.attachments || []).map(file => file.id))
+  ])
+  const removable = database.attachments.filter(item =>
+    uniqueIds.includes(item.id) && !stillReferenced.has(item.id)
+  )
+  if (!removable.length) return
+
+  const removableIds = new Set(removable.map(item => item.id))
+  database.attachments = database.attachments.filter(item => !removableIds.has(item.id))
+  saveDatabase()
+
+  await Promise.all(removable.map(async item => {
+    try {
+      await deleteStoredFile(item.storedName)
+    } catch (error) {
+      console.error('Не удалось удалить файл вложения:', item.id, error)
+    }
+  }))
 }
 
 saveDatabase()
@@ -765,7 +797,7 @@ app.post('/api/channels', (req, res) => {
   })
 })
 
-app.delete('/api/channels/:id', (req, res) => {
+app.delete('/api/channels/:id', async (req, res) => {
   const account = getRequestAccount(req)
 
   if (!account) {
@@ -799,11 +831,16 @@ app.delete('/api/channels/:id', (req, res) => {
 
   database.channels.splice(channelIndex, 1)
 
+  const removedMessages = database.messages.filter(message => message.channel === channelId)
+  const removedAttachmentIds = removedMessages.flatMap(message =>
+    (message.attachments || []).map(file => file.id)
+  )
   database.messages = database.messages.filter(
     message => message.channel !== channelId
   )
 
   saveDatabase()
+  await removeUnusedAttachments(removedAttachmentIds)
 
   io.in(channelId).socketsLeave(channelId)
 
@@ -894,7 +931,7 @@ app.patch('/api/messages/:messageId', (req, res) => {
 // УДАЛЕНИЕ СООБЩЕНИЙ КАНАЛОВ
 // ================================
 
-app.delete('/api/messages/:messageId', (req, res) => {
+app.delete('/api/messages/:messageId', async (req, res) => {
   const account = getRequestAccount(req)
 
   if (!account) {
@@ -923,6 +960,7 @@ app.delete('/api/messages/:messageId', (req, res) => {
 
   database.messages.splice(index, 1)
   saveDatabase()
+  await removeUnusedAttachments((message.attachments || []).map(file => file.id))
 
   emitChannelMessageDelete(message.channel, message.id)
 
@@ -1296,7 +1334,7 @@ app.patch('/api/dms/:userId/:messageId', (req, res) => {
 // УДАЛЕНИЕ ЛИЧНЫХ СООБЩЕНИЙ
 // ================================
 
-app.delete('/api/dms/:userId/:messageId', (req, res) => {
+app.delete('/api/dms/:userId/:messageId', async (req, res) => {
   const account = getRequestAccount(req)
   const otherUserId = req.params.userId
 
@@ -1331,6 +1369,7 @@ app.delete('/api/dms/:userId/:messageId', (req, res) => {
 
   database.directMessages.splice(index, 1)
   saveDatabase()
+  await removeUnusedAttachments((message.attachments || []).map(file => file.id))
 
   emitDmMessageDelete(message)
 
