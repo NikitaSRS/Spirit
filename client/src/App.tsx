@@ -2276,21 +2276,6 @@ function renderReactions(
                             borderRadius: 9,
                             boxShadow: '0 8px 25px rgba(0,0,0,0.35)'
                           }}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setReplyTo({
-                                  messageId: m.id,
-                                  user: m.user,
-                                  text: m.text
-                                })
-                                setOpenMessageMenu(null)
-                              }}
-                              style={messageActionStyle}
-                            >
-                              Ответить
-                            </button>
-
                             <div style={{
                               display: 'flex',
                               gap: 4,
