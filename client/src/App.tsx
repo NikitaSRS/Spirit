@@ -10,6 +10,8 @@ import {
 type UserRole = 'admin' | 'member'
 type ViewMode = 'server' | 'dms'
 
+type MessageAttachment = { id: string; originalName: string; mimeType: string; size: number; url: string }
+
 type Reaction = {
   userId: string
   userName: string
@@ -33,6 +35,7 @@ type ChatMessage = {
   editedAt?: string | null
   reactions?: Reaction[]
   replyTo?: MessageReply | null
+  attachments?: MessageAttachment[]
 }
 
 type PresenceUser = {
@@ -72,6 +75,7 @@ type DirectMessage = {
   editedAt?: string | null
   reactions?: Reaction[]
   replyTo?: MessageReply | null
+  attachments?: MessageAttachment[]
 }
 
 type DmConversation = {
@@ -144,6 +148,9 @@ export default function App() {
   const [editingDmId, setEditingDmId] = useState<string | null>(null)
   const [editDraft, setEditDraft] = useState('')
   const [replyTo, setReplyTo] = useState<MessageReply | null>(null)
+  const [pendingFiles, setPendingFiles] = useState<MessageAttachment[]>([])
+  const [uploadingFiles, setUploadingFiles] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [openMessageMenu, setOpenMessageMenu] = useState<string | null>(null)
 
   const activeChannelRef = useRef(activeChannel)
@@ -761,6 +768,77 @@ export default function App() {
 
   const isDmOpen = viewMode === 'dms' && Boolean(activeDmUser)
 
+
+  async function uploadSelectedFiles(files: FileList | File[]) {
+    const targetType = isDmOpen ? 'dm' : 'channel'
+    const targetId = isDmOpen ? activeDmUser?.id : activeChannel
+    if (!targetId || uploadingFiles) return
+    const selected = Array.from(files)
+    if (!selected.length) return
+    if (selected.length + pendingFiles.length > 10) {
+      window.alert('К одному сообщению можно прикрепить не более 10 файлов'); return
+    }
+    const token = localStorage.getItem('spirit-token')
+    if (!token) return
+    setUploadingFiles(true)
+    try {
+      const uploaded: MessageAttachment[] = []
+      for (const file of selected) {
+        const response = await fetch(`${SERVER_URL}/api/uploads`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': file.type || 'application/octet-stream',
+            'X-Spirit-Target-Type': targetType,
+            'X-Spirit-Target-Id': targetId,
+            'X-File-Name': encodeURIComponent(file.name)
+          },
+          body: file
+        })
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || `Не удалось загрузить ${file.name}`)
+        uploaded.push(data.attachment)
+      }
+      setPendingFiles(prev => [...prev, ...uploaded])
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Ошибка загрузки файла')
+    } finally {
+      setUploadingFiles(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  function renderAttachments(attachments: MessageAttachment[] | undefined) {
+    if (!attachments?.length) return null
+    return <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+      {attachments.map(file => {
+        const url = `${SERVER_URL}${file.url}`
+        const token = localStorage.getItem('spirit-token') || ''
+        return <a key={file.id} href={url} onClick={async event => {
+          event.preventDefault()
+          try {
+            const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+            if (!response.ok) throw new Error('Не удалось открыть файл')
+            const blob = await response.blob()
+            const objectUrl = URL.createObjectURL(blob)
+            const link = document.createElement('a')
+            link.href = objectUrl; link.download = file.originalName; link.click()
+            URL.revokeObjectURL(objectUrl)
+          } catch (error) {
+            window.alert(error instanceof Error ? error.message : 'Ошибка открытия файла')
+          }
+        }} style={{ display: 'flex', flexDirection: 'column', gap: 5, maxWidth: 220,
+          padding: 8, border: '1px solid rgba(156,130,255,0.28)', borderRadius: 8,
+          background: 'rgba(156,130,255,0.07)', color: '#c9bcff', textDecoration: 'none', fontSize: 12 }}>
+          {file.mimeType.startsWith('image/') ? <img src={url} alt={file.originalName}
+            style={{ maxWidth: 200, maxHeight: 150, objectFit: 'contain', borderRadius: 5 }} /> : <span style={{ fontSize: 22 }}>📎</span>}
+          <span style={{ overflowWrap: 'anywhere' }}>{file.originalName}</span>
+          <small style={{ color: '#9187aa' }}>{(file.size / 1024 / 1024).toFixed(2)} МБ · открыть</small>
+        </a>
+      })}
+    </div>
+  }
+
   // =================================
   // ОТПРАВКА СООБЩЕНИЙ
   // =================================
@@ -773,8 +851,10 @@ function send(e: FormEvent) {
   socket.emit('chat:send', {
     text,
     channel: activeChannel,
-    replyToMessageId: replyTo?.messageId || null
+    replyToMessageId: replyTo?.messageId || null,
+    attachmentIds: pendingFiles.map(file => file.id)
   })
+  setPendingFiles([])
 
   setDraft('')
   setReplyTo(null)
@@ -803,8 +883,9 @@ function send(e: FormEvent) {
             Authorization: `Bearer ${token}`
           },
           body: JSON.stringify({
-          text,
-          replyToMessageId: replyTo?.messageId || null
+            text,
+            replyToMessageId: replyTo?.messageId || null,
+            attachmentIds: pendingFiles.map(file => file.id)
           })
         }
       )
@@ -813,6 +894,7 @@ function send(e: FormEvent) {
       if (!response.ok) throw new Error(data.error || 'Не удалось отправить сообщение')
 
       addDmMessage(data.message)
+      setPendingFiles([])
       setReplyTo(null)
       refreshDmData()
     } catch (error) {
@@ -1891,7 +1973,8 @@ function renderReactions(
                         </div>
                       ) : (
                         <>
-                          <p>{message.text}</p>
+                          {message.text && <p>{message.text}</p>}
+                          {renderAttachments(message.attachments)}
                           {message.editedAt && (
                             <small style={{ color: '#8e88a6', fontSize: 10 }}>
                               изменено
@@ -2117,7 +2200,8 @@ function renderReactions(
                       </div>
                     ) : (
                       <>
-                        <p>{m.text}</p>
+                        {m.text && <p>{m.text}</p>}
+                        {renderAttachments(m.attachments)}
                         {m.editedAt && (
                           <small style={{ color: '#8e88a6', fontSize: 10 }}>
                             изменено
@@ -2250,6 +2334,13 @@ function renderReactions(
 
         {/* ПОЛЕ ВВОДА */}
         <div className="composer-wrap">
+          {pendingFiles.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+            {pendingFiles.map(file => <span key={file.id} style={{ padding: '6px 9px', borderRadius: 7, background: 'rgba(156,130,255,0.12)', color: '#c9bcff', fontSize: 11 }}>
+              📎 {file.originalName} <button type="button" onClick={() => setPendingFiles(prev => prev.filter(item => item.id !== file.id))} style={{ border: 0, background: 'transparent', color: '#c9bcff', cursor: 'pointer' }}>×</button>
+            </span>)}
+          </div>}
+          <input ref={fileInputRef} type="file" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.zip,.docx,.xlsx,.pptx" style={{ display: 'none' }}
+            onChange={event => { if (event.target.files) void uploadSelectedFiles(event.target.files) }} />
           {isDmOpen ? (
             <>
               {replyTo && (
@@ -2290,7 +2381,7 @@ function renderReactions(
               )}
 
               <form className="composer" onSubmit={sendDm}>
-                <button type="button" className="composer-plus" title="Вложения (скоро)">
+                <button type="button" className="composer-plus" title="Прикрепить файл" disabled={uploadingFiles} onClick={() => fileInputRef.current?.click()}>
                   <Plus size={20} />
                 </button>
 
@@ -2301,7 +2392,7 @@ function renderReactions(
                   maxLength={2000}
                 />
 
-                <button type="button" className="icon-button composer-tool" title="Файлы (скоро)">
+                <button type="button" className="icon-button composer-tool" title="Прикрепить файл" disabled={uploadingFiles} onClick={() => fileInputRef.current?.click()}>
                   <Paperclip size={18} />
                 </button>
 
@@ -2312,7 +2403,7 @@ function renderReactions(
                 <button
                   className="send-button"
                   type="submit"
-                  disabled={!dmDraft.trim() || !connected}
+                  disabled={(!dmDraft.trim() && pendingFiles.length === 0) || !connected || uploadingFiles}
                   title="Отправить"
                 >
                   <Send size={18} />
@@ -2359,7 +2450,7 @@ function renderReactions(
               )}
 
               <form className="composer" onSubmit={send}>
-                <button type="button" className="composer-plus" title="Вложения (скоро)">
+                <button type="button" className="composer-plus" title="Прикрепить файл" disabled={uploadingFiles} onClick={() => fileInputRef.current?.click()}>
                   <Plus size={20} />
                 </button>
 
@@ -2369,7 +2460,7 @@ function renderReactions(
                   placeholder={`Написать в #${channelName}...`}
                 />
 
-                <button type="button" className="icon-button composer-tool" title="Файлы (скоро)">
+                <button type="button" className="icon-button composer-tool" title="Прикрепить файл" disabled={uploadingFiles} onClick={() => fileInputRef.current?.click()}>
                   <Paperclip size={18} />
                 </button>
 
@@ -2380,7 +2471,7 @@ function renderReactions(
                 <button
                   className="send-button"
                   type="submit"
-                  disabled={!draft.trim() || !connected}
+                  disabled={(!draft.trim() && pendingFiles.length === 0) || !connected || uploadingFiles}
                   title="Отправить"
                 >
                   <Send size={18} />
