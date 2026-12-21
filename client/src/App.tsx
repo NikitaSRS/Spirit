@@ -1818,27 +1818,37 @@ function renderReactions(
                     </div>
 
                     <div className="message-body">
-                      {message.replyTo && (
-                      <div style={{
-                        marginBottom: 7,
-                        padding: '7px 10px',
-                        borderLeft: '3px solid #9c82ff',
-                        background: 'rgba(156,130,255,0.08)',
-                        borderRadius: 5,
-                        fontSize: 12
-                      }}>
-                        <b style={{ color: '#b9a7ff' }}>
-                          {message.replyTo.user}
-                        </b>
-                        <div style={{ color: '#aaa0bd', marginTop: 3 }}>
-                          {message.replyTo.text}
-                        </div>
-                      </div>
-                    )}
+
                       <div className="message-meta">
                         <b>{isMine ? name : message.fromName}</b>
                         <time>{message.time}</time>
                       </div>
+                      {message.replyTo && (
+                        <div style={{
+                          display: 'flex',
+                          alignItems: 'stretch',
+                          gap: 9,
+                          marginTop: 7,
+                          marginBottom: 8,
+                          padding: '8px 11px',
+                          background: 'linear-gradient(90deg, rgba(156,130,255,0.13), rgba(156,130,255,0.045))',
+                          border: '1px solid rgba(156,130,255,0.13)',
+                          borderLeft: '3px solid #9c82ff',
+                          borderRadius: '4px 9px 9px 4px'
+                        }}>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ color: '#b9a7ff', fontSize: 11, fontWeight: 700, marginBottom: 3 }}>
+                              ↩ {message.replyTo.user}
+                            </div>
+                            <div style={{
+                              color: '#aaa0bd', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis',
+                              display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflowWrap: 'anywhere'
+                            }}>
+                              {message.replyTo.text}
+                            </div>
+                          </div>
+                        </div>
+                      )}
 
                       {editingDmId === message.id ? (
                         <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
@@ -1906,7 +1916,19 @@ function renderReactions(
                       )}
                       
                       {editingDmId !== message.id && (
-                        <div style={{ position: 'relative', marginTop: 6 }}>
+                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, marginTop: 6 }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReplyTo({ messageId: message.id, user: isMine ? name : message.fromName, text: message.text })
+                              setOpenMessageMenu(null)
+                            }}
+                            title="Ответить"
+                            style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 9px', border: '1px solid rgba(156,130,255,0.22)', borderRadius: 7, background: 'rgba(156,130,255,0.09)', color: '#b9a7ff', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}
+                          >
+                            <span style={{ fontSize: 15 }}>↩</span>
+                            Ответить
+                          </button>
                           <button
                             type="button"
                             onClick={() =>
@@ -1942,20 +1964,7 @@ function renderReactions(
                               borderRadius: 9,
                               boxShadow: '0 8px 25px rgba(0,0,0,0.35)'
                             }}>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setReplyTo({
-                                    messageId: message.id,
-                                    user: isMine ? name : message.fromName,
-                                    text: message.text
-                                  })
-                                  setOpenMessageMenu(null)
-                                }}
-                                style={messageActionStyle}
-                              >
-                                Ответить
-                              </button>
+
 
                               <div style={{
                                 display: 'flex',
@@ -2069,27 +2078,37 @@ function renderReactions(
                   </div>
 
                   <div className="message-body">
-                    {m.replyTo && (
-                    <div style={{
-                      marginBottom: 7,
-                      padding: '7px 10px',
-                      borderLeft: '3px solid #9c82ff',
-                      background: 'rgba(156,130,255,0.08)',
-                      borderRadius: 5,
-                      fontSize: 12
-                    }}>
-                      <b style={{ color: '#b9a7ff' }}>
-                        {m.replyTo.user}
-                      </b>
-                      <div style={{ color: '#aaa0bd', marginTop: 3 }}>
-                        {m.replyTo.text}
-                      </div>
-                    </div>
-                  )}
+
                     <div className="message-meta">
                       <b>{m.user}</b>
                       <time>{m.time}</time>
                     </div>
+                    {m.replyTo && (
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'stretch',
+                        gap: 9,
+                        marginTop: 7,
+                        marginBottom: 8,
+                        padding: '8px 11px',
+                        background: 'linear-gradient(90deg, rgba(156,130,255,0.13), rgba(156,130,255,0.045))',
+                        border: '1px solid rgba(156,130,255,0.13)',
+                        borderLeft: '3px solid #9c82ff',
+                        borderRadius: '4px 9px 9px 4px'
+                      }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ color: '#b9a7ff', fontSize: 11, fontWeight: 700, marginBottom: 3 }}>
+                            ↩ {m.replyTo.user}
+                          </div>
+                          <div style={{
+                            color: '#aaa0bd', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis',
+                            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflowWrap: 'anywhere'
+                          }}>
+                            {m.replyTo.text}
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
                     {editingChannelId === m.id ? (
                       <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
@@ -2132,7 +2151,19 @@ function renderReactions(
                     )}
 
                     {!m.system && editingChannelId !== m.id && (
-                      <div style={{ position: 'relative', marginTop: 6 }}>
+                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, marginTop: 6 }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReplyTo({ messageId: m.id, user: m.user, text: m.text })
+                            setOpenMessageMenu(null)
+                          }}
+                          title="Ответить"
+                          style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 9px', border: '1px solid rgba(156,130,255,0.22)', borderRadius: 7, background: 'rgba(156,130,255,0.09)', color: '#b9a7ff', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}
+                        >
+                          <span style={{ fontSize: 15 }}>↩</span>
+                          Ответить
+                        </button>
                         <button
                           type="button"
                           onClick={() =>
@@ -2168,20 +2199,7 @@ function renderReactions(
                             borderRadius: 9,
                             boxShadow: '0 8px 25px rgba(0,0,0,0.35)'
                           }}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setReplyTo({
-                                  messageId: m.id,
-                                  user: m.user,
-                                  text: m.text
-                                })
-                                setOpenMessageMenu(null)
-                              }}
-                              style={messageActionStyle}
-                            >
-                              Ответить
-                            </button>
+
 
                             <div style={{
                               display: 'flex',
