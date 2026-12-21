@@ -100,7 +100,7 @@ const messageActionStyle: React.CSSProperties = {
   fontSize: 11
 }
 
-function AttachmentImage({ url, token, alt }: { url: string; token: string; alt: string }) {
+function AttachmentImage({ url, token, alt, large = false }: { url: string; token: string; alt: string; large?: boolean }) {
   const [src, setSrc] = useState('')
   useEffect(() => {
     let objectUrl = ''
@@ -111,7 +111,7 @@ function AttachmentImage({ url, token, alt }: { url: string; token: string; alt:
       .catch(() => undefined)
     return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
   }, [url, token])
-  return src ? <img src={src} alt={alt} style={{ maxWidth: 200, maxHeight: 150, objectFit: 'contain', borderRadius: 5 }} /> : <span style={{ fontSize: 22 }}>🖼️</span>
+  return src ? <img src={src} alt={alt} style={large ? { display: 'block', maxWidth: 'min(88vw, 1100px)', maxHeight: '78vh', width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: 8 } : { maxWidth: 200, maxHeight: 150, objectFit: 'contain', borderRadius: 5 }} /> : <span style={{ fontSize: 22 }}>🖼️</span>
 }
 
 export default function App() {
@@ -163,6 +163,7 @@ export default function App() {
   const [editDraft, setEditDraft] = useState('')
   const [replyTo, setReplyTo] = useState<MessageReply | null>(null)
   const [pendingFiles, setPendingFiles] = useState<MessageAttachment[]>([])
+  const [imageViewer, setImageViewer] = useState<MessageAttachment | null>(null)
   const [uploadingFiles, setUploadingFiles] = useState(false)
   const [isDragActive, setIsDragActive] = useState(false)
   const dragDepthRef = useRef(0)
@@ -177,6 +178,15 @@ export default function App() {
 
   const viewModeRef = useRef(viewMode)
   viewModeRef.current = viewMode
+
+  useEffect(() => {
+    if (!imageViewer) return
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setImageViewer(null)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [imageViewer])
 
   // =================================
   // ЗАГРУЗКА ДАННЫХ
@@ -853,32 +863,54 @@ export default function App() {
     }
   }
 
+  async function downloadAttachment(file: MessageAttachment) {
+    const token = localStorage.getItem('spirit-token') || ''
+    try {
+      const response = await fetch(`${SERVER_URL}${file.url}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      if (!response.ok) throw new Error('Не удалось скачать файл')
+      const blob = await response.blob()
+      const objectUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.download = file.originalName
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Ошибка скачивания файла')
+    }
+  }
+
   function renderAttachments(attachments: MessageAttachment[] | undefined) {
     if (!attachments?.length) return null
     return <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
       {attachments.map(file => {
         const url = `${SERVER_URL}${file.url}`
         const token = localStorage.getItem('spirit-token') || ''
-        return <a key={file.id} href={url} onClick={async event => {
-          event.preventDefault()
-          try {
-            const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
-            if (!response.ok) throw new Error('Не удалось открыть файл')
-            const blob = await response.blob()
-            const objectUrl = URL.createObjectURL(blob)
-            const link = document.createElement('a')
-            link.href = objectUrl; link.download = file.originalName; link.click()
-            URL.revokeObjectURL(objectUrl)
-          } catch (error) {
-            window.alert(error instanceof Error ? error.message : 'Ошибка открытия файла')
-          }
-        }} style={{ display: 'flex', flexDirection: 'column', gap: 5, maxWidth: 220,
-          padding: 8, border: '1px solid rgba(156,130,255,0.28)', borderRadius: 8,
-          background: 'rgba(156,130,255,0.07)', color: '#c9bcff', textDecoration: 'none', fontSize: 12 }}>
-          {file.mimeType.startsWith('image/') ? <AttachmentImage url={url} token={token} alt={file.originalName} /> : <span style={{ fontSize: 22 }}>📎</span>}
-          <span style={{ overflowWrap: 'anywhere' }}>{file.originalName}</span>
-          <small style={{ color: '#9187aa' }}>{(file.size / 1024 / 1024).toFixed(2)} МБ · открыть</small>
-        </a>
+        const isImage = file.mimeType.startsWith('image/')
+        return isImage ? (
+          <button key={file.id} type="button" onClick={() => setImageViewer(file)}
+            aria-label={`Открыть изображение ${file.originalName}`}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 5, maxWidth: 220,
+              padding: 8, border: '1px solid rgba(156,130,255,0.28)', borderRadius: 8,
+              background: 'rgba(156,130,255,0.07)', color: '#c9bcff', cursor: 'zoom-in', textAlign: 'left', fontSize: 12 }}>
+            <AttachmentImage url={url} token={token} alt={file.originalName} />
+            <span style={{ overflowWrap: 'anywhere' }}>{file.originalName}</span>
+            <small style={{ color: '#9187aa' }}>{(file.size / 1024 / 1024).toFixed(2)} МБ · просмотр</small>
+          </button>
+        ) : (
+          <button key={file.id} type="button" onClick={() => void downloadAttachment(file)}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 5, maxWidth: 220,
+              padding: 8, border: '1px solid rgba(156,130,255,0.28)', borderRadius: 8,
+              background: 'rgba(156,130,255,0.07)', color: '#c9bcff', cursor: 'pointer', textAlign: 'left', fontSize: 12 }}>
+            <span style={{ fontSize: 22 }}>📎</span>
+            <span style={{ overflowWrap: 'anywhere' }}>{file.originalName}</span>
+            <small style={{ color: '#9187aa' }}>{(file.size / 1024 / 1024).toFixed(2)} МБ · скачать</small>
+          </button>
+        )
       })}
     </div>
   }
@@ -2543,6 +2575,21 @@ function renderReactions(
             </div>
           )}
         </div>
+        {imageViewer && (
+          <div className="image-viewer" role="dialog" aria-modal="true" aria-label={`Просмотр изображения: ${imageViewer.originalName}`}
+            onMouseDown={event => { if (event.target === event.currentTarget) setImageViewer(null) }}>
+            <div className="image-viewer-toolbar">
+              <span title={imageViewer.originalName}>{imageViewer.originalName}</span>
+              <div>
+                <button type="button" onClick={() => void downloadAttachment(imageViewer)} title="Скачать оригинал" aria-label="Скачать оригинал">
+                  ↓
+                </button>
+                <button type="button" onClick={() => setImageViewer(null)} title="Закрыть" aria-label="Закрыть просмотр">×</button>
+              </div>
+            </div>
+            <AttachmentImage url={`${SERVER_URL}${imageViewer.url}`} token={localStorage.getItem('spirit-token') || ''} alt={imageViewer.originalName} large />
+          </div>
+        )}
       </main>
 
       {/* СПИСОК УЧАСТНИКОВ */}
