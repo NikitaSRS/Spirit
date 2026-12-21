@@ -863,7 +863,7 @@ export default function App() {
 function send(e: FormEvent) {
   e.preventDefault()
   const text = draft.trim()
-  if (!text || !socket || !connected) return
+  if ((!text && pendingFiles.length === 0) || !socket || !connected) return
 
   socket.emit('chat:send', {
     text,
@@ -882,7 +882,7 @@ function send(e: FormEvent) {
     const text = dmDraft.trim()
     const recipient = activeDmUser
 
-    if (!text || !recipient || !connected) return
+    if ((!text && pendingFiles.length === 0) || !recipient || !connected) return
 
     stopDmTyping(recipient.id)
     const token = localStorage.getItem('spirit-token')
