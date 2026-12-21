@@ -1392,3 +1392,54 @@ button:disabled {
     left: 10px;
   }
 }
+
+
+/* Spirit 1.4.6 — image viewer navigation */
+.image-viewer-nav {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 58px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 1px solid #ffffff24;
+  border-radius: 10px;
+  color: #eee8ff;
+  background: rgba(42, 31, 65, 0.78);
+  cursor: pointer;
+  font-size: 38px;
+  line-height: 1;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.image-viewer-nav:hover {
+  border-color: rgba(174, 145, 255, 0.65);
+  background: rgba(91, 65, 139, 0.9);
+}
+
+.image-viewer-prev {
+  left: 18px;
+}
+
+.image-viewer-next {
+  right: 18px;
+}
+
+@media (max-width: 560px) {
+  .image-viewer-nav {
+    width: 36px;
+    height: 46px;
+    font-size: 30px;
+  }
+
+  .image-viewer-prev {
+    left: 8px;
+  }
+
+  .image-viewer-next {
+    right: 8px;
+  }
+}
