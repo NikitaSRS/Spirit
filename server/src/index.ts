@@ -45,6 +45,8 @@ type Account = {
   passwordHash: string
   salt: string
   color: string
+  bio?: string
+  customStatus?: string
   role: 'admin' | 'member'
 }
 
@@ -329,6 +331,8 @@ function publicAccount(account: Account) {
     name: account.name,
     email: account.email,
     color: account.color,
+    bio: account.bio || '',
+    customStatus: account.customStatus || '',
     role: account.role
   }
 }
@@ -493,6 +497,8 @@ app.post('/api/register', (req, res) => {
     salt,
     passwordHash: hashPassword(password, salt),
     color: colors[Math.floor(Math.random() * colors.length)],
+    bio: '',
+    customStatus: '',
     role: email === ADMIN_EMAIL ? 'admin' : 'member'
   }
 
@@ -543,6 +549,35 @@ app.get('/api/me', (req, res) => {
       error: 'Необходима авторизация'
     })
   }
+
+  res.json({ user: publicAccount(account) })
+})
+
+app.patch('/api/me', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({ error: 'Необходима авторизация' })
+  }
+
+  const name = String(req.body?.name ?? account.name).trim()
+  const bio = String(req.body?.bio ?? account.bio ?? '').trim()
+  const customStatus = String(req.body?.customStatus ?? account.customStatus ?? '').trim()
+
+  if (name.length < 2 || name.length > 24) {
+    return res.status(400).json({ error: 'Никнейм должен содержать от 2 до 24 символов' })
+  }
+  if (bio.length > 160) {
+    return res.status(400).json({ error: 'Информация о себе не должна превышать 160 символов' })
+  }
+  if (customStatus.length > 60) {
+    return res.status(400).json({ error: 'Статус не должен превышать 60 символов' })
+  }
+
+  account.name = name
+  account.bio = bio
+  account.customStatus = customStatus
+  saveDatabase()
 
   res.json({ user: publicAccount(account) })
 })
@@ -866,6 +901,8 @@ app.get('/api/users', (req, res) => {
       id: user.id,
       name: user.name,
       color: user.color,
+      bio: user.bio || '',
+      customStatus: user.customStatus || '',
       role: user.role,
       online: onlineIds.has(user.id)
     }))
