@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { DragEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { io, Socket } from 'socket.io-client'
 import {
   Hash, Volume2, Plus, Settings, Headphones, Send,
@@ -789,7 +789,7 @@ export default function App() {
   const isDmOpen = viewMode === 'dms' && Boolean(activeDmUser)
 
 
-  function handleDragEnter(event: React.DragEvent<HTMLElement>) {
+  function handleDragEnter(event: DragEvent<HTMLElement>) {
     event.preventDefault()
     if (!event.dataTransfer.types.includes('Files')) return
     dragDepthRef.current += 1
