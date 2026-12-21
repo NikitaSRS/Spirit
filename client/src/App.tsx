@@ -61,6 +61,8 @@ type DmUser = {
   name: string
   color: string
   role?: UserRole
+  bio?: string
+  customStatus?: string
   online: boolean
 }
 
@@ -121,6 +123,14 @@ export default function App() {
   const [channels, setChannels] = useState<Channel[]>([])
 
   const [name, setName] = useState('')
+  const [bio, setBio] = useState('')
+  const [customStatus, setCustomStatus] = useState('')
+  const [showProfileSettings, setShowProfileSettings] = useState(false)
+  const [profileNameDraft, setProfileNameDraft] = useState('')
+  const [profileBioDraft, setProfileBioDraft] = useState('')
+  const [profileStatusDraft, setProfileStatusDraft] = useState('')
+  const [profileSaving, setProfileSaving] = useState(false)
+  const [profileError, setProfileError] = useState('')
   const [myId, setMyId] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -411,6 +421,8 @@ export default function App() {
       })
       .then(data => {
         setName(data.user.name)
+        setBio(data.user.bio || '')
+        setCustomStatus(data.user.customStatus || '')
         setMyId(data.user.id)
         setRole(data.user.role || 'member')
       })
@@ -446,6 +458,8 @@ export default function App() {
 
       localStorage.setItem('spirit-token', data.token)
       setName(data.user.name)
+      setBio(data.user.bio || '')
+      setCustomStatus(data.user.customStatus || '')
       setMyId(data.user.id)
       setRole(data.user.role || 'member')
       setPassword('')
@@ -456,6 +470,48 @@ export default function App() {
     } finally {
       setAuthLoading(false)
     }
+  }
+
+  async function saveProfile(e: FormEvent) {
+    e.preventDefault()
+    setProfileError('')
+    setProfileSaving(true)
+    const token = localStorage.getItem('spirit-token')
+    try {
+      const response = await fetch(`${SERVER_URL}/api/me`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          name: profileNameDraft,
+          bio: profileBioDraft,
+          customStatus: profileStatusDraft
+        })
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Не удалось сохранить профиль')
+      setName(data.user.name)
+      setBio(data.user.bio || '')
+      setCustomStatus(data.user.customStatus || '')
+      setDmUsers(current => current.map(user => user.id === myId
+        ? { ...user, name: data.user.name, bio: data.user.bio, customStatus: data.user.customStatus }
+        : user))
+      setShowProfileSettings(false)
+    } catch (error) {
+      setProfileError(error instanceof Error ? error.message : 'Ошибка сохранения профиля')
+    } finally {
+      setProfileSaving(false)
+    }
+  }
+
+  function openProfileSettings() {
+    setProfileNameDraft(name)
+    setProfileBioDraft(bio)
+    setProfileStatusDraft(customStatus)
+    setProfileError('')
+    setShowProfileSettings(true)
   }
 
   // =================================
@@ -1877,7 +1933,7 @@ function renderReactions(
             <small>
               {role === 'admin' ? 'Администратор' : 'Участник'}
               {' · '}
-              {connected ? 'В сети' : 'Подключение...'}
+              {customStatus || (connected ? 'В сети' : 'Подключение...')}
             </small>
           </div>
 
@@ -1885,11 +1941,45 @@ function renderReactions(
             <LogOut size={17} />
           </button>
 
-          <button className="icon-button" title="Настройки">
+          <button className="icon-button" title="Настройки профиля" onClick={openProfileSettings}>
             <Settings size={17} />
           </button>
         </div>
       </aside>
+
+      {showProfileSettings && (
+        <div className="profile-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setShowProfileSettings(false) }}>
+          <form className="profile-modal" onSubmit={saveProfile}>
+            <div className="profile-modal-heading">
+              <div>
+                <h2>Настройки профиля</h2>
+                <p>Как тебя видят другие участники Spirit</p>
+              </div>
+              <button type="button" className="icon-button" onClick={() => setShowProfileSettings(false)} aria-label="Закрыть">×</button>
+            </div>
+            <label className="profile-field">
+              <span>Никнейм</span>
+              <input value={profileNameDraft} onChange={event => setProfileNameDraft(event.target.value)} minLength={2} maxLength={24} required />
+              <small>От 2 до 24 символов</small>
+            </label>
+            <label className="profile-field">
+              <span>О себе</span>
+              <textarea value={profileBioDraft} onChange={event => setProfileBioDraft(event.target.value)} maxLength={160} rows={3} placeholder="Расскажи немного о себе..." />
+              <small>{profileBioDraft.length}/160</small>
+            </label>
+            <label className="profile-field">
+              <span>Пользовательский статус</span>
+              <input value={profileStatusDraft} onChange={event => setProfileStatusDraft(event.target.value)} maxLength={60} placeholder="Например: играю, не беспокоить..." />
+              <small>{profileStatusDraft.length}/60</small>
+            </label>
+            {profileError && <p className="profile-form-error">{profileError}</p>}
+            <div className="profile-modal-actions">
+              <button type="button" className="profile-cancel-button" onClick={() => setShowProfileSettings(false)}>Отмена</button>
+              <button type="submit" className="profile-save-button" disabled={profileSaving}>{profileSaving ? 'Сохранение...' : 'Сохранить'}</button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* ЦЕНТРАЛЬНАЯ ОБЛАСТЬ */}
       <main className="chat-area" onDragEnter={handleDragEnter} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleFileDrop}>
