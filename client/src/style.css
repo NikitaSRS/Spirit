@@ -1443,3 +1443,128 @@ button:disabled {
     right: 8px;
   }
 }
+
+
+/* Spirit 1.5.1 — profile settings */
+.profile-modal-backdrop {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(7, 5, 12, 0.76);
+  backdrop-filter: blur(7px);
+}
+
+.profile-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(100%, 460px);
+  max-height: min(90vh, 720px);
+  overflow-y: auto;
+  padding: 24px;
+  border: 1px solid #3b3150;
+  border-radius: 14px;
+  background: #1b1726;
+  box-shadow: 0 24px 80px #0009;
+}
+
+.profile-modal-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.profile-modal-heading h2 {
+  margin: 0;
+  color: #f0eaff;
+  font-size: 19px;
+}
+
+.profile-modal-heading p {
+  margin: 7px 0 0;
+  color: #9289a5;
+  font-size: 12px;
+}
+
+.profile-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #dcd4ed;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.profile-field input,
+.profile-field textarea {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #3a304d;
+  border-radius: 8px;
+  outline: none;
+  color: #f0eaff;
+  background: #120f1b;
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.profile-field input:focus,
+.profile-field textarea:focus {
+  border-color: #9670f5;
+  box-shadow: 0 0 0 2px #9670f526;
+}
+
+.profile-field small {
+  color: #8e849f;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.profile-form-error {
+  margin: -5px 0 0;
+  color: #ff8e9b;
+  font-size: 12px;
+}
+
+.profile-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 2px;
+}
+
+.profile-cancel-button,
+.profile-save-button {
+  min-height: 36px;
+  padding: 0 15px;
+  border: 1px solid #453958;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.profile-cancel-button {
+  color: #c1b8d2;
+  background: #ffffff08;
+}
+
+.profile-save-button {
+  border-color: #8966df;
+  color: white;
+  background: #7956cf;
+}
+
+.profile-save-button:hover:not(:disabled) {
+  background: #8968df;
+}
+
+.profile-save-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
