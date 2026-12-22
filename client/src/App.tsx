@@ -107,6 +107,13 @@ type DmConversation = {
   unreadCount: number
 }
 
+type SearchResult = {
+  type: 'channel' | 'dm'
+  message: ChatMessage & { createdAt?: string; fromId?: string; toId?: string }
+  channel?: { id: string; name: string } | null
+  user?: { id: string; name: string } | null
+}
+
 const SERVER_URL =
   import.meta.env.VITE_SERVER_URL ||
   `${window.location.protocol}//${window.location.hostname}:3001`
@@ -242,6 +249,12 @@ export default function App() {
 
   const [dmConversations, setDmConversations] = useState<DmConversation[]>([])
   const [dmSearch, setDmSearch] = useState('')
+  const [showGlobalSearch, setShowGlobalSearch] = useState(false)
+  const [globalSearchQuery, setGlobalSearchQuery] = useState('')
+  const [globalSearchScope, setGlobalSearchScope] = useState<'all' | 'channels' | 'dms'>('all')
+  const [globalSearchResults, setGlobalSearchResults] = useState<SearchResult[]>([])
+  const [globalSearchLoading, setGlobalSearchLoading] = useState(false)
+  const [globalSearchError, setGlobalSearchError] = useState('')
   const [showNewMessage, setShowNewMessage] = useState(false)
 
   const [isOtherTyping, setIsOtherTyping] = useState(false)
@@ -387,6 +400,52 @@ export default function App() {
       loadUnread(),
       loadDmConversations()
     ])
+  }
+
+  async function runGlobalSearch() {
+    const query = globalSearchQuery.trim()
+    if (query.length < 2) {
+      setGlobalSearchError('Введи минимум 2 символа для поиска')
+      setGlobalSearchResults([])
+      return
+    }
+    const token = localStorage.getItem('spirit-token')
+    if (!token) return
+    setGlobalSearchLoading(true)
+    setGlobalSearchError('')
+    try {
+      const params = new URLSearchParams({ q: query, scope: globalSearchScope })
+      const response = await fetch(`${SERVER_URL}/api/search?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Не удалось выполнить поиск')
+      setGlobalSearchResults(data.results || [])
+    } catch (error) {
+      setGlobalSearchError(error instanceof Error ? error.message : 'Ошибка поиска')
+      setGlobalSearchResults([])
+    } finally {
+      setGlobalSearchLoading(false)
+    }
+  }
+
+  function openSearchResult(result: SearchResult) {
+    setShowGlobalSearch(false)
+    if (result.type === 'channel' && result.channel) {
+      setViewMode('server')
+      setActiveChannel(result.channel.id)
+      return
+    }
+    if (result.type === 'dm' && result.user) {
+      const user = dmUsers.find(item => item.id === result.user?.id)
+      if (user) openDm(user)
+      else {
+        setViewMode('dms')
+        setActiveDmUser({
+          id: result.user.id, name: result.user.name, color: '#9c82ff', online: false
+        })
+      }
+    }
   }
 
   const filteredDmUsers = useMemo(() => {
@@ -2274,7 +2333,7 @@ function renderReactions(
             </span>
 
             {viewMode === 'server' && (
-              <button className="icon-button" title="Поиск">
+              <button className="icon-button" title="Поиск по сообщениям" onClick={() => setShowGlobalSearch(true)}>
                 <Search size={19} />
               </button>
             )}
@@ -2932,6 +2991,40 @@ function renderReactions(
             </div>
           )}
         </div>
+        {showGlobalSearch && (
+          <div className="search-modal-backdrop" role="dialog" aria-modal="true" aria-label="Поиск по сообщениям" onMouseDown={event => { if (event.target === event.currentTarget) setShowGlobalSearch(false) }}>
+            <section className="search-modal">
+              <div className="search-modal-header">
+                <div><b>Поиск по Spirit</b><small>Сообщения в каналах и личных переписках</small></div>
+                <button type="button" className="icon-button" onClick={() => setShowGlobalSearch(false)} title="Закрыть"><X size={18} /></button>
+              </div>
+              <form className="global-search-form" onSubmit={event => { event.preventDefault(); void runGlobalSearch() }}>
+                <Search size={18} />
+                <input autoFocus value={globalSearchQuery} onChange={event => setGlobalSearchQuery(event.target.value)} placeholder="Что будем искать?" maxLength={100} />
+                <button type="submit" disabled={globalSearchLoading || globalSearchQuery.trim().length < 2}>{globalSearchLoading ? 'Ищем…' : 'Найти'}</button>
+              </form>
+              <div className="search-scope-tabs">
+                {(['all', 'channels', 'dms'] as const).map(scope => (
+                  <button type="button" key={scope} className={globalSearchScope === scope ? 'active' : ''} onClick={() => setGlobalSearchScope(scope)}>
+                    {scope === 'all' ? 'Везде' : scope === 'channels' ? 'Каналы' : 'Личные сообщения'}
+                  </button>
+                ))}
+              </div>
+              {globalSearchError && <p className="search-feedback error">{globalSearchError}</p>}
+              {!globalSearchError && globalSearchResults.length === 0 && !globalSearchLoading && <p className="search-feedback">Введи запрос и нажми «Найти».</p>}
+              <div className="search-results">
+                {globalSearchResults.map(result => (
+                  <button type="button" className="search-result" key={result.type + '-' + result.message.id} onClick={() => openSearchResult(result)}>
+                    <span className="search-result-meta">{result.type === 'channel' ? '#' + (result.channel?.name || result.message.channel || 'канал') : 'Личное сообщение · ' + (result.user?.name || 'пользователь')}</span>
+                    <span className="search-result-text">{result.message.text || 'Вложение'}</span>
+                    <span className="search-result-time">{result.message.time}</span>
+                  </button>
+                ))}
+              </div>
+              {globalSearchResults.length > 0 && <div className="search-result-count">Найдено: {globalSearchResults.length}{globalSearchResults.length === 100 ? ' · показаны первые 100' : ''}</div>}
+            </section>
+          </div>
+        )}
         {imageViewer && (() => {
           const currentImage = imageViewer.images[imageViewer.index]
           if (!currentImage) return null
