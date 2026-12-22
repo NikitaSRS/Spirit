@@ -584,7 +584,7 @@ app.post('/api/me/avatar', express.raw({ type: () => true, limit: '5mb' }), asyn
       if (online.accountId === account.id) online.avatarUrl = '/api/avatars/' + account.id + '?v=' + Date.now()
     }
     io.emit('profile:updated', publicAccount(account))
-    io.emit('presence', [...new Map([...users.values()].map(user => [user.accountId, user])).values()])
+    broadcastPresence()
     res.json({ user: publicAccount(account) })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Не удалось сохранить аватар'
@@ -605,7 +605,7 @@ app.delete('/api/me/avatar', async (req, res) => {
   }
   for (const online of users.values()) if (online.accountId === account.id) online.avatarUrl = ''
   io.emit('profile:updated', publicAccount(account))
-  io.emit('presence', [...new Map([...users.values()].map(user => [user.accountId, user])).values()])
+  broadcastPresence()
   res.json({ user: publicAccount(account) })
 })
 
@@ -680,7 +680,7 @@ app.patch('/api/me', (req, res) => {
 
   saveDatabase()
   io.emit('profile:updated', { ...publicAccount(account), authoredMessageIds: [...authoredMessageIds] })
-  io.emit('presence', [...new Map([...users.values()].map(user => [user.accountId, user])).values()])
+  broadcastPresence()
 
   res.json({ user: publicAccount(account) })
 })
