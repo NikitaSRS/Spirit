@@ -385,7 +385,7 @@ button:disabled {
 
 .profile-name-line {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   min-width: 0;
 }
@@ -464,6 +464,7 @@ button:disabled {
 .profile-name-line b {
   overflow: hidden;
   font-size: 12px;
+  line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -472,6 +473,7 @@ button:disabled {
   overflow: hidden;
   color: #55c6a0;
   font-size: 10px;
+  line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -878,16 +880,36 @@ button:disabled {
   background: #ffffff08;
 }
 
-.member > span {
+.member > span,
+.member-copy {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
 }
 
-.member > span small {
-  color: #b49aff;
+.member-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.member-copy > small {
+  overflow: hidden;
+  color: #a99abb;
   font-size: 10px;
   font-weight: 500;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.member-admin-star {
+  flex: 0 0 auto;
+  color: #f2b84b;
+  font-size: 11px;
+  line-height: 1;
 }
 
 .small-avatar {
