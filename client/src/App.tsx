@@ -2147,6 +2147,7 @@ function renderReactions(
                 token={localStorage.getItem('spirit-token') || ''}
                 fallback={activeDmUser?.name || '?'}
                 className="avatar"
+                style={{ width: 58, height: 58, fontSize: 25 }}
               />
 
                 <h2>{activeDmUser?.name}</h2>
