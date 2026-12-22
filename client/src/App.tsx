@@ -689,7 +689,6 @@ export default function App() {
 
     s.on('connect', () => {
       setConnected(true)
-      s.emit('presence:set', presenceStatus)
       refreshDmData()
     })
 
