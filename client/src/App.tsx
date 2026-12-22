@@ -257,8 +257,6 @@ export default function App() {
   const [showMembers, setShowMembers] = useState(true)
 
   const [viewMode, setViewMode] = useState<ViewMode>('server')
-  const [channelsExpanded, setChannelsExpanded] = useState(true)
-  const [dmsExpanded, setDmsExpanded] = useState(false)
 
   const [dmUsers, setDmUsers] = useState<DmUser[]>([])
   const [activeDmUser, setActiveDmUser] = useState<DmUser | null>(null)
@@ -675,8 +673,6 @@ export default function App() {
     stopDmTyping()
     setIsOtherTyping(false)
     setViewMode('dms')
-    setChannelsExpanded(false)
-    setDmsExpanded(true)
     setShowNewMessage(false)
     setDmSearch('')
     setActiveDmUser(user)
@@ -1289,8 +1285,6 @@ export default function App() {
     stopDmTyping()
     setIsOtherTyping(false)
     setViewMode('server')
-    setChannelsExpanded(true)
-    setDmsExpanded(false)
     setActiveDmUser(null)
     activeDmUserRef.current = null
     setDmDraft('')
@@ -1304,8 +1298,6 @@ export default function App() {
     setReplyTo(null)
     setOpenMessageMenu(null)
     setViewMode('dms')
-    setChannelsExpanded(false)
-    setDmsExpanded(true)
     setShowNewMessage(false)
     setDmSearch('')
     refreshDmData()
@@ -1319,8 +1311,6 @@ export default function App() {
     stopDmTyping()
     setIsOtherTyping(false)
     setViewMode('server')
-    setChannelsExpanded(true)
-    setDmsExpanded(false)
 
     if (channelId === activeChannel && !activeDmUser) return
 
@@ -2059,109 +2049,327 @@ function renderReactions(
         </button>
 
         <div className="sidebar-scroll">
-          <div className="section-label sidebar-accordion-label">
-            <button type="button" className="sidebar-accordion-toggle" onClick={() => setChannelsExpanded(value => !value)} aria-expanded={channelsExpanded}>
-              <ChevronDown size={14} style={{ transform: channelsExpanded ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform 150ms ease' }} />
-              КАНАЛЫ
-            </button>
-            {role === 'admin' && (
-              <button title="Создать канал" onClick={createChannel}>
-                <Plus size={15} />
-              </button>
-            )}
-          </div>
-          {channelsExpanded && (
-            <div className="sidebar-accordion-content">
+          {viewMode === 'server' ? (
+            <>
+              <div className="section-label">
+                ТВОИ КАНАЛЫ
+                {role === 'admin' && (
+                  <button title="Создать канал" onClick={createChannel}>
+                    <Plus size={15} />
+                  </button>
+                )}
+              </div>
+
               <div className="channel-group">
                 {channels.map(channel => (
-                  <div key={channel.id} style={{ display: 'flex', alignItems: 'center', gap: 3, width: '100%' }}>
-                    <button className={`channel ${activeChannel === channel.id && viewMode === 'server' ? 'selected' : ''}`} onClick={() => changeChannel(channel.id)} style={{ flex: 1, minWidth: 0 }}>
-                      <Hash size={17} />{channel.name}
+                  <div
+                    key={channel.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 3,
+                      width: '100%'
+                    }}
+                  >
+                    <button
+                      className={`channel ${activeChannel === channel.id && viewMode === 'server' ? 'selected' : ''}`}
+                      onClick={() => changeChannel(channel.id)}
+                      style={{ flex: 1, minWidth: 0 }}
+                    >
+                      <Hash size={17} />
+                      {channel.name}
                     </button>
+
                     {role === 'admin' && (
-                      <button type="button" title={`Удалить канал ${channel.name}`} onClick={() => deleteChannel(channel)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: 27, height: 27, border: 'none', borderRadius: 6, background: 'transparent', color: '#8e88a6', cursor: 'pointer' }}>
+                      <button
+                        type="button"
+                        title={`Удалить канал ${channel.name}`}
+                        onClick={() => deleteChannel(channel)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                          width: 27,
+                          height: 27,
+                          border: 'none',
+                          borderRadius: 6,
+                          background: 'transparent',
+                          color: '#8e88a6',
+                          cursor: 'pointer'
+                        }}
+                      >
                         <Trash2 size={14} />
                       </button>
                     )}
                   </div>
                 ))}
-                {channels.length === 0 && <p style={{ padding: '8px 12px', color: '#8e88a6', fontSize: 12 }}>Загружаем каналы...</p>}
+
+                {channels.length === 0 && (
+                  <p style={{ padding: '8px 12px', color: '#8e88a6', fontSize: 12 }}>
+                    Загружаем каналы...
+                  </p>
+                )}
               </div>
-              <div className="section-label voice-label" style={{ marginTop: 18 }}>
+
+              <div className="section-label voice-label" style={{ marginTop: 25 }}>
                 ГОЛОСОВЫЕ КОМНАТЫ
-                <button title="Добавить комнату"><Plus size={15} /></button>
+                <button title="Добавить комнату">
+                  <Plus size={15} />
+                </button>
               </div>
-              <button className="channel"><Volume2 size={17} /> лаунж</button>
-              <button className="channel"><Volume2 size={17} /> игровой вечер</button>
-              <div className="voice-hint"><Radio size={15} /><span>Голосовые комнаты подключим следующим этапом.</span></div>
+
+              <button className="channel">
+                <Volume2 size={17} /> лаунж
+              </button>
+
+              <button className="channel">
+                <Volume2 size={17} /> игровой вечер
+              </button>
+
+              <div className="voice-hint">
+                <Radio size={15} />
+                <span>Голосовые комнаты подключим следующим этапом.</span>
+              </div>
+
               <div className="sidebar-promo">
                 <div className="promo-icon"><Sparkles size={17} /></div>
                 <b>Твоё место.</b>
                 <p>Только свои люди. Только ваши правила.</p>
               </div>
-            </div>
-          )}
+            </>
+          ) : (
+            <>
+              <div className="section-label">
+                ЛИЧНЫЕ СООБЩЕНИЯ
+                <button
+                  title="Новое сообщение"
+                  onClick={() => {
+                    setShowNewMessage(true)
+                    setDmSearch('')
+                  }}
+                >
+                  <UserPlus size={15} />
+                </button>
+              </div>
 
-          <div className="section-label sidebar-accordion-label" style={{ marginTop: 18 }}>
-            <button type="button" className="sidebar-accordion-toggle" onClick={() => setDmsExpanded(value => !value)} aria-expanded={dmsExpanded}>
-              <ChevronDown size={14} style={{ transform: dmsExpanded ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform 150ms ease' }} />
-              ЛИЧНЫЕ СООБЩЕНИЯ
-              {Object.values(unread).some(count => count > 0) && <i className="sidebar-unread-dot" />}
-            </button>
-            <button title="Новое сообщение" onClick={() => { setDmsExpanded(true); setShowNewMessage(true); setDmSearch('') }}>
-              <UserPlus size={15} />
-            </button>
-          </div>
-          {dmsExpanded && (
-            <div className="sidebar-accordion-content">
-              <button className="channel" onClick={() => { setViewMode('dms'); setDmsExpanded(true); setChannelsExpanded(false); setShowNewMessage(true); setDmSearch('') }} style={{ width: '100%', color: '#b9a7ff', marginBottom: 10 }}>
-                <Plus size={17} />Новое сообщение
+              <button
+                className="channel"
+                onClick={() => {
+                  setShowNewMessage(true)
+                  setDmSearch('')
+                }}
+                style={{ width: '100%', color: '#b9a7ff', marginBottom: 10 }}
+              >
+                <Plus size={17} />
+                Новое сообщение
               </button>
-              {showNewMessage && (
+
+              <div style={{ position: 'relative', margin: '0 0 16px' }}>
+                <Search
+                  size={15}
+                  style={{ position: 'absolute', left: 11, top: 11, color: '#8e88a6' }}
+                />
+
+                <input
+                  value={dmSearch}
+                  onChange={e => {
+                    setDmSearch(e.target.value)
+                    if (e.target.value.trim()) setShowNewMessage(true)
+                  }}
+                  placeholder="Поиск участников..."
+                  style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    padding: '9px 30px 9px 34px',
+                    borderRadius: 8,
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    background: 'rgba(255,255,255,0.04)',
+                    color: '#eee9ff',
+                    outline: 'none',
+                    fontSize: 12
+                  }}
+                />
+
+                {dmSearch && (
+                  <button
+                    onClick={() => setDmSearch('')}
+                    title="Очистить поиск"
+                    style={{
+                      position: 'absolute',
+                      right: 8,
+                      top: 8,
+                      border: 'none',
+                      background: 'transparent',
+                      color: '#aaa1bf',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+
+              {showNewMessage ? (
                 <>
-                  <div style={{ position: 'relative', margin: '0 0 12px' }}>
-                    <Search size={15} style={{ position: 'absolute', left: 11, top: 11, color: '#8e88a6' }} />
-                    <input value={dmSearch} onChange={e => { setDmSearch(e.target.value); if (e.target.value.trim()) setShowNewMessage(true) }} placeholder="Поиск участников..." style={{ width: '100%', boxSizing: 'border-box', padding: '9px 30px 9px 34px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.04)', color: '#eee9ff', outline: 'none', fontSize: 12 }} />
-                    {dmSearch && <button onClick={() => setDmSearch('')} title="Очистить поиск" style={{ position: 'absolute', right: 8, top: 8, border: 'none', background: 'transparent', color: '#aaa1bf', cursor: 'pointer' }}><X size={15} /></button>}
+                  <div className="section-label">
+                    НОВЫЙ ДИАЛОГ
+                    <button
+                      title="Закрыть поиск"
+                      onClick={() => {
+                        setShowNewMessage(false)
+                        setDmSearch('')
+                      }}
+                    >
+                      <X size={15} />
+                    </button>
                   </div>
-                  <div className="section-label">НОВЫЙ ДИАЛОГ<button title="Закрыть поиск" onClick={() => { setShowNewMessage(false); setDmSearch('') }}><X size={15} /></button></div>
+
                   {filteredDmUsers.map(user => (
-                    <button key={user.id} className={`channel dm-channel ${activeDmUser?.id === user.id ? 'selected' : ''}`} onClick={() => openDm(user)} style={{ width: '100%' }}>
+                    <button
+                      key={user.id}
+                      className={`channel dm-channel ${activeDmUser?.id === user.id ? 'selected' : ''}`}
+                      onClick={() => openDm(user)}
+                      style={{ width: '100%' }}
+                    >
                       <span style={{ position: 'relative', display: 'inline-flex' }}>
                         <AvatarImage url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar dm-list-avatar" />
                         <i className="avatar-presence-dot" style={{ background: user.online ? '#55c6b0' : '#777185' }} />
                       </span>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, textAlign: 'left' }}>{user.name}</span>
+
+                      <span style={{
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                        flex: 1,
+                        textAlign: 'left'
+                      }}>
+                        {user.name}
+                      </span>
                       <UserPlus size={14} />
                     </button>
                   ))}
-                  {filteredDmUsers.length === 0 && <p style={{ padding: '8px 12px', color: '#8e88a6', fontSize: 12 }}>Участники не найдены</p>}
+
+                  {filteredDmUsers.length === 0 && (
+                    <p style={{ padding: '8px 12px', color: '#8e88a6', fontSize: 12 }}>
+                      Участники не найдены
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="section-label">
+                    ПОСЛЕДНИЕ ДИАЛОГИ
+                    <button title="Обновить" onClick={refreshDmData}>
+                      <Plus size={15} />
+                    </button>
+                  </div>
+
+                  {dmConversations.map(conversation => {
+                    const user = conversation.user
+                    const lastMessage = conversation.lastMessage
+                    const isMine = lastMessage.fromId === myId
+
+                    return (
+                      <button
+                        key={user.id}
+                        className={`channel dm-channel ${activeDmUser?.id === user.id ? 'selected' : ''}`}
+                        onClick={() => openDm(user)}
+                        style={{ width: '100%', alignItems: 'center', minHeight: 48 }}
+                      >
+                        <span style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
+                          <AvatarImage
+                            url={user.avatarUrl}
+                            token={localStorage.getItem('spirit-token') || ''}
+                            fallback={user.name}
+                            className="avatar"
+                            style={{ width: 28, height: 28, minWidth: 28, fontSize: 12 }}
+                          />
+                          <i
+                            className={`avatar-presence-dot ${user.presenceStatus || (user.online ? 'online' : 'invisible')}`}
+                            title={user.presenceStatus === 'dnd' ? 'Не беспокоить' : user.presenceStatus === 'away' ? 'Отошёл' : user.online ? 'В сети' : 'Не в сети'}
+                          />
+                        </span>
+
+                        <span style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          overflow: 'hidden',
+                          flex: 1,
+                          textAlign: 'left',
+                          minWidth: 0,
+                          gap: 3
+                        }}>
+                          <span style={{
+                            fontSize: 12,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}>
+                            {user.name}
+                          </span>
+
+                          <span style={{
+                            fontSize: 10,
+                            color: '#8e88a6',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}>
+                            {isMine ? 'Вы: ' : ''}
+                            {lastMessage.text}
+                          </span>
+                        </span>
+
+                        <span style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'flex-end',
+                          gap: 4,
+                          flexShrink: 0
+                        }}>
+                          <small style={{ fontSize: 9, color: '#8e88a6' }}>
+                            {lastMessage.time}
+                          </small>
+
+                          {conversation.unreadCount > 0 && (
+                            <span style={{
+                              minWidth: 18,
+                              height: 18,
+                              padding: '0 4px',
+                              borderRadius: 10,
+                              background: '#9c82ff',
+                              color: '#fff',
+                              fontSize: 10,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
+                            }}>
+                              {conversation.unreadCount}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    )
+                  })}
+
+                  {dmConversations.length === 0 && (
+                    <p style={{ padding: '8px 12px', color: '#8e88a6', fontSize: 12 }}>
+                      Пока нет переписок. Нажми «Новое сообщение», чтобы начать.
+                    </p>
+                  )}
                 </>
               )}
-              {!showNewMessage && dmConversations.map(conversation => {
-                const user = conversation.user
-                const lastMessage = conversation.lastMessage
-                const isMine = lastMessage.fromId === myId
-                return (
-                  <button key={user.id} className={`channel dm-channel ${activeDmUser?.id === user.id ? 'selected' : ''}`} onClick={() => openDm(user)} style={{ width: '100%', alignItems: 'center', minHeight: 48 }}>
-                    <span style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
-                      <AvatarImage url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar" style={{ width: 28, height: 28, minWidth: 28, fontSize: 12 }} />
-                      <i className={`avatar-presence-dot ${user.presenceStatus || (user.online ? 'online' : 'invisible')}`} title={user.presenceStatus === 'dnd' ? 'Не беспокоить' : user.presenceStatus === 'away' ? 'Отошёл' : user.online ? 'В сети' : 'Не в сети'} />
-                    </span>
-                    <span style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 1, textAlign: 'left', minWidth: 0, gap: 3 }}>
-                      <span style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.name}</span>
-                      <span style={{ fontSize: 10, color: '#8e88a6', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{isMine ? 'Вы: ' : ''}{lastMessage.text}</span>
-                    </span>
-                    <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
-                      <small style={{ fontSize: 9, color: '#8e88a6' }}>{lastMessage.time}</small>
-                      {conversation.unreadCount > 0 && <span style={{ minWidth: 18, height: 18, padding: '0 4px', borderRadius: 10, background: '#9c82ff', color: '#fff', fontSize: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{conversation.unreadCount}</span>}
-                    </span>
-                  </button>
-                )
-              })}
-              {!showNewMessage && dmConversations.length === 0 && <p style={{ padding: '8px 12px', color: '#8e88a6', fontSize: 12 }}>Пока нет переписок. Нажми «Новое сообщение», чтобы начать.</p>}
-              <div className="voice-hint" style={{ marginTop: 14 }}><MessageCircle size={15} /><span>{showNewMessage ? 'Выбери участника для новой переписки.' : 'Твои последние личные переписки.'}</span></div>
-            </div>
+
+              <div className="voice-hint" style={{ marginTop: 20 }}>
+                <MessageCircle size={15} />
+                <span>
+                  {showNewMessage
+                    ? 'Выбери участника для новой переписки.'
+                    : 'Твои последние личные переписки.'}
+                </span>
+              </div>
+            </>
           )}
         </div>
 
