@@ -539,6 +539,7 @@ export default function App() {
   // =================================
 
   async function openDm(user: DmUser) {
+    setShowDmSearch(false)
     setReplyTo(null)
     setPendingFiles([])
     setOpenMessageMenu(null)
@@ -1175,6 +1176,7 @@ export default function App() {
   }
 
   function changeChannel(channelId: string) {
+    setShowDmSearch(false)
     setPendingFiles([])
     setReplyTo(null)
     setOpenMessageMenu(null)
