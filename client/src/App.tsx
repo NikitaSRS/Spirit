@@ -2838,7 +2838,7 @@ function renderReactions(
                           <button
                             type="button"
                             onClick={() => {
-                              setReplyTo({ messageId: message.id, user: isMine ? name : message.fromName, text: message.text })
+                              setReplyTo({ messageId: message.id, user: isMine ? (accountUsername || name) : message.fromName, text: message.text })
                               setOpenMessageMenu(null)
                             }}
                             title="Ответить"
