@@ -89,6 +89,7 @@ type ChatMessage = {
   authorId?: string
   text: string
   time: string
+  createdAt?: string
   channel: string
   editedAt?: string | null
   reactions?: Reaction[]
@@ -103,6 +104,7 @@ type DirectMessage = {
   fromName: string
   text: string
   time: string
+  createdAt?: string
   readAt: string | null
   editedAt?: string | null
   reactions?: Reaction[]
@@ -941,6 +943,93 @@ app.get('/api/attachments/:attachmentId', (req, res) => {
 // API КАНАЛОВ
 // ================================
 
+// ================================
+// SPIRIT 1.6 SUN — ПОИСК СООБЩЕНИЙ
+// ================================
+
+app.get('/api/search', (req, res) => {
+  const account = getRequestAccount(req)
+  if (!account) {
+    return res.status(401).json({ error: 'Необходима авторизация' })
+  }
+
+  const query = String(req.query.q || '').trim().slice(0, 100)
+  if (query.length < 2) {
+    return res.status(400).json({ error: 'Для поиска введи минимум 2 символа' })
+  }
+
+  const scope = String(req.query.scope || 'all')
+  if (!['all', 'channels', 'dms'].includes(scope)) {
+    return res.status(400).json({ error: 'Неизвестная область поиска' })
+  }
+
+  const channelId = String(req.query.channelId || '')
+  const userId = String(req.query.userId || '')
+  const authorId = String(req.query.authorId || '')
+  const dateFrom = String(req.query.dateFrom || '')
+  const dateTo = String(req.query.dateTo || '')
+  const fromTime = dateFrom ? Date.parse(dateFrom + 'T00:00:00.000Z') : NaN
+  const toTime = dateTo ? Date.parse(dateTo + 'T23:59:59.999Z') : NaN
+
+  if ((dateFrom && !Number.isFinite(fromTime)) || (dateTo && !Number.isFinite(toTime))) {
+    return res.status(400).json({ error: 'Некорректный диапазон дат' })
+  }
+  if (Number.isFinite(fromTime) && Number.isFinite(toTime) && fromTime > toTime) {
+    return res.status(400).json({ error: 'Начальная дата позже конечной' })
+  }
+
+  const needle = query.toLocaleLowerCase()
+  const matchesDate = (createdAt?: string) => {
+    if (!dateFrom && !dateTo) return true
+    if (!createdAt) return false
+    const timestamp = Date.parse(createdAt)
+    if (!Number.isFinite(timestamp)) return false
+    if (Number.isFinite(fromTime) && timestamp < fromTime) return false
+    if (Number.isFinite(toTime) && timestamp > toTime) return false
+    return true
+  }
+
+  const channelResults = scope === 'dms' ? [] : database.messages
+    .filter(message => !channelId || message.channel === channelId)
+    .filter(message => !authorId || message.authorId === authorId)
+    .filter(message => message.text.toLocaleLowerCase().includes(needle))
+    .filter(message => matchesDate(message.createdAt))
+    .map(message => ({
+      type: 'channel' as const,
+      message,
+      channel: database.channels.find(channel => channel.id === message.channel) || null
+    }))
+
+  const dmResults = scope === 'channels' ? [] : database.directMessages
+    .filter(message => message.fromId === account.id || message.toId === account.id)
+    .filter(message => !userId || message.fromId === userId || message.toId === userId)
+    .filter(message => !authorId || message.fromId === authorId)
+    .filter(message => message.text.toLocaleLowerCase().includes(needle))
+    .filter(message => matchesDate(message.createdAt))
+    .map(message => {
+      const otherId = message.fromId === account.id ? message.toId : message.fromId
+      const other = database.accounts.find(user => user.id === otherId)
+      return {
+        type: 'dm' as const,
+        message,
+        user: other ? { id: other.id, name: other.name } : null
+      }
+    })
+
+  const allResults = [...channelResults, ...dmResults]
+    .sort((a, b) => {
+      const at = Date.parse(a.message.createdAt || '')
+      const bt = Date.parse(b.message.createdAt || '')
+      return (Number.isFinite(bt) ? bt : 0) - (Number.isFinite(at) ? at : 0)
+    })
+
+  res.json({
+    results: allResults.slice(0, 100),
+    total: allResults.length,
+    limited: allResults.length > 100
+  })
+})
+
 app.get('/api/channels', (req, res) => {
   const account = getRequestAccount(req)
 
@@ -1469,6 +1558,7 @@ if (replyToMessageId) {
     fromName: account.name,
     text,
     time: formatTime(),
+    createdAt: new Date().toISOString(),
     readAt: null,
     editedAt: null,
     reactions: [],
@@ -1905,6 +1995,7 @@ socket.on('chat:send', (payload: {
     text,
     channel,
     time: formatTime(),
+    createdAt: new Date().toISOString(),
     editedAt: null,
     reactions: [],
     replyTo,
