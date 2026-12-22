@@ -12,6 +12,7 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 
+  color-scheme: dark;
   --bg: #100e17;
   --panel: #171420;
   --panel-light: #1e192b;
@@ -21,6 +22,7 @@
   --text: #eeeaf8;
   --purple: #9670f5;
   --purple-light: #b49aff;
+  --accent-soft: #9670f522;
   --radius-panel: 5px;
   --radius-control: 7px;
   --radius-compact: 4px;
@@ -2778,3 +2780,122 @@ button:disabled {
   }
 }
 
+
+
+/* Spirit 1.7.4 Vega — theme system */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f1f8;
+  --panel: #ffffff;
+  --panel-light: #f8f6fc;
+  --panel-hover: #eee9f8;
+  --border: #ded8eb;
+  --muted: #756d83;
+  --text: #292333;
+  color: var(--text);
+  background: var(--bg);
+}
+:root[data-theme="light"] body {
+  color: var(--text);
+  background: var(--bg);
+}
+:root[data-theme="light"] .sidebar,
+:root[data-theme="light"] .members,
+:root[data-theme="light"] .chat-area,
+:root[data-theme="light"] .topbar,
+:root[data-theme="light"] .profile-modal,
+:root[data-theme="light"] .search-modal {
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--border);
+}
+:root[data-theme="light"] .messages { background: var(--bg); }
+:root[data-theme="light"] .composer,
+:root[data-theme="light"] .profile-field input,
+:root[data-theme="light"] .profile-field textarea,
+:root[data-theme="light"] .profile-field select,
+:root[data-theme="light"] .global-search-form,
+:root[data-theme="light"] .search-filters input,
+:root[data-theme="light"] .search-filters select {
+  color: var(--text);
+  background: var(--panel-light);
+  border-color: var(--border);
+}
+:root[data-theme="light"] .message-body,
+:root[data-theme="light"] .message-meta b,
+:root[data-theme="light"] .channel-heading b,
+:root[data-theme="light"] .settings-panel-intro b,
+:root[data-theme="light"] .profile-modal-heading h2 {
+  color: var(--text);
+}
+:root[data-theme="light"] .settings-tabs,
+:root[data-theme="light"] .notification-settings-section,
+:root[data-theme="light"] .theme-settings-section {
+  background: var(--panel-light);
+  border-color: var(--border);
+}
+:root[data-theme="light"] .settings-tabs button.active,
+:root[data-theme="light"] .search-scope-tabs button.active {
+  color: var(--text);
+  background: var(--panel-hover);
+}
+:root[data-theme="light"] .channel:hover,
+:root[data-theme="light"] .dm-channel:hover,
+:root[data-theme="light"] .search-result:hover {
+  background: var(--panel-hover);
+}
+:root[data-theme="light"] .message-context-menu {
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--border);
+}
+:root[data-theme="light"] .message-context-menu button:not(.message-reaction-button) { color: var(--text); }
+:root[data-theme="light"] .profile-field,
+:root[data-theme="light"] .notification-setting,
+:root[data-theme="light"] .search-result-text { color: var(--text); }
+:root[data-theme="light"] .settings-panel-intro span,
+:root[data-theme="light"] .profile-field small { color: var(--muted); }
+
+.theme-settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  padding: 15px;
+  border: 1px solid #3a304d;
+  border-radius: 8px;
+  background: #15111f;
+}
+.theme-setting-group { display: flex; flex-direction: column; gap: 9px; }
+.theme-setting-group > b { color: var(--text); font-size: 12px; }
+.theme-choice-row { display: flex; gap: 8px; }
+.theme-choice-row button,
+.theme-preset-grid button,
+.theme-reset-button {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text);
+  background: var(--panel-light);
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.theme-choice-row button { flex: 1; }
+.theme-choice-row button.active,
+.theme-preset-grid button.active {
+  border-color: var(--purple);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--purple);
+}
+.theme-preset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.theme-preset-grid button { display: flex; align-items: center; gap: 9px; text-align: left; }
+.theme-preset-grid i { width: 15px; height: 15px; flex: 0 0 15px; border-radius: 50%; }
+.theme-accent-control { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text); font-size: 12px; }
+.theme-accent-control span { display: flex; flex-direction: column; gap: 4px; }
+.theme-accent-control small { color: var(--muted); font-size: 10px; }
+.theme-accent-control input { width: 42px; height: 32px; padding: 2px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-light); cursor: pointer; }
+.theme-reset-button { align-self: flex-start; }
+@media (max-width: 420px) {
+  .theme-preset-grid { grid-template-columns: 1fr 1fr; }
+  .theme-settings-section { padding: 11px; }
+}
