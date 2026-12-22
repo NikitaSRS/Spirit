@@ -162,6 +162,8 @@ function AttachmentImage({ url, token, alt, large = false }: { url: string; toke
 export default function App() {
   const [socket, setSocket] = useState<Socket | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [loadedChannel, setLoadedChannel] = useState<string | null>(null)
+  const [pendingChannelSearchId, setPendingChannelSearchId] = useState<string | null>(null)
   const [unreadChannelMessageId, setUnreadChannelMessageId] = useState<string | null>(null)
   const [users, setUsers] = useState<PresenceUser[]>([])
   const [channels, setChannels] = useState<Channel[]>([])
@@ -309,6 +311,16 @@ export default function App() {
       container.scrollTop = container.scrollHeight
     }
   }, [messages, dmMessages, unreadChannelMessageId, viewMode, activeChannel, activeDmUser?.id])
+
+  useEffect(() => {
+    if (!pendingChannelSearchId || viewMode !== 'server' || loadedChannel !== activeChannel) return
+    const element = document.querySelector<HTMLElement>('[data-message-id="' + pendingChannelSearchId + '"]')
+    setPendingChannelSearchId(null)
+    if (!element) return
+    element.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    element.classList.add('search-result-focused')
+    window.setTimeout(() => element.classList.remove('search-result-focused'), 2400)
+  }, [messages, pendingChannelSearchId, loadedChannel, activeChannel, viewMode])
 
   useEffect(() => {
     if (!imageViewer) return
@@ -480,6 +492,7 @@ export default function App() {
   function openSearchResult(result: SearchResult) {
     setShowGlobalSearch(false)
     if (result.type === 'channel' && result.channel) {
+      setPendingChannelSearchId(result.message.id)
       changeChannel(result.channel.id)
       return
     }
@@ -922,6 +935,7 @@ export default function App() {
         data.channel === activeChannelRef.current
       ) {
         setMessages(data.messages)
+        setLoadedChannel(data.channel)
         setUnreadChannelMessageId(data.unreadMessageId || null)
       }
     })
@@ -1204,6 +1218,7 @@ export default function App() {
     activeDmUserRef.current = null
     setDmDraft('')
     setMessages([])
+    setLoadedChannel(null)
     setActiveChannel(channelId)
     cancelEdit()
   }
