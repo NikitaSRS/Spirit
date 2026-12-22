@@ -24,7 +24,7 @@ const defaultNotificationSettings: NotificationSettings = {
 }
 
 type ThemeMode = 'dark' | 'light'
-type ThemePreset = 'violet' | 'ocean' | 'forest' | 'rose'
+type ThemePreset = 'violet' | 'ocean' | 'forest' | 'rose' | 'custom'
 const themePresets: { id: ThemePreset; name: string; accent: string }[] = [
   { id: 'violet', name: 'Аметист', accent: '#9670f5' },
   { id: 'ocean', name: 'Океан', accent: '#4b9de8' },
@@ -249,15 +249,16 @@ export default function App() {
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => localStorage.getItem('spirit-theme-mode') === 'light' ? 'light' : 'dark')
   const [themePreset, setThemePreset] = useState<ThemePreset>(() => {
     const saved = localStorage.getItem('spirit-theme-preset')
-    return themePresets.some(item => item.id === saved) ? saved as ThemePreset : 'violet'
+    return saved === 'custom' || themePresets.some(item => item.id === saved) ? saved as ThemePreset : 'violet'
   })
+  const [themeCustomAccent, setThemeCustomAccent] = useState(() => localStorage.getItem('spirit-theme-custom-accent') || '#9670f5')
   const [profileNameDraft, setProfileNameDraft] = useState('')
   const [profileBioDraft, setProfileBioDraft] = useState('')
   const [profileStatusDraft, setProfileStatusDraft] = useState('')
   const [profileSaving, setProfileSaving] = useState(false)
   useEffect(() => {
     const preset = themePresets.find(item => item.id === themePreset) || themePresets[0]
-    const accent = preset.accent
+    const accent = themePreset === 'custom' ? themeCustomAccent : preset.accent
     const root = document.documentElement
     root.dataset.theme = themeMode
     root.style.setProperty('--purple', accent)
@@ -265,7 +266,8 @@ export default function App() {
     root.style.setProperty('--accent-soft', `color-mix(in srgb, ${accent} 14%, transparent)`)
     localStorage.setItem('spirit-theme-mode', themeMode)
     localStorage.setItem('spirit-theme-preset', themePreset)
-  }, [themeMode, themePreset])
+    localStorage.setItem('spirit-theme-custom-accent', themeCustomAccent)
+  }, [themeMode, themePreset, themeCustomAccent])
   const [profileError, setProfileError] = useState('')
   const [myId, setMyId] = useState('')
   const [email, setEmail] = useState('')
@@ -2569,6 +2571,17 @@ function renderReactions(
                           {item.name}
                         </button>
                       ))}
+                      <label className={`theme-custom-button ${themePreset === 'custom' ? 'active' : ''}`}>
+                        <i style={{ background: themeCustomAccent }} />
+                        <span>Свой цвет</span>
+                        <input
+                          type="color"
+                          aria-label="Выбрать собственный акцентный цвет"
+                          value={themeCustomAccent}
+                          onClick={() => setThemePreset('custom')}
+                          onChange={event => { setThemeCustomAccent(event.target.value); setThemePreset('custom') }}
+                        />
+                      </label>
                     </div>
                   </div>
                   <button type="button" className="theme-reset-button" onClick={() => { setThemeMode('dark'); setThemePreset('violet') }}>Сбросить оформление</button>
