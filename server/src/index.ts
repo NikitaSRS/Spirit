@@ -229,7 +229,7 @@ function loadDatabase(): Database {
               id: message.id || randomUUID(),
               fromId: message.fromId!,
               toId: message.toId!,
-              fromName: message.fromName || 'Неизвестный',
+              fromName: accounts.find(user => user.id === message.fromId)?.username || message.fromName || 'Неизвестный',
               text: message.text || '',
               time: message.time || '',
               readAt: message.readAt || null,
