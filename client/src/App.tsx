@@ -82,6 +82,7 @@ type PresenceUser = {
   id: string
   accountId?: string
   name: string
+  serverName?: string
   color: string
   avatarUrl?: string
   presenceStatus?: 'online' | 'dnd' | 'away' | 'invisible'
