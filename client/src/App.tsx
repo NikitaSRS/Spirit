@@ -3382,7 +3382,6 @@ function renderReactions(
                   {role === 'admin' && <b className="member-admin-star" title="Администратор">★</b>}
                 </span>
                 {customStatus && <small>{customStatus}</small>}
-                <small>это ты</small>
               </span>
             </div>
           )}
@@ -3416,9 +3415,12 @@ function renderReactions(
                 <AvatarImage url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar small-avatar" />
                 <i className="avatar-presence-dot offline" />
               </div>
-              <span>
-                {name}
-                <small>это ты</small>
+              <span className="member-copy">
+                <span className="member-name-line">
+                  {name}
+                  {role === 'admin' && <b className="member-admin-star" title="Администратор">★</b>}
+                </span>
+                {customStatus && <small>{customStatus}</small>}
               </span>
             </div>
           )}
