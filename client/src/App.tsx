@@ -2579,7 +2579,7 @@ function renderReactions(
               {messages.map((m, i) => (
                 <Fragment key={m.id || i}>
                 {m.id === unreadChannelMessageId && (
-                  <div className="unread-divider"><span>Новые сообщения</span></div>
+                  <div className="unread-divider" ref={unreadDividerRef}><span>Новые сообщения</span></div>
                 )}
                 <article
                   className={`message ${m.system ? 'system-message' : ''}`}
