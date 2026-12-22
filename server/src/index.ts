@@ -1076,7 +1076,10 @@ app.get('/api/users', (req, res) => {
       bio: user.bio || '',
       customStatus: user.customStatus || '',
       role: user.role,
-      online: onlineIds.has(user.id)
+      online: onlineIds.has(user.id),
+      presenceStatus: onlineIds.has(user.id)
+        ? [...users.values()].find(online => online.accountId === user.id)?.presenceStatus || 'online'
+        : 'invisible'
     }))
 
   res.json({ users: result })
@@ -1305,7 +1308,11 @@ app.get('/api/dms', (req, res) => {
           name: user.name,
           color: user.color,
           role: user.role,
-          online: onlineIds.has(user.id)
+          online: onlineIds.has(user.id),
+          avatarUrl: user.avatarStoredName ? '/api/avatars/' + user.id : '',
+          presenceStatus: onlineIds.has(user.id)
+            ? [...users.values()].find(online => online.accountId === user.id)?.presenceStatus || 'online'
+            : 'invisible'
         },
         lastMessage: conversation.lastMessage,
         unreadCount: conversation.unreadCount
