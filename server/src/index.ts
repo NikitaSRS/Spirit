@@ -1483,7 +1483,8 @@ app.get('/api/dms', (req, res) => {
       return {
         user: {
           id: user.id,
-          name: user.name,
+          name: user.username || user.name,
+          serverName: user.name,
           color: user.color,
           role: user.role,
           online: onlineIds.has(user.id),
@@ -1564,7 +1565,8 @@ app.get('/api/dms/:userId', (req, res) => {
   res.json({
     user: {
       id: otherUser.id,
-      name: otherUser.name,
+      name: otherUser.username || otherUser.name,
+      serverName: otherUser.name,
       color: otherUser.color
     },
     messages
