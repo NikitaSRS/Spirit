@@ -3510,3 +3510,128 @@ a {
     flex-direction: column;
   }
 }
+
+
+/* Spirit 1.7.10 Vega — home / What's New */
+.rail-logo-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+}
+.rail-logo-button:hover {
+  background: rgba(156, 130, 255, .12);
+}
+.rail-logo-button:focus-visible {
+  outline: 2px solid var(--accent, #9c82ff);
+  outline-offset: 3px;
+}
+.rail-logo-unread {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e879a9;
+  box-shadow: 0 0 0 3px var(--rail-bg, #171323);
+}
+.whats-new-home {
+  width: min(100%, 980px);
+  margin: 0 auto;
+  padding: 26px clamp(16px, 3vw, 38px) 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.whats-new-home-hero {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 8px 0 12px;
+}
+.whats-new-home-hero > img {
+  width: clamp(72px, 10vw, 112px);
+  height: clamp(72px, 10vw, 112px);
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+.whats-new-home-hero > div {
+  min-width: 0;
+  flex: 1;
+}
+.whats-new-home-hero h1 {
+  margin: 5px 0 7px;
+  color: var(--text, #f5f1ff);
+  font-size: clamp(25px, 3vw, 34px);
+}
+.whats-new-home-hero p {
+  max-width: 590px;
+  margin: 0;
+  color: var(--muted, #a59bb9);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.whats-new-home > .whats-new-release {
+  padding: 19px 20px;
+}
+.whats-new-home .whats-new-release h2 {
+  margin: 10px 0 6px;
+  color: var(--text, #f5f1ff);
+  font-size: 18px;
+}
+.whats-new-home .whats-new-release h3 {
+  margin: 10px 0 6px;
+  color: var(--text, #f5f1ff);
+  font-size: 15px;
+}
+.whats-new-home-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+.whats-new-home-grid .whats-new-release {
+  min-width: 0;
+}
+.whats-new-home-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 5px 1px 0;
+}
+.whats-new-home-footer > span {
+  flex: 1 1 220px;
+  color: var(--muted, #a59bb9);
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .whats-new-home {
+    padding: 18px 14px 28px;
+    gap: 13px;
+  }
+  .whats-new-home-hero {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .whats-new-home-hero > img {
+    width: 64px;
+    height: 64px;
+  }
+  .whats-new-home-hero > div {
+    flex-basis: calc(100% - 80px);
+  }
+  .whats-new-home-hero > .whats-new-current {
+    margin-left: 76px;
+  }
+  .whats-new-home-grid {
+    grid-template-columns: 1fr;
+  }
+}
