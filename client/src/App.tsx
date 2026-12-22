@@ -669,7 +669,7 @@ export default function App() {
 
   function getProfile(accountId?: string) {
     if (!accountId) return undefined
-    if (accountId === myId) return { id: myId, name, color: myColor, avatarUrl }
+    if (accountId === myId) return { id: myId, name: accountUsername, serverName: name, color: myColor, avatarUrl }
     return dmUsers.find(user => user.id === accountId)
       || users.find(user => user.accountId === accountId)
   }
@@ -1185,7 +1185,7 @@ export default function App() {
       )
     })
 
-    s.on('profile:updated', (profile: { id: string; name: string; bio?: string; customStatus?: string; avatarUrl?: string; authoredMessageIds?: string[] }) => {
+    s.on('profile:updated', (profile: { id: string; name: string; username?: string; bio?: string; customStatus?: string; avatarUrl?: string; authoredMessageIds?: string[] }) => {
       if (profile.id === myId) {
         setName(profile.name)
         setBio(profile.bio || '')
@@ -2508,6 +2508,22 @@ function renderReactions(
         </div>
       </aside>
 
+      {selectedUserCard && (
+        <div className="user-card-backdrop" role="dialog" aria-modal="true" aria-label="Карточка пользователя" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedUserCard(null) }}>
+          <section className="user-card-modal">
+            <button type="button" className="icon-button user-card-close" onClick={() => setSelectedUserCard(null)} aria-label="Закрыть">×</button>
+            <AvatarImage url={selectedUserCard.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={selectedUserCard.name} className="avatar user-card-avatar" />
+            <h2>{selectedUserCard.serverName || selectedUserCard.name}</h2>
+            <p className="user-card-username">Имя аккаунта: {selectedUserCard.name}</p>
+            <div className="user-card-presence"><i className={`avatar-presence-dot ${selectedUserCard.presenceStatus || (selectedUserCard.online ? 'online' : 'invisible')}`} />{selectedUserCard.presenceStatus === 'dnd' ? 'Не беспокоить' : selectedUserCard.presenceStatus === 'away' ? 'Отошёл' : selectedUserCard.online ? 'В сети' : 'Не в сети'}</div>
+            {selectedUserCard.customStatus && <div className="user-card-section"><small>СТАТУС</small><p>{selectedUserCard.customStatus}</p></div>}
+            {selectedUserCard.bio && <div className="user-card-section"><small>О СЕБЕ</small><p>{selectedUserCard.bio}</p></div>}
+            <div className="user-card-role">{selectedUserCard.role === 'admin' ? '★ Администратор' : 'Участник'}</div>
+            <button type="button" className="primary user-card-message" onClick={() => { const user = selectedUserCard; setSelectedUserCard(null); void openDm(user) }}>Написать в ЛС</button>
+          </section>
+        </div>
+      )}
+
       {showProfileSettings && (
         <div className="profile-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setShowProfileSettings(false) }}>
           <form className="profile-modal settings-modal" onSubmit={saveProfile}>
@@ -2533,6 +2549,7 @@ function renderReactions(
                     <input ref={avatarInputRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={event => void uploadAvatar(event.target.files?.[0])} />
                   </div>
                 </div>
+                <div className="profile-account-name"><span>Имя аккаунта</span><b>{accountUsername || name}</b><small>Постоянное имя, указанное при регистрации. В личных сообщениях отображается именно оно.</small></div>
                 <label className="profile-field"><span>Ник на сервере</span><input value={profileNameDraft} onChange={event => setProfileNameDraft(event.target.value)} minLength={2} maxLength={24} required /><small>От 2 до 24 символов. Это имя будут видеть в каналах.</small></label>
                 <label className="profile-field"><span>О себе</span><textarea value={profileBioDraft} onChange={event => setProfileBioDraft(event.target.value)} maxLength={160} rows={3} placeholder="Расскажи немного о себе..." /><small>{profileBioDraft.length}/160</small></label>
                 <label className="profile-field"><span>Пользовательский статус</span><input value={profileStatusDraft} onChange={event => setProfileStatusDraft(event.target.value)} maxLength={60} placeholder="Например: играю, не беспокоить..." /><small>{profileStatusDraft.length}/60</small></label>
@@ -2950,7 +2967,7 @@ function renderReactions(
                   <AvatarImage
                     url={getProfile(m.authorId)?.avatarUrl}
                     token={localStorage.getItem('spirit-token') || ''}
-                    fallback={getProfile(m.authorId)?.name || m.user}
+                    fallback={getProfile(m.authorId)?.serverName || getProfile(m.authorId)?.name || m.user}
                     className="avatar message-avatar"
                   />
 
@@ -2973,7 +2990,7 @@ function renderReactions(
                     </div>
                   )}
                     <div className="message-meta">
-                      <b>{getProfile(m.authorId)?.name || m.user}</b>
+                      <b>{getProfile(m.authorId)?.serverName || getProfile(m.authorId)?.name || m.user}</b>
                       {m.pinnedAt && <small className="message-pinned-label">📌 Закреплено</small>}
                       <time>{m.time}</time>
                     </div>
