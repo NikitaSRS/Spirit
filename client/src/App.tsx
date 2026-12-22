@@ -46,7 +46,7 @@ const themePresets: { id: ThemePreset; name: string; accent: string }[] = [
 ]
 
 type UserRole = 'admin' | 'member'
-type ViewMode = 'server' | 'dms'
+type ViewMode = 'server' | 'dms' | 'whatsNew'
 
 type MessageAttachment = { id: string; originalName: string; mimeType: string; size: number; url: string }
 
@@ -304,7 +304,7 @@ export default function App() {
   const [activeChannel, setActiveChannel] = useState('general')
   const [showMembers, setShowMembers] = useState(true)
 
-  const [viewMode, setViewMode] = useState<ViewMode>('server')
+  const [viewMode, setViewMode] = useState<ViewMode>('whatsNew')
 
   const [dmUsers, setDmUsers] = useState<DmUser[]>([])
   const [dmUsersLoading, setDmUsersLoading] = useState(true)
@@ -2034,9 +2034,9 @@ function renderReactions(
   // ОСНОВНОЙ ИНТЕРФЕЙС
   // =================================
 
-  const currentTitle = isDmOpen
+  const currentTitle = viewMode === 'whatsNew' ? 'Что нового' : isDmOpen
     ? activeDmUser?.name || 'Личные сообщения'
-    : `#${channelName}`
+    : viewMode === 'dms' ? 'Личные сообщения' : `#${channelName}`
 
   return (
     <div className="app-shell">
@@ -2092,7 +2092,10 @@ function renderReactions(
 )}
       <aside className="rail">
 
-        <img className="rail-logo brand-image" src="/spirit-mascot.svg" alt="Spirit" />
+        <button type="button" className="rail-logo-button" title="Главная — что нового" onClick={() => { setViewMode('whatsNew'); setActiveDmUser(null); activeDmUserRef.current = null; setShowNewMessage(false); setPendingFiles([]); setReplyTo(null); cancelEdit() }}>
+          <img className="rail-logo brand-image" src="/spirit-mascot.svg" alt="Spirit" />
+          {!whatsNewSeen && <i className="rail-logo-unread" aria-label="Есть непрочитанные обновления" />}
+        </button>
         <div className="rail-divider" />
 
         <button
@@ -2576,7 +2579,6 @@ function renderReactions(
               <button type="button" role="tab" aria-selected={settingsTab === 'privacy'} className={settingsTab === 'privacy' ? 'active' : ''} onClick={() => setSettingsTab('privacy')}>Приватность</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'themes'} className={settingsTab === 'themes' ? 'active' : ''} onClick={() => setSettingsTab('themes')}>Темы</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'about'} className={settingsTab === 'about' ? 'active' : ''} onClick={() => setSettingsTab('about')}>О приложении</button>
-              <button type="button" role="tab" aria-selected={settingsTab === 'whatsNew'} className={`settings-whats-new-tab ${settingsTab === 'whatsNew' ? 'active' : ''}`} onClick={() => setSettingsTab('whatsNew')}>Что нового{!whatsNewSeen && <i aria-label="Есть непрочитанные обновления" />}</button>
             </div>
             {settingsTab === 'profile' ? (
               <>
@@ -2698,57 +2700,7 @@ function renderReactions(
                   <button type="button" className="profile-save-button" onClick={() => setShowProfileSettings(false)}>Готово</button>
                 </div>
               </>
-            ) : (
-              <>
-                <div className="whats-new-panel">
-                  <div className="whats-new-heading">
-                    <div><span className="whats-new-eyebrow">SPIRIT UPDATE</span><h3>Что нового?</h3><p>Самое важное, что появилось в Spirit.</p></div>
-                    <span className="whats-new-current">1.7.10 Vega</span>
-                  </div>
-                  <article className="whats-new-release whats-new-release-current">
-                    <div className="whats-new-release-heading"><span>1.7.10 Vega</span><b>Текущая версия</b></div>
-                    <h4>История обновлений</h4>
-                    <p>Теперь все важные изменения Spirit собраны в одном месте. Можно быстро посмотреть, что добавилось в приложении.</p>
-                    <ul><li>Новый раздел «Что нового» в настройках.</li><li>История основных обновлений Spirit.</li><li>Индикатор непросмотренных изменений.</li></ul>
-                  </article>
-                  <article className="whats-new-release">
-                    <div className="whats-new-release-heading"><span>1.7.9 Vega</span><small>Privacy & Visibility</small></div>
-                    <h4>Настройки приватности</h4>
-                    <p>Появились переключатели видимости онлайн-статуса, пользовательского статуса и информации «О себе».</p>
-                  </article>
-                  <article className="whats-new-release">
-                    <div className="whats-new-release-heading"><span>1.7.8 Vega</span><small>Interface Polish</small></div>
-                    <h4>Полировка интерфейса</h4>
-                    <p>Улучшены состояния фокуса и отключённых элементов, полосы прокрутки и поддержка уменьшения анимации.</p>
-                  </article>
-                  <article className="whats-new-release">
-                    <div className="whats-new-release-heading"><span>1.7.7 Vega</span><small>Spirit Identity</small></div>
-                    <h4>Собственный образ Spirit</h4>
-                    <p>У Spirit появился фирменный космический маскот и обновлённый логотип в основных частях приложения.</p>
-                  </article>
-                  <article className="whats-new-release">
-                    <div className="whats-new-release-heading"><span>1.7.6 Vega</span><small>About the App</small></div>
-                    <h4>О приложении</h4>
-                    <p>Добавлена отдельная страница с описанием Spirit, назначением и номером версии.</p>
-                  </article>
-                  <article className="whats-new-release">
-                    <div className="whats-new-release-heading"><span>1.7.5 Vega</span><small>User Cards</small></div>
-                    <h4>Карточки пользователей</h4>
-                    <p>Появились карточки участников, постоянное имя аккаунта и отдельный серверный ник.</p>
-                  </article>
-                  <article className="whats-new-release">
-                    <div className="whats-new-release-heading"><span>1.7.4 Vega</span><small>Themes</small></div>
-                    <h4>Темы оформления</h4>
-                    <p>Добавлены светлая и тёмная темы, готовые цветовые акценты и выбор собственного цвета.</p>
-                  </article>
-                  <div className="whats-new-footer">
-                    <span>{whatsNewSeen ? 'Ты просмотрел историю обновлений.' : 'Есть обновления, которые ещё не отмечены как просмотренные.'}</span>
-                    <button type="button" className="profile-save-button" onClick={() => { localStorage.setItem('spirit-whats-new-seen', '1.7.10'); setWhatsNewSeen(true) }}>{whatsNewSeen ? 'Просмотрено' : 'Отметить как прочитанное'}</button>
-                  </div>
-                </div>
-              </>
-            )}
-          </form>
+            ) : null}          </form>
         </div>
       )}
 
@@ -2758,7 +2710,7 @@ function renderReactions(
         <header className="topbar">
           <div className="channel-heading">
             <div className="hash-icon">
-              {isDmOpen ? <MessageCircle size={20} /> : <Hash size={20} />}
+              {viewMode === 'whatsNew' ? <Sparkles size={20} /> : isDmOpen ? <MessageCircle size={20} /> : <Hash size={20} />}
             </div>
 
             <div>
@@ -2826,7 +2778,25 @@ function renderReactions(
         </header>
 
         <section className="messages" ref={messagesContainerRef}>
-          {isDmOpen ? (
+          {viewMode === 'whatsNew' ? (
+            <div className="whats-new-home">
+              <div className="whats-new-home-hero">
+                <img src="/spirit-mascot.svg" alt="Маскот Spirit" />
+                <div><span className="whats-new-eyebrow">WELCOME TO SPIRIT</span><h1>Что нового?</h1><p>Добро пожаловать в своё пространство. Здесь собраны последние обновления и важные изменения.</p></div>
+                <span className="whats-new-current">1.7.10 Vega</span>
+              </div>
+              <article className="whats-new-release whats-new-release-current"><div className="whats-new-release-heading"><span>1.7.10 Vega</span><b>Текущая версия</b></div><h2>История обновлений — теперь на главной</h2><p>Все важные изменения Spirit собраны в одном месте, чтобы ты всегда знал, что нового появилось в приложении.</p><ul><li>Отдельная стартовая страница обновлений.</li><li>История основных обновлений Spirit.</li><li>Индикатор непросмотренных изменений на логотипе.</li></ul></article>
+              <div className="whats-new-home-grid">
+                <article className="whats-new-release"><div className="whats-new-release-heading"><span>1.7.9 Vega</span><small>Privacy & Visibility</small></div><h3>Настройки приватности</h3><p>Переключатели видимости онлайн-статуса, пользовательского статуса и информации «О себе».</p></article>
+                <article className="whats-new-release"><div className="whats-new-release-heading"><span>1.7.8 Vega</span><small>Interface Polish</small></div><h3>Полировка интерфейса</h3><p>Улучшены состояния фокуса и отключённых элементов, полосы прокрутки и поддержка уменьшения анимации.</p></article>
+                <article className="whats-new-release"><div className="whats-new-release-heading"><span>1.7.7 Vega</span><small>Spirit Identity</small></div><h3>Собственный образ Spirit</h3><p>Фирменный космический маскот и обновлённый логотип в основных частях приложения.</p></article>
+                <article className="whats-new-release"><div className="whats-new-release-heading"><span>1.7.6 Vega</span><small>About the App</small></div><h3>О приложении</h3><p>Отдельная страница с описанием Spirit, назначением и номером версии.</p></article>
+                <article className="whats-new-release"><div className="whats-new-release-heading"><span>1.7.5 Vega</span><small>User Cards</small></div><h3>Карточки пользователей</h3><p>Карточки участников, постоянное имя аккаунта и отдельный серверный ник.</p></article>
+                <article className="whats-new-release"><div className="whats-new-release-heading"><span>1.7.4 Vega</span><small>Themes</small></div><h3>Темы оформления</h3><p>Светлая и тёмная темы, готовые цветовые акценты и выбор собственного цвета.</p></article>
+              </div>
+              <div className="whats-new-home-footer"><span>{whatsNewSeen ? 'История обновлений просмотрена.' : 'Не забудь отметить обновления как прочитанные.'}</span><button type="button" className="profile-save-button" onClick={() => { localStorage.setItem('spirit-whats-new-seen', '1.7.10'); setWhatsNewSeen(true) }}>{whatsNewSeen ? 'Просмотрено' : 'Отметить как прочитанное'}</button><button type="button" className="profile-cancel-button" onClick={openServer}>Перейти к каналам</button></div>
+            </div>
+          ) : isDmOpen ? (
             <>
               <div className="channel-intro">
                 <AvatarImage
@@ -3270,7 +3240,7 @@ function renderReactions(
         </section>
 
         {/* ПОЛЕ ВВОДА */}
-        <div className="composer-wrap">
+        {viewMode !== 'whatsNew' && <div className="composer-wrap">
           {pendingFiles.length > 0 && <div className="pending-attachments">
             {pendingFiles.map(file => <div className="pending-attachment" key={file.id}>
               {file.mimeType.startsWith('image/') ? (
@@ -3428,7 +3398,7 @@ function renderReactions(
               <span>Будь добр к своим ✦</span>
             </div>
           )}
-        </div>
+        </div>}
         {showAttachmentHistory && (
           <div className="search-modal-backdrop" role="dialog" aria-modal="true" aria-label="История вложений" onMouseDown={event => { if (event.target === event.currentTarget) setShowAttachmentHistory(false) }}>
             <section className="search-modal">
