@@ -458,7 +458,9 @@ function broadcastPresence() {
 
 function getOnlineAccountIds() {
   return new Set(
-    [...users.values()].map(user => user.accountId)
+    [...users.values()]
+      .filter(user => user.presenceStatus !== 'invisible')
+      .map(user => user.accountId)
   )
 }
 
