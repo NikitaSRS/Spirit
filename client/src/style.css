@@ -1902,3 +1902,55 @@ button:disabled {
   background: rgba(150, 112, 245, 0.12);
   transition: background 180ms ease, outline-color 180ms ease;
 }
+
+
+/* Spirit 1.6.3 Sun — search filters */
+.search-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 2px 18px 14px;
+}
+.search-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  color: #aaa1bf;
+  font-size: 11px;
+}
+.search-filters select,
+.search-filters input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid #51416f;
+  border-radius: 7px;
+  padding: 8px 9px;
+  background: #100e18;
+  color: var(--text);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 12px;
+}
+.search-filters select:focus,
+.search-filters input:focus {
+  outline: 0;
+  border-color: var(--purple);
+  box-shadow: 0 0 0 2px rgba(150,112,245,.13);
+}
+.search-filter-reset {
+  justify-self: start;
+  align-self: end;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 11px;
+  background: #211b30;
+  color: #c9b9ec;
+  font-size: 11px;
+  cursor: pointer;
+}
+.search-filter-reset:hover { border-color: #7658bd; background: #2b2140; }
+@media (max-width: 560px) {
+  .search-filters { grid-template-columns: 1fr; }
+}
