@@ -3529,16 +3529,16 @@ function renderReactions(
           )}
 
           {dmUsers.filter(user => !user.online).map(user => (
-            <button className="member offline-member" key={user.id} onClick={() => openDm(user)}
+            <button className="member offline-member" key={user.id} onClick={() => setSelectedUserCard(user)}
               style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}
-              title={`Написать ${user.name}`}>
+              title={`Открыть карточку ${user.serverName || user.name}`}>
               <div style={{ position: 'relative' }}>
                 <AvatarImage url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar small-avatar" />
                 <i className="avatar-presence-dot offline" />
               </div>
               <span className="member-copy">
                 <span className="member-name-line">
-                  {user.name}
+                  {user.serverName || user.name}
                   {user.role === 'admin' && <b className="member-admin-star" title="Администратор">★</b>}
                 </span>
                 {user.customStatus && <small>{user.customStatus}</small>}
