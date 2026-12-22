@@ -1049,10 +1049,10 @@ export default function App() {
   }, [name, authChecked, myId])
 
   useEffect(() => {
-    if (!socket || !connected) return
+    if (!socket || !connected || viewMode !== 'server') return
     setMessages([])
     socket.emit('channel:join', { channel: activeChannel })
-  }, [socket, connected, activeChannel])
+  }, [socket, connected, activeChannel, viewMode])
 
   // =================================
   // ПЕРЕКЛЮЧЕНИЕ РАЗДЕЛОВ
