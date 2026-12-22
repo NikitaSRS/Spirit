@@ -104,7 +104,7 @@ const messageActionStyle: React.CSSProperties = {
   fontSize: 11
 }
 
-function AvatarImage({ url, token, fallback, className = 'avatar' }: { url?: string; token: string; fallback: string; className?: string }) {
+function AvatarImage({ url, token, fallback, className = 'avatar', style }: { url?: string; token: string; fallback: string; className?: string; style?: React.CSSProperties }) {
   const [src, setSrc] = useState('')
   useEffect(() => {
     let objectUrl = ''
@@ -116,7 +116,7 @@ function AvatarImage({ url, token, fallback, className = 'avatar' }: { url?: str
       .catch(() => { if (active) setSrc('') })
     return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
   }, [url, token])
-  return src ? <img className={className} src={src} alt="" /> : <div className={className}>{fallback.slice(0, 1).toUpperCase()}</div>
+  return src ? <img className={className} src={src} alt="" style={style} /> : <div className={className} style={style}>{fallback.slice(0, 1).toUpperCase()}</div>
 }
 
 function AttachmentImage({ url, token, alt, large = false }: { url: string; token: string; alt: string; large?: boolean }) {
