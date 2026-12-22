@@ -639,7 +639,31 @@ app.patch('/api/me', (req, res) => {
   account.name = name
   account.bio = bio
   account.customStatus = customStatus
+
+  // Keep author labels in stored history in sync with the current profile.
+  const authoredMessageIds = new Set(
+    database.messages.filter(message => message.authorId === account.id).map(message => message.id)
+  )
+  for (const message of database.messages) {
+    if (message.authorId === account.id) message.user = name
+    if (message.replyTo && authoredMessageIds.has(message.replyTo.messageId)) {
+      message.replyTo.user = name
+    }
+  }
+  for (const message of database.directMessages) {
+    if (message.fromId === account.id) message.fromName = name
+    if (message.replyTo && authoredMessageIds.has(message.replyTo.messageId)) {
+      message.replyTo.user = name
+    }
+  }
+
+  for (const online of users.values()) {
+    if (online.accountId === account.id) online.name = name
+  }
+
   saveDatabase()
+  io.emit('profile:updated', publicAccount(account))
+  io.emit('presence', [...new Map([...users.values()].map(user => [user.accountId, user])).values()])
 
   res.json({ user: publicAccount(account) })
 })
