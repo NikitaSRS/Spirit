@@ -24,12 +24,13 @@ const defaultNotificationSettings: NotificationSettings = {
 }
 
 type ThemeMode = 'dark' | 'light'
-type ThemePreset = 'violet' | 'ocean' | 'forest' | 'rose' | 'custom'
+type ThemePreset = 'violet' | 'ocean' | 'forest' | 'rose' | 'sunset' | 'custom'
 const themePresets: { id: ThemePreset; name: string; accent: string }[] = [
   { id: 'violet', name: 'Аметист', accent: '#9670f5' },
   { id: 'ocean', name: 'Океан', accent: '#4b9de8' },
   { id: 'forest', name: 'Изумруд', accent: '#39ad83' },
-  { id: 'rose', name: 'Роза', accent: '#e879a9' }
+  { id: 'rose', name: 'Роза', accent: '#e879a9' },
+  { id: 'sunset', name: 'Закат', accent: '#e59b45' }
 ]
 
 type UserRole = 'admin' | 'member'
