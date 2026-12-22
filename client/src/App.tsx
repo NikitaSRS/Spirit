@@ -318,6 +318,13 @@ export default function App() {
     return dmUsers.filter(user => user.name.toLowerCase().includes(query))
   }, [dmUsers, dmSearch])
 
+  function getProfile(accountId?: string) {
+    if (!accountId) return undefined
+    if (accountId === myId) return { id: myId, name, color: myColor, avatarUrl }
+    return dmUsers.find(user => user.id === accountId)
+      || users.find(user => user.accountId === accountId)
+  }
+
   // =================================
   // ИНДИКАТОР НАБОРА ТЕКСТА
   // =================================
@@ -741,8 +748,17 @@ export default function App() {
       setUsers(list)
       setDmUsers(prev => prev.map(user => {
         const onlineUser = list.find(item => item.accountId === user.id)
-        return onlineUser ? { ...user, avatarUrl: onlineUser.avatarUrl || user.avatarUrl } : user
+        return onlineUser ? { ...user, name: onlineUser.name, avatarUrl: onlineUser.avatarUrl || user.avatarUrl } : user
       }))
+      setDmConversations(prev => prev.map(conversation => {
+        const onlineUser = list.find(item => item.accountId === conversation.user.id)
+        return onlineUser ? { ...conversation, user: { ...conversation.user, name: onlineUser.name, avatarUrl: onlineUser.avatarUrl || conversation.user.avatarUrl } } : conversation
+      }))
+      setActiveDmUser(current => {
+        if (!current) return current
+        const onlineUser = list.find(item => item.accountId === current.id)
+        return onlineUser ? { ...current, name: onlineUser.name, avatarUrl: onlineUser.avatarUrl || current.avatarUrl } : current
+      })
 
       const onlineIds = new Set(list.map(user => user.accountId).filter(Boolean))
 
@@ -759,6 +775,27 @@ export default function App() {
           }
         }))
       )
+    })
+
+    s.on('profile:updated', (profile: { id: string; name: string; bio?: string; customStatus?: string; avatarUrl?: string }) => {
+      if (profile.id === myId) {
+        setName(profile.name)
+        setBio(profile.bio || '')
+        setCustomStatus(profile.customStatus || '')
+        setAvatarUrl(profile.avatarUrl || '')
+      }
+      setUsers(prev => prev.map(user => user.accountId === profile.id
+        ? { ...user, name: profile.name, avatarUrl: profile.avatarUrl || '' } : user))
+      setDmUsers(prev => prev.map(user => user.id === profile.id
+        ? { ...user, name: profile.name, bio: profile.bio || '', customStatus: profile.customStatus || '', avatarUrl: profile.avatarUrl || '' } : user))
+      setDmConversations(prev => prev.map(item => item.user.id === profile.id
+        ? { ...item, user: { ...item.user, name: profile.name, avatarUrl: profile.avatarUrl || '' } } : item))
+      setActiveDmUser(prev => prev?.id === profile.id
+        ? { ...prev, name: profile.name, avatarUrl: profile.avatarUrl || '' } : prev)
+      setMessages(prev => prev.map(message => message.authorId === profile.id
+        ? { ...message, user: profile.name } : message))
+      setDmMessages(prev => prev.map(message => message.fromId === profile.id
+        ? { ...message, fromName: profile.name } : message))
     })
 
     s.on('dm:message', (message: DirectMessage) => {
@@ -2105,17 +2142,12 @@ function renderReactions(
           {isDmOpen ? (
             <>
               <div className="channel-intro">
-                <div
-                  className="avatar"
-                  style={{
-                    background: activeDmUser?.color,
-                    width: 58,
-                    height: 58,
-                    fontSize: 25
-                  }}
-                >
-                  {activeDmUser?.name.slice(0, 1).toUpperCase()}
-                </div>
+                <AvatarImage
+                url={activeDmUser?.avatarUrl}
+                token={localStorage.getItem('spirit-token') || ''}
+                fallback={activeDmUser?.name || '?'}
+                className="avatar"
+              />
 
                 <h2>{activeDmUser?.name}</h2>
                 <p>Это начало вашей личной переписки.</p>
@@ -2127,21 +2159,20 @@ function renderReactions(
 
               {dmMessages.map(message => {
                 const isMine = message.fromId === myId
+                const sender = getProfile(message.fromId)
 
                 return (
                   <article className="message" key={message.id}>
-                    <div
+                    <AvatarImage
+                      url={sender?.avatarUrl}
+                      token={localStorage.getItem('spirit-token') || ''}
+                      fallback={sender?.name || message.fromName}
                       className="avatar message-avatar"
-                      style={{
-                        background: isMine ? myColor : activeDmUser?.color || '#9c82ff'
-                      }}
-                    >
-                      {(isMine ? name : message.fromName).slice(0, 1).toUpperCase()}
-                    </div>
+                    />
 
                     <div className="message-body">
                       <div className="message-meta">
-                        <b>{isMine ? name : message.fromName}</b>
+                        <b>{getProfile(message.fromId)?.name || message.fromName}</b>
                         <time>{message.time}</time>
                       </div>
                       {message.replyTo && (
@@ -2385,18 +2416,12 @@ function renderReactions(
                   className={`message ${m.system ? 'system-message' : ''}`}
                   key={m.id || i}
                 >
-                  <div
+                  <AvatarImage
+                    url={getProfile(m.authorId)?.avatarUrl}
+                    token={localStorage.getItem('spirit-token') || ''}
+                    fallback={getProfile(m.authorId)?.name || m.user}
                     className="avatar message-avatar"
-                    style={{
-                      background: palette[
-                        Math.abs(
-                          m.user.split('').reduce((a, c) => a + c.charCodeAt(0), 0)
-                        ) % palette.length
-                      ]
-                    }}
-                  >
-                    {m.user.slice(0, 1).toUpperCase()}
-                  </div>
+                  />
 
                   <div className="message-body">
                     {m.replyTo && (
@@ -2417,7 +2442,7 @@ function renderReactions(
                     </div>
                   )}
                     <div className="message-meta">
-                      <b>{m.user}</b>
+                      <b>{getProfile(m.authorId)?.name || m.user}</b>
                       <time>{m.time}</time>
                     </div>
 
