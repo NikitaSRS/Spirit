@@ -163,6 +163,8 @@ export default function App() {
   const [presenceStatus, setPresenceStatus] = useState<'online' | 'dnd' | 'away' | 'invisible'>('online')
   const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(defaultNotificationSettings)
   const [notificationSaving, setNotificationSaving] = useState(false)
+  const notificationSettingsRef = useRef(notificationSettings)
+  notificationSettingsRef.current = notificationSettings
   const [avatarUrl, setAvatarUrl] = useState('')
   const [avatarUploading, setAvatarUploading] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
@@ -766,7 +768,7 @@ export default function App() {
     s.on('message', (item: ChatMessage) => {
       if (viewModeRef.current === 'server' && item.channel === activeChannelRef.current) {
         setMessages(prev => [...prev, item].slice(-150))
-      } else if (item.authorId !== myId && notificationSettings.enabled && notificationSettings.channelMessages) {
+      } else if (item.authorId !== myId && notificationSettingsRef.current.enabled && notificationSettingsRef.current.channelMessages) {
         setDmNotification({ fromName: `#${item.channel || 'канал'} · ${item.user}`, text: item.text })
       }
     })
@@ -900,7 +902,7 @@ export default function App() {
             [otherUserId]: (prev[otherUserId] || 0) + 1
           }))
 
-          if (notificationSettings.enabled && notificationSettings.directMessages) {
+          if (notificationSettingsRef.current.enabled && notificationSettingsRef.current.directMessages) {
             setDmNotification({ fromName: message.fromName, text: message.text })
           }
         }
