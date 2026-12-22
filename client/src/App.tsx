@@ -167,6 +167,8 @@ export default function App() {
   const [notificationSaving, setNotificationSaving] = useState(false)
   const notificationSettingsRef = useRef(notificationSettings)
   notificationSettingsRef.current = notificationSettings
+  const presenceStatusRef = useRef(presenceStatus)
+  presenceStatusRef.current = presenceStatus
 
   function playNotificationSound() {
     const settings = notificationSettingsRef.current
@@ -269,12 +271,20 @@ export default function App() {
   viewModeRef.current = viewMode
 
   const messagesContainerRef = useRef<HTMLElement | null>(null)
+  const unreadDividerRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     const container = messagesContainerRef.current
     if (!container) return
-    container.scrollTop = container.scrollHeight
-  }, [messages, dmMessages, viewMode, activeChannel, activeDmUser?.id])
+    const divider = unreadDividerRef.current
+    if (divider) {
+      const containerRect = container.getBoundingClientRect()
+      const dividerRect = divider.getBoundingClientRect()
+      container.scrollTop += dividerRect.top - containerRect.top
+    } else {
+      container.scrollTop = container.scrollHeight
+    }
+  }, [messages, dmMessages, unreadChannelMessageId, viewMode, activeChannel, activeDmUser?.id])
 
   useEffect(() => {
     if (!imageViewer) return
@@ -814,7 +824,7 @@ export default function App() {
       if (viewModeRef.current === 'server' && item.channel === activeChannelRef.current) {
         setMessages(prev => [...prev, item].slice(-150))
         s.emit('channel:read', { channel: item.channel, messageId: item.id })
-      } else if (item.authorId !== myId && notificationSettingsRef.current.enabled && notificationSettingsRef.current.channelMessages) {
+      } else if (item.authorId !== myId && presenceStatusRef.current !== 'dnd' && notificationSettingsRef.current.enabled && notificationSettingsRef.current.channelMessages) {
         setDmNotification({ fromName: `#${item.channel || 'канал'} · ${item.user}`, text: item.text })
         playNotificationSound()
       }
@@ -851,13 +861,16 @@ export default function App() {
           online: Boolean(onlineUser),
           ...(onlineUser ? {
             name: onlineUser.name,
-            avatarUrl: onlineUser.avatarUrl || user.avatarUrl
-          } : {})
+            avatarUrl: onlineUser.avatarUrl || user.avatarUrl,
+            presenceStatus: onlineUser.presenceStatus || 'online'
+          } : { presenceStatus: 'invisible' })
         }
       }))
       setDmConversations(prev => prev.map(conversation => {
         const onlineUser = list.find(item => item.accountId === conversation.user.id)
-        return onlineUser ? { ...conversation, user: { ...conversation.user, name: onlineUser.name, avatarUrl: onlineUser.avatarUrl || conversation.user.avatarUrl } } : conversation
+        return onlineUser
+          ? { ...conversation, user: { ...conversation.user, name: onlineUser.name, avatarUrl: onlineUser.avatarUrl || conversation.user.avatarUrl, online: true, presenceStatus: onlineUser.presenceStatus || 'online' } }
+          : { ...conversation, user: { ...conversation.user, online: false, presenceStatus: 'invisible' } }
       }))
       setActiveDmUser(current => {
         if (!current) return current
@@ -957,7 +970,7 @@ export default function App() {
             [otherUserId]: (prev[otherUserId] || 0) + 1
           }))
 
-          if (notificationSettingsRef.current.enabled && notificationSettingsRef.current.directMessages) {
+          if (presenceStatusRef.current !== 'dnd' && notificationSettingsRef.current.enabled && notificationSettingsRef.current.directMessages) {
             setDmNotification({ fromName: message.fromName, text: message.text })
             playNotificationSound()
           }
@@ -2311,7 +2324,7 @@ function renderReactions(
                 return (
                   <Fragment key={message.id}>
                     {showUnreadDivider && (
-                      <div className="unread-divider"><span>Новые сообщения</span></div>
+                      <div className="unread-divider" ref={unreadDividerRef}><span>Новые сообщения</span></div>
                     )}
                   <article className="message">
                     <AvatarImage
