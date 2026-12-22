@@ -2793,7 +2793,7 @@ function renderReactions(
                 <article className="whats-new-release"><div className="whats-new-release-heading"><span>1.7.5 Vega</span><small>User Cards</small></div><h3>Карточки пользователей</h3><p>Карточки участников, постоянное имя аккаунта и отдельный серверный ник.</p></article>
                 <article className="whats-new-release"><div className="whats-new-release-heading"><span>1.7.4 Vega</span><small>Themes</small></div><h3>Темы оформления</h3><p>Светлая и тёмная темы, готовые цветовые акценты и выбор собственного цвета.</p></article>
               </div>
-              <div className="whats-new-home-footer"><span>Последние изменения и новые возможности Spirit — в одном месте.</span><button type="button" className="profile-cancel-button" onClick={openServer}>Перейти к каналам</button></div>
+              <div className="whats-new-home-footer"><span>Последние изменения и новые возможности Spirit — в одном месте.</span></div>
             </div>
           ) : isDmOpen ? (
             <>
