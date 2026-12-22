@@ -136,12 +136,17 @@ const palette = ['#9c82ff', '#55c6b0', '#f0a36d', '#e879a9', '#70a5f5']
 const reactionEmojis = ['❤️', '😂', '👍', '🔥', '🎉', '👀']
 
 const messageActionStyle: React.CSSProperties = {
+  display: 'block',
+  width: '100%',
   border: 'none',
   background: 'transparent',
-  color: '#9b91b8',
+  color: '#b8accf',
   cursor: 'pointer',
-  padding: '2px 0',
-  fontSize: 11
+  padding: '7px 9px',
+  borderRadius: 5,
+  fontSize: 11,
+  lineHeight: 1.35,
+  textAlign: 'left'
 }
 
 function AvatarImage({ url, token, fallback, className = 'avatar', style }: { url?: string; token: string; fallback: string; className?: string; style?: React.CSSProperties }) {
@@ -2848,9 +2853,9 @@ function renderReactions(
                   )}
                     <div className="message-meta">
                       <b>{getProfile(m.authorId)?.name || m.user}</b>
+                      {m.pinnedAt && <small className="message-pinned-label">📌 Закреплено</small>}
                       <time>{m.time}</time>
                     </div>
-                    {m.pinnedAt && <small className="message-pinned-label">📌 Закреплено</small>}
 
                     {editingChannelId === m.id ? (
                       <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
