@@ -3532,16 +3532,6 @@ a {
   outline: 2px solid var(--accent, #9c82ff);
   outline-offset: 3px;
 }
-.rail-logo-unread {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #e879a9;
-  box-shadow: 0 0 0 3px var(--rail-bg, #171323);
-}
 .whats-new-home {
   width: min(100%, 980px);
   margin: 0 auto;
