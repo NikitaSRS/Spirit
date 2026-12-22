@@ -932,6 +932,9 @@ export default function App() {
   }
 
   function openGeneralSettings() {
+    setProfileNameDraft(name)
+    setProfileBioDraft(bio)
+    setProfileStatusDraft(customStatus)
     setSettingsTab('notifications')
     setProfileError('')
     setShowProfileSettings(true)
