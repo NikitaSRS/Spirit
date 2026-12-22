@@ -385,8 +385,9 @@ button:disabled {
 
 .profile-name-line {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 3px;
   min-width: 0;
 }
 
