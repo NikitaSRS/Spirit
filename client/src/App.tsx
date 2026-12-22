@@ -109,6 +109,18 @@ type DmConversation = {
   unreadCount: number
 }
 
+type AttachmentHistoryItem = MessageAttachment & {
+  messageId: string
+  messageText: string
+  authorId: string
+  authorName: string
+  createdAt: string
+  channelId?: string
+  channelName?: string
+  otherUserId?: string
+  otherUserName?: string
+}
+
 type SearchResult = {
   type: 'channel' | 'dm'
   message: ChatMessage & { createdAt?: string; fromId?: string; toId?: string }
@@ -255,6 +267,11 @@ export default function App() {
   const [dmSearch, setDmSearch] = useState('')
   const [showGlobalSearch, setShowGlobalSearch] = useState(false)
   const [showPinnedMessages, setShowPinnedMessages] = useState(false)
+  const [showAttachmentHistory, setShowAttachmentHistory] = useState(false)
+  const [attachmentHistoryScope, setAttachmentHistoryScope] = useState<'channels' | 'dms'>('channels')
+  const [attachmentHistory, setAttachmentHistory] = useState<AttachmentHistoryItem[]>([])
+  const [attachmentHistoryLoading, setAttachmentHistoryLoading] = useState(false)
+  const [attachmentHistoryError, setAttachmentHistoryError] = useState('')
   const [globalSearchQuery, setGlobalSearchQuery] = useState('')
   const [globalSearchChannel, setGlobalSearchChannel] = useState('')
   const [globalSearchAuthor, setGlobalSearchAuthor] = useState('')
@@ -429,6 +446,37 @@ export default function App() {
       loadUnread(),
       loadDmConversations()
     ])
+  }
+
+  async function loadAttachmentHistory(scope: 'channels' | 'dms') {
+    const token = localStorage.getItem('spirit-token')
+    if (!token) return
+    setAttachmentHistoryScope(scope)
+    setShowAttachmentHistory(true)
+    setAttachmentHistoryLoading(true)
+    setAttachmentHistoryError('')
+    try {
+      const response = await fetch(`${SERVER_URL}/api/attachments/history?scope=${scope}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Не удалось загрузить историю вложений')
+      setAttachmentHistory(data.items || [])
+    } catch (error) {
+      setAttachmentHistoryError(error instanceof Error ? error.message : 'Ошибка загрузки истории')
+      setAttachmentHistory([])
+    } finally {
+      setAttachmentHistoryLoading(false)
+    }
+  }
+
+  function openHistoryAttachment(item: AttachmentHistoryItem) {
+    if (item.mimeType.startsWith('image/')) {
+      setImageViewer({ images: [item], index: 0 })
+      setShowAttachmentHistory(false)
+      return
+    }
+    void downloadAttachment(item)
   }
 
   async function togglePinnedMessage(message: ChatMessage) {
@@ -2447,10 +2495,18 @@ function renderReactions(
                 <button className="icon-button" title="Закреплённые сообщения" onClick={() => setShowPinnedMessages(true)}>
                   📌
                 </button>
+                <button className="icon-button" title="История вложений" onClick={() => void loadAttachmentHistory('channels')}>
+                  <Paperclip size={18} />
+                </button>
                 <button className="icon-button" title="Поиск по каналам" onClick={() => setShowGlobalSearch(true)}>
                   <Search size={19} />
                 </button>
               </>
+            )}
+            {isDmOpen && (
+              <button className="icon-button" title="История вложений диалога" onClick={() => void loadAttachmentHistory('dms')}>
+                <Paperclip size={18} />
+              </button>
             )}
             {isDmOpen && (
               <button className="icon-button" title="Поиск в этом диалоге" onClick={() => { setDmSearchQuery(''); setDmSearchAuthor(''); setDmSearchDateFrom(''); setDmSearchDateTo(''); setDmSearchResults([]); setDmSearchError(''); setShowDmSearch(true) }}>
@@ -3121,6 +3177,32 @@ function renderReactions(
             </div>
           )}
         </div>
+        {showAttachmentHistory && (
+          <div className="search-modal-backdrop" role="dialog" aria-modal="true" aria-label="История вложений" onMouseDown={event => { if (event.target === event.currentTarget) setShowAttachmentHistory(false) }}>
+            <section className="search-modal">
+              <div className="search-modal-header">
+                <div><b>📎 История вложений</b><small>{attachmentHistoryScope === 'channels' ? 'Файлы из каналов сервера' : 'Файлы из твоих личных диалогов'}</small></div>
+                <button type="button" className="icon-button" onClick={() => setShowAttachmentHistory(false)} title="Закрыть"><X size={18} /></button>
+              </div>
+              <div className="search-filters">
+                <button type="button" className="search-filter-reset" onClick={() => void loadAttachmentHistory('channels')}>Каналы</button>
+                <button type="button" className="search-filter-reset" onClick={() => void loadAttachmentHistory('dms')}>Личные сообщения</button>
+              </div>
+              {attachmentHistoryLoading && <p className="search-feedback">Загружаем вложения…</p>}
+              {attachmentHistoryError && <p className="search-feedback error">{attachmentHistoryError}</p>}
+              {!attachmentHistoryLoading && !attachmentHistoryError && attachmentHistory.length === 0 && <p className="search-feedback">Вложений пока нет.</p>}
+              <div className="search-results">
+                {attachmentHistory.map(item => (
+                  <button type="button" className="search-result" key={item.id + '-' + item.messageId} onClick={() => openHistoryAttachment(item)}>
+                    <span className="search-result-meta">{attachmentHistoryScope === 'channels' ? '#' + item.channelName : item.otherUserName} · {item.authorName} · {item.createdAt ? new Date(item.createdAt).toLocaleString('ru-RU') : ''}</span>
+                    <span className="search-result-text">{item.mimeType.startsWith('image/') ? '🖼️ ' : '📎 '}{item.originalName} · {(item.size / 1024 / 1024).toFixed(2)} МБ</span>
+                    {item.messageText && <span className="search-result-time">{item.messageText}</span>}
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
         {showPinnedMessages && viewMode === 'server' && (
           <div className="search-modal-backdrop" role="dialog" aria-modal="true" aria-label="Закреплённые сообщения" onMouseDown={event => { if (event.target === event.currentTarget) setShowPinnedMessages(false) }}>
             <section className="search-modal">
