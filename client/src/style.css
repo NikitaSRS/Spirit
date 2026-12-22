@@ -284,6 +284,14 @@ button:disabled {
   font-weight: 600;
 }
 
+/* Compact direct-message navigation rows */
+.dm-channel {
+  min-height: 42px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+
 .channel.selected svg {
   color: #a88aff;
 }
