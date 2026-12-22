@@ -47,6 +47,7 @@ type Account = {
   color: string
   bio?: string
   customStatus?: string
+  presenceStatus?: 'online' | 'dnd' | 'away' | 'invisible'
   avatarStoredName?: string
   avatarMimeType?: string
   role: 'admin' | 'member'
@@ -336,6 +337,7 @@ function publicAccount(account: Account) {
     bio: account.bio || '',
     customStatus: account.customStatus || '',
     avatarUrl: account.avatarStoredName ? '/api/avatars/' + account.id : '',
+    presenceStatus: account.presenceStatus || 'online',
     role: account.role
   }
 }
@@ -437,9 +439,22 @@ type OnlineUser = {
   name: string
   color: string
   avatarUrl: string
+  presenceStatus: 'online' | 'dnd' | 'away' | 'invisible'
 }
 
 const users = new Map<string, OnlineUser>()
+
+function getPublicPresence() {
+  return [...new Map(
+    [...users.values()]
+      .filter(user => user.presenceStatus !== 'invisible')
+      .map(user => [user.accountId, user])
+  ).values()]
+}
+
+function broadcastPresence() {
+  io.emit('presence', getPublicPresence())
+}
 
 function getOnlineAccountIds() {
   return new Set(
@@ -1652,17 +1667,25 @@ io.on('connection', socket => {
     accountId: account.id,
     name: account.name,
     color: account.color,
-    avatarUrl: account.avatarUrl
+    avatarUrl: account.avatarUrl,
+    presenceStatus: account.presenceStatus || 'online'
   }
 
   users.set(socket.id, onlineUser)
+  broadcastPresence()
 
-  io.emit(
-  'presence',
-  [...new Map(
-    [...users.values()].map(user => [user.accountId, user])
-  ).values()]
-)
+  socket.on('presence:set', (value: unknown) => {
+    if (value !== 'online' && value !== 'dnd' && value !== 'away' && value !== 'invisible') return
+    const storedAccount = database.accounts.find(item => item.id === account.id)
+    if (!storedAccount) return
+    storedAccount.presenceStatus = value
+    saveDatabase()
+    for (const online of users.values()) {
+      if (online.accountId === account.id) online.presenceStatus = value
+    }
+    socket.emit('presence:changed', value)
+    broadcastPresence()
+  })
 
   // =================================
   // SPIRIT 0.9 — ИНДИКАТОР ПЕЧАТИ
@@ -1686,7 +1709,7 @@ socket.on('disconnect', () => {
   )
 
   // Обновляем статусы у всех клиентов
-  io.emit('presence', [...users.values()])
+  broadcastPresence()
 
   console.log(
     stillOnline
