@@ -3288,3 +3288,39 @@ button:disabled {
   font-size: 11px;
   text-align: center;
 }
+
+
+/* Spirit 1.7.7 Polaris — cosmic brand identity */
+.brand-image {
+  display: block;
+  object-fit: cover;
+  padding: 0;
+  background: transparent;
+}
+.rail-logo.brand-image {
+  border-radius: 15px;
+  box-shadow: 0 5px 22px color-mix(in srgb, var(--purple) 24%, transparent);
+}
+.mini-mark.brand-image {
+  border-radius: 12px;
+}
+.brand-mascot-large {
+  display: block;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 22px;
+  border-radius: 22px;
+  filter: drop-shadow(0 8px 20px color-mix(in srgb, var(--purple) 30%, transparent));
+}
+.about-app-logo.brand-image {
+  border-radius: 15px;
+  object-fit: cover;
+}
+.promo-mascot {
+  display: block;
+  width: 58px;
+  height: 58px;
+  margin: -4px 0 10px;
+  border-radius: 16px;
+  filter: drop-shadow(0 5px 12px color-mix(in srgb, var(--purple) 25%, transparent));
+}
