@@ -944,6 +944,49 @@ app.get('/api/attachments/:attachmentId', (req, res) => {
 })
 
 // ================================
+// ИСТОРИЯ ВЛОЖЕНИЙ
+// ================================
+
+app.get('/api/attachments/history', (req, res) => {
+  const account = getRequestAccount(req)
+  if (!account) {
+    return res.status(401).json({ error: 'Необходима авторизация' })
+  }
+
+  const scope = String(req.query.scope || 'channels')
+  if (scope !== 'channels' && scope !== 'dms') {
+    return res.status(400).json({ error: 'Неизвестная область истории' })
+  }
+
+  const items = scope === 'channels'
+    ? database.messages.flatMap(message => (message.attachments || []).map(file => ({
+        ...file,
+        messageId: message.id,
+        messageText: message.text,
+        authorId: message.authorId || '',
+        authorName: message.user,
+        channelId: message.channel,
+        channelName: database.channels.find(channel => channel.id === message.channel)?.name || 'канал',
+        createdAt: message.createdAt || ''
+      })))
+    : database.directMessages
+        .filter(message => message.fromId === account.id || message.toId === account.id)
+        .flatMap(message => (message.attachments || []).map(file => ({
+          ...file,
+          messageId: message.id,
+          messageText: message.text,
+          authorId: message.fromId,
+          authorName: message.fromName,
+          otherUserId: message.fromId === account.id ? message.toId : message.fromId,
+          otherUserName: database.accounts.find(user => user.id === (message.fromId === account.id ? message.toId : message.fromId))?.name || 'пользователь',
+          createdAt: message.createdAt || ''
+        })))
+
+  items.sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''))
+  res.json({ items: items.slice(0, 300), total: items.length, limited: items.length > 300 })
+})
+
+// ================================
 // API КАНАЛОВ
 // ================================
 
