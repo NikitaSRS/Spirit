@@ -947,7 +947,7 @@ app.get('/api/attachments/:attachmentId', (req, res) => {
 // ИСТОРИЯ ВЛОЖЕНИЙ
 // ================================
 
-app.get('/api/attachments/history', (req, res) => {
+app.get('/api/attachment-history', (req, res) => {
   const account = getRequestAccount(req)
   if (!account) {
     return res.status(401).json({ error: 'Необходима авторизация' })
