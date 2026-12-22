@@ -1838,7 +1838,7 @@ io.on('connection', socket => {
     accountId: account.id,
     name: account.name,
     color: account.color,
-    avatarUrl: account.avatarUrl,
+    avatarUrl: account.avatarStoredName ? '/api/avatars/' + account.id : '',
     presenceStatus: account.presenceStatus || 'online'
   }
 
