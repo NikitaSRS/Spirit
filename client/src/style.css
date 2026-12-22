@@ -3075,3 +3075,117 @@ button:disabled {
   opacity: 0;
   cursor: pointer;
 }
+
+
+/* Spirit 1.7.5 — User Cards */
+.user-card-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 6, 15, 0.72);
+  backdrop-filter: blur(7px);
+}
+.user-card-modal {
+  position: relative;
+  width: min(100%, 360px);
+  max-height: min(720px, 88dvh);
+  overflow-y: auto;
+  padding: 30px 26px 24px;
+  border: 1px solid var(--border, rgba(255,255,255,.1));
+  border-radius: 18px;
+  background: var(--panel, #211d30);
+  color: var(--text, #eee9ff);
+  box-shadow: 0 24px 80px rgba(0,0,0,.42);
+  text-align: center;
+}
+.user-card-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.user-card-avatar {
+  width: 82px;
+  height: 82px;
+  margin: 0 auto 14px;
+  font-size: 30px;
+}
+.user-card-modal h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 21px;
+}
+.user-card-username {
+  margin: 6px 0 12px;
+  color: var(--muted, #a69bbd);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.user-card-presence {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted, #b8accf);
+  font-size: 12px;
+}
+.user-card-presence .avatar-presence-dot {
+  position: static;
+  flex: 0 0 8px;
+}
+.user-card-section {
+  margin-top: 20px;
+  padding: 13px 14px;
+  border-radius: 10px;
+  background: var(--surface, rgba(255,255,255,.045));
+  text-align: left;
+}
+.user-card-section small {
+  color: var(--muted, #9d92b4);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .1em;
+}
+.user-card-section p {
+  margin: 6px 0 0;
+  color: var(--text, #eee9ff);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.user-card-role {
+  margin: 16px 0;
+  color: var(--muted, #b8accf);
+  font-size: 12px;
+}
+.user-card-message {
+  width: 100%;
+  justify-content: center;
+}
+.profile-account-name {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border: 1px solid var(--border, rgba(255,255,255,.1));
+  border-radius: 9px;
+  background: var(--surface, rgba(255,255,255,.04));
+}
+.profile-account-name span {
+  color: var(--muted, #9d92b4);
+  font-size: 11px;
+}
+.profile-account-name b {
+  color: var(--text, #eee9ff);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.profile-account-name small {
+  color: var(--muted, #9d92b4);
+  font-size: 10px;
+  line-height: 1.4;
+}
