@@ -21,6 +21,9 @@
   --text: #eeeaf8;
   --purple: #9670f5;
   --purple-light: #b49aff;
+  --radius-panel: 5px;
+  --radius-control: 7px;
+  --radius-compact: 4px;
 }
 
 * {
@@ -1965,3 +1968,38 @@ button:disabled {
   font-weight: 500;
   white-space: nowrap;
 }
+
+/* Spirit 1.7 Vega — sharper surfaces and consistent geometry */
+.sidebar,
+.members,
+.topbar {
+  border-radius: 0;
+}
+
+.channel,
+.search-result,
+.pending-attachment,
+.search-modal,
+.profile-modal {
+  border-radius: var(--radius-panel);
+}
+
+.rail-button,
+.icon-button,
+.section-label button {
+  border-radius: var(--radius-control);
+}
+
+.channel {
+  min-height: 34px;
+}
+
+.search-filter-reset,
+.search-filters select,
+.search-filters input,
+.global-search-form,
+.profile-field input,
+.profile-field select {
+  border-radius: var(--radius-control);
+}
+
