@@ -2625,8 +2625,8 @@ function renderReactions(
                   </div>
                   <div className="about-app-version">
                     <span>Версия приложения</span>
-                    <b>1.7.7 Polaris</b>
-                    <small>Brand Identity</small>
+                    <b>1.7.8 Vega</b>
+                    <small>Interface Polish</small>
                   </div>
                   <div className="about-app-description">
                     <b>О Spirit</b>
