@@ -1823,7 +1823,13 @@ io.use((socket, next) => {
 // ================================
 
 io.on('connection', socket => {
-  const account = socket.data.account as ReturnType<typeof publicAccount>
+  const authenticatedAccount = socket.data.account as ReturnType<typeof publicAccount>
+  const account = database.accounts.find(item => item.id === authenticatedAccount.id)
+
+  if (!account) {
+    socket.disconnect(true)
+    return
+  }
 
   socket.join(`user:${account.id}`)
 
