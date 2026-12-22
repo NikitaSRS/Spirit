@@ -90,6 +90,7 @@ type ChannelHistory = {
 type DmUser = {
   id: string
   name: string
+  serverName?: string
   color: string
   avatarUrl?: string
   role?: UserRole
@@ -198,6 +199,7 @@ export default function App() {
   const [channels, setChannels] = useState<Channel[]>([])
 
   const [name, setName] = useState('')
+  const [accountUsername, setAccountUsername] = useState('')
   const [bio, setBio] = useState('')
   const [customStatus, setCustomStatus] = useState('')
   const [presenceStatus, setPresenceStatus] = useState<'online' | 'dnd' | 'away' | 'invisible'>('online')
@@ -292,6 +294,7 @@ export default function App() {
   const [dmUsersLoading, setDmUsersLoading] = useState(true)
   const [dmUsersError, setDmUsersError] = useState('')
   const [activeDmUser, setActiveDmUser] = useState<DmUser | null>(null)
+  const [selectedUserCard, setSelectedUserCard] = useState<DmUser | null>(null)
   const [dmMessages, setDmMessages] = useState<DirectMessage[]>([])
   const [dmDraft, setDmDraft] = useState('')
   const [unread, setUnread] = useState<Record<string, number>>({})
@@ -795,6 +798,7 @@ export default function App() {
       })
       .then(data => {
         setName(data.user.name)
+        setAccountUsername(data.user.username || data.user.name)
         setBio(data.user.bio || '')
         setCustomStatus(data.user.customStatus || '')
         setPresenceStatus(data.user.presenceStatus || 'online')
@@ -836,6 +840,7 @@ export default function App() {
 
       localStorage.setItem('spirit-token', data.token)
       setName(data.user.name)
+      setAccountUsername(data.user.username || data.user.name)
       setBio(data.user.bio || '')
       setCustomStatus(data.user.customStatus || '')
       setPresenceStatus(data.user.presenceStatus || 'online')
@@ -898,7 +903,7 @@ export default function App() {
       setCustomStatus(data.user.customStatus || '')
       setAvatarUrl(data.user.avatarUrl || '')
       setDmUsers(current => current.map(user => user.id === myId
-        ? { ...user, name: data.user.name, bio: data.user.bio, customStatus: data.user.customStatus, avatarUrl: data.user.avatarUrl || '' }
+        ? { ...user, serverName: data.user.name, bio: data.user.bio, customStatus: data.user.customStatus, avatarUrl: data.user.avatarUrl || '' }
         : user))
       setShowProfileSettings(false)
     } catch (error) {
@@ -1132,7 +1137,7 @@ export default function App() {
           ...user,
           online: Boolean(onlineUser),
           ...(onlineUser ? {
-            name: onlineUser.name,
+            serverName: onlineUser.name,
             avatarUrl: onlineUser.avatarUrl || user.avatarUrl,
             presenceStatus: onlineUser.presenceStatus || 'online'
           } : { presenceStatus: 'invisible' })
@@ -1141,14 +1146,14 @@ export default function App() {
       setDmConversations(prev => prev.map(conversation => {
         const onlineUser = list.find(item => item.accountId === conversation.user.id)
         return onlineUser
-          ? { ...conversation, user: { ...conversation.user, name: onlineUser.name, avatarUrl: onlineUser.avatarUrl || conversation.user.avatarUrl, online: true, presenceStatus: onlineUser.presenceStatus || 'online' } }
+          ? { ...conversation, user: { ...conversation.user, serverName: onlineUser.name, avatarUrl: onlineUser.avatarUrl || conversation.user.avatarUrl, online: true, presenceStatus: onlineUser.presenceStatus || 'online' } }
           : { ...conversation, user: { ...conversation.user, online: false, presenceStatus: 'invisible' } }
       }))
       setActiveDmUser(current => {
         if (!current) return current
         const onlineUser = list.find(item => item.accountId === current.id)
         return onlineUser
-          ? { ...current, name: onlineUser.name, avatarUrl: onlineUser.avatarUrl || current.avatarUrl, online: true, presenceStatus: onlineUser.presenceStatus || 'online' }
+          ? { ...current, serverName: onlineUser.name, avatarUrl: onlineUser.avatarUrl || current.avatarUrl, online: true, presenceStatus: onlineUser.presenceStatus || 'online' }
           : { ...current, online: false, presenceStatus: 'invisible' }
       })
 
@@ -1190,11 +1195,11 @@ export default function App() {
       setUsers(prev => prev.map(user => user.accountId === profile.id
         ? { ...user, name: profile.name, avatarUrl: profile.avatarUrl || '' } : user))
       setDmUsers(prev => prev.map(user => user.id === profile.id
-        ? { ...user, name: profile.name, bio: profile.bio || '', customStatus: profile.customStatus || '', avatarUrl: profile.avatarUrl || '' } : user))
+        ? { ...user, serverName: profile.name, bio: profile.bio || '', customStatus: profile.customStatus || '', avatarUrl: profile.avatarUrl || '' } : user))
       setDmConversations(prev => prev.map(item => item.user.id === profile.id
-        ? { ...item, user: { ...item.user, name: profile.name, avatarUrl: profile.avatarUrl || '' } } : item))
+        ? { ...item, user: { ...item.user, serverName: profile.name, avatarUrl: profile.avatarUrl || '' } } : item))
       setActiveDmUser(prev => prev?.id === profile.id
-        ? { ...prev, name: profile.name, avatarUrl: profile.avatarUrl || '' } : prev)
+        ? { ...prev, serverName: profile.name, avatarUrl: profile.avatarUrl || '' } : prev)
       const authoredIds = new Set(profile.authoredMessageIds || [])
       setMessages(prev => prev.map(message => ({
         ...message,
@@ -1204,7 +1209,7 @@ export default function App() {
       })))
       setDmMessages(prev => prev.map(message => ({
         ...message,
-        ...(message.fromId === profile.id ? { fromName: profile.name } : {}),
+        ...(message.fromId === profile.id ? { fromName: profile.username || message.fromName } : {}),
         ...(message.replyTo && authoredIds.has(message.replyTo.messageId)
           ? { replyTo: { ...message.replyTo, user: profile.name } } : {})
       })))
@@ -1847,6 +1852,8 @@ function renderReactions(
     socket?.disconnect()
     setSocket(null)
     setName('')
+    setAccountUsername('')
+    setSelectedUserCard(null)
     setMyId('')
     setEmail('')
     setPassword('')
@@ -1930,12 +1937,12 @@ function renderReactions(
           <form onSubmit={enter} className="join-form">
             {authMode === 'register' && (
               <>
-                <label htmlFor="nickname">Твой никнейм</label>
+                <label htmlFor="nickname">Имя аккаунта</label>
                 <input
                   id="nickname"
                   value={draftName}
                   onChange={e => setDraftName(e.target.value)}
-                  placeholder="Как тебя называть?"
+                  placeholder="Твоё постоянное имя"
                   maxLength={24}
                   minLength={2}
                   required
@@ -2526,7 +2533,7 @@ function renderReactions(
                     <input ref={avatarInputRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={event => void uploadAvatar(event.target.files?.[0])} />
                   </div>
                 </div>
-                <label className="profile-field"><span>Никнейм</span><input value={profileNameDraft} onChange={event => setProfileNameDraft(event.target.value)} minLength={2} maxLength={24} required /><small>От 2 до 24 символов</small></label>
+                <label className="profile-field"><span>Ник на сервере</span><input value={profileNameDraft} onChange={event => setProfileNameDraft(event.target.value)} minLength={2} maxLength={24} required /><small>От 2 до 24 символов. Это имя будут видеть в каналах.</small></label>
                 <label className="profile-field"><span>О себе</span><textarea value={profileBioDraft} onChange={event => setProfileBioDraft(event.target.value)} maxLength={160} rows={3} placeholder="Расскажи немного о себе..." /><small>{profileBioDraft.length}/160</small></label>
                 <label className="profile-field"><span>Пользовательский статус</span><input value={profileStatusDraft} onChange={event => setProfileStatusDraft(event.target.value)} maxLength={60} placeholder="Например: играю, не беспокоить..." /><small>{profileStatusDraft.length}/60</small></label>
                 {profileError && <p className="profile-form-error">{profileError}</p>}
@@ -2682,6 +2689,7 @@ function renderReactions(
               />
 
                 <h2>{activeDmUser?.name}</h2>
+                {activeDmUser?.serverName && activeDmUser.serverName !== activeDmUser.name && <p>Ник на сервере: {activeDmUser.serverName}</p>}
                 <p>Это начало вашей личной переписки.</p>
 
                 <div className="intro-line">
@@ -3456,16 +3464,16 @@ function renderReactions(
           )}
 
           {dmUsers.filter(user => user.online).map(user => (
-            <button className="member" key={user.id} onClick={() => openDm(user)}
+            <button className="member" key={user.id} onClick={() => setSelectedUserCard(user)}
               style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}
-              title={`Написать ${user.name}`}>
+              title={`Открыть карточку ${user.serverName || user.name}`}>
               <div style={{ position: 'relative' }}>
                 <AvatarImage url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar small-avatar" />
                 <i className={`avatar-presence-dot ${user.presenceStatus || 'online'}`} />
               </div>
               <span className="member-copy">
                 <span className="member-name-line">
-                  {user.name}
+                  {user.serverName || user.name}
                   {user.role === 'admin' && <b className="member-admin-star" title="Администратор">★</b>}
                 </span>
                 {user.customStatus && <small>{user.customStatus}</small>}
