@@ -43,6 +43,7 @@ type PresenceUser = {
   accountId?: string
   name: string
   color: string
+  avatarUrl?: string
 }
 
 type Channel = {
@@ -60,6 +61,7 @@ type DmUser = {
   id: string
   name: string
   color: string
+  avatarUrl?: string
   role?: UserRole
   bio?: string
   customStatus?: string
@@ -102,6 +104,21 @@ const messageActionStyle: React.CSSProperties = {
   fontSize: 11
 }
 
+function AvatarImage({ url, token, fallback, className = 'avatar' }: { url?: string; token: string; fallback: string; className?: string }) {
+  const [src, setSrc] = useState('')
+  useEffect(() => {
+    let objectUrl = ''
+    let active = true
+    if (!url) { setSrc(''); return }
+    fetch(SERVER_URL + url, { headers: { Authorization: 'Bearer ' + token } })
+      .then(response => { if (!response.ok) throw new Error(''); return response.blob() })
+      .then(blob => { objectUrl = URL.createObjectURL(blob); if (active) setSrc(objectUrl) })
+      .catch(() => { if (active) setSrc('') })
+    return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
+  }, [url, token])
+  return src ? <img className={className} src={src} alt="" /> : <div className={className}>{fallback.slice(0, 1).toUpperCase()}</div>
+}
+
 function AttachmentImage({ url, token, alt, large = false }: { url: string; token: string; alt: string; large?: boolean }) {
   const [src, setSrc] = useState('')
   useEffect(() => {
@@ -125,6 +142,9 @@ export default function App() {
   const [name, setName] = useState('')
   const [bio, setBio] = useState('')
   const [customStatus, setCustomStatus] = useState('')
+  const [avatarUrl, setAvatarUrl] = useState('')
+  const [avatarUploading, setAvatarUploading] = useState(false)
+  const avatarInputRef = useRef<HTMLInputElement | null>(null)
   const [showProfileSettings, setShowProfileSettings] = useState(false)
   const [profileNameDraft, setProfileNameDraft] = useState('')
   const [profileBioDraft, setProfileBioDraft] = useState('')
@@ -423,6 +443,7 @@ export default function App() {
         setName(data.user.name)
         setBio(data.user.bio || '')
         setCustomStatus(data.user.customStatus || '')
+        setAvatarUrl(data.user.avatarUrl || '')
         setMyId(data.user.id)
         setRole(data.user.role || 'member')
       })
@@ -460,6 +481,7 @@ export default function App() {
       setName(data.user.name)
       setBio(data.user.bio || '')
       setCustomStatus(data.user.customStatus || '')
+      setAvatarUrl(data.user.avatarUrl || '')
       setMyId(data.user.id)
       setRole(data.user.role || 'member')
       setPassword('')
@@ -495,14 +517,66 @@ export default function App() {
       setName(data.user.name)
       setBio(data.user.bio || '')
       setCustomStatus(data.user.customStatus || '')
+      setAvatarUrl(data.user.avatarUrl || '')
       setDmUsers(current => current.map(user => user.id === myId
-        ? { ...user, name: data.user.name, bio: data.user.bio, customStatus: data.user.customStatus }
+        ? { ...user, name: data.user.name, bio: data.user.bio, customStatus: data.user.customStatus, avatarUrl: data.user.avatarUrl || '' }
         : user))
       setShowProfileSettings(false)
     } catch (error) {
       setProfileError(error instanceof Error ? error.message : 'Ошибка сохранения профиля')
     } finally {
       setProfileSaving(false)
+    }
+  }
+
+  async function uploadAvatar(file?: File) {
+    if (!file) return
+    if (!file.type.startsWith('image/')) { setProfileError('Выбери файл изображения'); return }
+    if (file.size > 5 * 1024 * 1024) { setProfileError('Аватар не должен превышать 5 МБ'); return }
+    const token = localStorage.getItem('spirit-token')
+    if (!token) return
+    setAvatarUploading(true)
+    setProfileError('')
+    try {
+      const response = await fetch(SERVER_URL + '/api/me/avatar', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + token,
+          'Content-Type': file.type || 'application/octet-stream',
+          'X-File-Name': encodeURIComponent(file.name)
+        },
+        body: file
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Не удалось загрузить аватар')
+      setAvatarUrl(data.user.avatarUrl || '')
+      await loadDmUsers()
+    } catch (error) {
+      setProfileError(error instanceof Error ? error.message : 'Ошибка загрузки аватара')
+    } finally {
+      setAvatarUploading(false)
+      if (avatarInputRef.current) avatarInputRef.current.value = ''
+    }
+  }
+
+  async function removeAvatar() {
+    const token = localStorage.getItem('spirit-token')
+    if (!token) return
+    setAvatarUploading(true)
+    setProfileError('')
+    try {
+      const response = await fetch(SERVER_URL + '/api/me/avatar', {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer ' + token }
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Не удалось удалить аватар')
+      setAvatarUrl('')
+      await loadDmUsers()
+    } catch (error) {
+      setProfileError(error instanceof Error ? error.message : 'Ошибка удаления аватара')
+    } finally {
+      setAvatarUploading(false)
     }
   }
 
@@ -665,6 +739,10 @@ export default function App() {
 
     s.on('presence', (list: PresenceUser[]) => {
       setUsers(list)
+      setDmUsers(prev => prev.map(user => {
+        const onlineUser = list.find(item => item.accountId === user.id)
+        return onlineUser ? { ...user, avatarUrl: onlineUser.avatarUrl || user.avatarUrl } : user
+      }))
 
       const onlineIds = new Set(list.map(user => user.accountId).filter(Boolean))
 
@@ -1753,28 +1831,9 @@ function renderReactions(
                       onClick={() => openDm(user)}
                       style={{ width: '100%' }}
                     >
-                      <span
-                        className="avatar"
-                        style={{
-                          width: 23,
-                          height: 23,
-                          minWidth: 23,
-                          fontSize: 11,
-                          background: user.color,
-                          position: 'relative'
-                        }}
-                      >
-                        {user.name.slice(0, 1).toUpperCase()}
-                        <i style={{
-                          position: 'absolute',
-                          right: -2,
-                          bottom: -1,
-                          width: 8,
-                          height: 8,
-                          borderRadius: '50%',
-                          border: '2px solid #211d30',
-                          background: user.online ? '#55c6b0' : '#777185'
-                        }} />
+                      <span style={{ position: 'relative', display: 'inline-flex' }}>
+                        <AvatarImage url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar dm-list-avatar" />
+                        <i className="avatar-presence-dot" style={{ background: user.online ? '#55c6b0' : '#777185' }} />
                       </span>
 
                       <span style={{
@@ -1924,9 +1983,7 @@ function renderReactions(
         </div>
 
         <div className="profile-bar">
-          <div className="avatar" style={{ background: myColor }}>
-            {name.slice(0, 1).toUpperCase()}
-          </div>
+          <AvatarImage url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} />
 
           <div className="profile-copy">
             <b>{name}</b>
@@ -1956,6 +2013,18 @@ function renderReactions(
                 <p>Как тебя видят другие участники Spirit</p>
               </div>
               <button type="button" className="icon-button" onClick={() => setShowProfileSettings(false)} aria-label="Закрыть">×</button>
+            </div>
+            <div className="profile-avatar-editor">
+              <AvatarImage url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar profile-avatar-preview" />
+              <div className="profile-avatar-actions">
+                <b>Аватар профиля</b>
+                <small>PNG, JPG, GIF или WebP · до 5 МБ</small>
+                <div>
+                  <button type="button" className="profile-cancel-button" onClick={() => avatarInputRef.current?.click()} disabled={avatarUploading}>{avatarUploading ? 'Загрузка…' : 'Выбрать изображение'}</button>
+                  {avatarUrl && <button type="button" className="profile-cancel-button" onClick={removeAvatar} disabled={avatarUploading}>Удалить</button>}
+                </div>
+                <input ref={avatarInputRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={event => void uploadAvatar(event.target.files?.[0])} />
+              </div>
             </div>
             <label className="profile-field">
               <span>Никнейм</span>
@@ -2706,9 +2775,9 @@ function renderReactions(
           </div>
 
           <div className="member" style={{ cursor: 'default' }}>
-            <div className="avatar small-avatar" style={{ background: myColor }}>
-              {name.slice(0, 1).toUpperCase()}
-              <i />
+            <div style={{ position: 'relative' }}>
+              <AvatarImage url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar small-avatar" />
+              <i className="avatar-presence-dot" />
             </div>
             <span>
               {name}
@@ -2731,9 +2800,9 @@ function renderReactions(
               }}
               title={`Написать ${user.name}`}
             >
-              <div className="avatar small-avatar" style={{ background: user.color }}>
-                {user.name.slice(0, 1).toUpperCase()}
-                <i style={{ background: user.online ? '#55c6b0' : '#777185' }} />
+              <div style={{ position: 'relative' }}>
+                <AvatarImage url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar small-avatar" />
+                <i className="avatar-presence-dot" style={{ background: user.online ? '#55c6b0' : '#777185' }} />
               </div>
               <span>
                 {user.name}
