@@ -2677,3 +2677,104 @@ button:disabled {
     padding-left: 3px;
   }
 }
+
+/* Spirit 1.7.3 Vega — compact mobile header and dialogs */
+@media (max-width: 560px) {
+  .connection {
+    display: none;
+  }
+
+  .top-actions > button[title="Участники"],
+  .top-actions > button[title="Помощь"] {
+    display: none;
+  }
+
+  .top-actions .icon-button {
+    width: 30px;
+    height: 30px;
+  }
+
+  .composer-foot span:last-child {
+    display: none;
+  }
+
+  .profile-modal-backdrop {
+    padding: 10px;
+    align-items: center;
+  }
+
+  .profile-modal {
+    width: 100%;
+    max-height: 88dvh;
+    padding: 16px;
+    gap: 14px;
+    overscroll-behavior: contain;
+  }
+
+  .profile-modal-actions {
+    flex-wrap: wrap;
+  }
+
+  .profile-modal-actions button {
+    flex: 1 1 110px;
+  }
+
+  .profile-avatar-editor {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 380px) {
+  .topbar {
+    padding-right: 5px;
+    padding-left: 6px;
+  }
+
+  .top-actions {
+    gap: 0;
+  }
+
+  .top-actions .icon-button {
+    width: 27px;
+    min-width: 27px;
+  }
+
+  .channel-heading {
+    gap: 5px;
+  }
+
+  .channel-heading > div:last-child {
+    overflow: hidden;
+  }
+
+  .channel-heading small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .profile-modal-heading h2 {
+    font-size: 17px;
+  }
+}
+
+@media (max-height: 520px) and (max-width: 760px) {
+  .profile-modal-backdrop {
+    align-items: flex-start;
+    overflow-y: auto;
+  }
+
+  .profile-modal {
+    max-height: none;
+  }
+
+  .search-modal-backdrop {
+    padding-top: 8px;
+  }
+
+  .search-modal {
+    max-height: calc(100dvh - 20px);
+  }
+}
+
