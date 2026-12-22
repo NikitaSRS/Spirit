@@ -165,6 +165,40 @@ export default function App() {
   const [notificationSaving, setNotificationSaving] = useState(false)
   const notificationSettingsRef = useRef(notificationSettings)
   notificationSettingsRef.current = notificationSettings
+
+  function playNotificationSound() {
+    const settings = notificationSettingsRef.current
+    if (!settings.enabled || !settings.soundEnabled) return
+    const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!AudioContextClass) return
+    try {
+      const context = new AudioContextClass()
+      const now = context.currentTime
+      const patterns: Record<NotificationSettings['sound'], number[]> = {
+        soft: [520],
+        chime: [660, 880],
+        pop: [760, 420]
+      }
+      const frequencies = patterns[settings.sound]
+      frequencies.forEach((frequency, index) => {
+        const oscillator = context.createOscillator()
+        const gain = context.createGain()
+        const start = now + index * 0.12
+        oscillator.type = settings.sound === 'pop' ? 'triangle' : 'sine'
+        oscillator.frequency.setValueAtTime(frequency, start)
+        gain.gain.setValueAtTime(0.0001, start)
+        gain.gain.exponentialRampToValueAtTime(0.12, start + 0.015)
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.18)
+        oscillator.connect(gain)
+        gain.connect(context.destination)
+        oscillator.start(start)
+        oscillator.stop(start + 0.2)
+      })
+      window.setTimeout(() => { void context.close() }, frequencies.length * 140 + 500)
+    } catch (error) {
+      console.warn('Не удалось воспроизвести звук уведомления:', error)
+    }
+  }
   const [avatarUrl, setAvatarUrl] = useState('')
   const [avatarUploading, setAvatarUploading] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
@@ -770,6 +804,7 @@ export default function App() {
         setMessages(prev => [...prev, item].slice(-150))
       } else if (item.authorId !== myId && notificationSettingsRef.current.enabled && notificationSettingsRef.current.channelMessages) {
         setDmNotification({ fromName: `#${item.channel || 'канал'} · ${item.user}`, text: item.text })
+        playNotificationSound()
       }
     })
 
@@ -904,6 +939,7 @@ export default function App() {
 
           if (notificationSettingsRef.current.enabled && notificationSettingsRef.current.directMessages) {
             setDmNotification({ fromName: message.fromName, text: message.text })
+            playNotificationSound()
           }
         }
       refreshDmData()
