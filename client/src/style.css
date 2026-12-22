@@ -1705,3 +1705,59 @@ button:disabled {
 .offline-member:hover {
   opacity: 1;
 }
+
+
+/* Spirit 1.5.4.2 — notification settings */
+.notification-settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #3a304d;
+  border-radius: 10px;
+  background: #15111f;
+}
+.notification-settings-title {
+  color: #cbb8ff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.notification-setting {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #ded6ec;
+  font-size: 12px;
+  cursor: pointer;
+}
+.notification-setting input {
+  width: 15px;
+  height: 15px;
+  margin: 2px 0 0;
+  accent-color: #9670f5;
+}
+.notification-setting span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.notification-setting small {
+  color: #9187a3;
+  font-size: 10px;
+  font-weight: 400;
+}
+.notification-settings-section .profile-field select {
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid #3a304d;
+  border-radius: 8px;
+  outline: none;
+  color: #f0eaff;
+  background: #120f1b;
+  font: inherit;
+  font-weight: 400;
+}
+.notification-settings-section .profile-field select:focus {
+  border-color: #9670f5;
+  box-shadow: 0 0 0 2px #9670f526;
+}
