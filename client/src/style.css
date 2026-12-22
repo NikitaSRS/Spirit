@@ -3037,3 +3037,41 @@ button:disabled {
 :root[data-theme="light"] .theme-settings-section {
   background: var(--panel-light);
 }
+
+
+.theme-custom-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text);
+  background: var(--panel-light);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.theme-custom-button.active {
+  border-color: var(--purple);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--purple);
+}
+.theme-custom-button i {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  border-radius: 50%;
+}
+.theme-custom-button input[type="color"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
