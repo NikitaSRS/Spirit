@@ -251,8 +251,15 @@ export default function App() {
   const [dmSearch, setDmSearch] = useState('')
   const [showGlobalSearch, setShowGlobalSearch] = useState(false)
   const [globalSearchQuery, setGlobalSearchQuery] = useState('')
+  const [globalSearchChannel, setGlobalSearchChannel] = useState('')
+  const [globalSearchAuthor, setGlobalSearchAuthor] = useState('')
+  const [globalSearchDateFrom, setGlobalSearchDateFrom] = useState('')
+  const [globalSearchDateTo, setGlobalSearchDateTo] = useState('')
   const [showDmSearch, setShowDmSearch] = useState(false)
   const [dmSearchQuery, setDmSearchQuery] = useState('')
+  const [dmSearchAuthor, setDmSearchAuthor] = useState('')
+  const [dmSearchDateFrom, setDmSearchDateFrom] = useState('')
+  const [dmSearchDateTo, setDmSearchDateTo] = useState('')
   const [dmSearchResults, setDmSearchResults] = useState<SearchResult[]>([])
   const [dmSearchLoading, setDmSearchLoading] = useState(false)
   const [dmSearchError, setDmSearchError] = useState('')
@@ -419,6 +426,10 @@ export default function App() {
     setGlobalSearchError('')
     try {
       const params = new URLSearchParams({ q: query, scope: 'channels' })
+      if (globalSearchChannel) params.set('channelId', globalSearchChannel)
+      if (globalSearchAuthor) params.set('authorId', globalSearchAuthor)
+      if (globalSearchDateFrom) params.set('dateFrom', globalSearchDateFrom)
+      if (globalSearchDateTo) params.set('dateTo', globalSearchDateTo)
       const response = await fetch(`${SERVER_URL}/api/search?${params.toString()}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
@@ -443,6 +454,9 @@ export default function App() {
     setDmSearchError('')
     try {
       const params = new URLSearchParams({ q: query, scope: 'dms', userId: activeDmUser.id })
+      if (dmSearchAuthor) params.set('authorId', dmSearchAuthor === 'me' ? myId : activeDmUser.id)
+      if (dmSearchDateFrom) params.set('dateFrom', dmSearchDateFrom)
+      if (dmSearchDateTo) params.set('dateTo', dmSearchDateTo)
       const response = await fetch(`${SERVER_URL}/api/search?${params.toString()}`, { headers: { Authorization: `Bearer ${token}` } })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Не удалось выполнить поиск')
@@ -2372,7 +2386,7 @@ function renderReactions(
               </button>
             )}
             {isDmOpen && (
-              <button className="icon-button" title="Поиск в этом диалоге" onClick={() => { setDmSearchQuery(''); setDmSearchResults([]); setDmSearchError(''); setShowDmSearch(true) }}>
+              <button className="icon-button" title="Поиск в этом диалоге" onClick={() => { setDmSearchQuery(''); setDmSearchAuthor(''); setDmSearchDateFrom(''); setDmSearchDateTo(''); setDmSearchResults([]); setDmSearchError(''); setShowDmSearch(true) }}>
                 <Search size={19} />
               </button>
             )}
@@ -3042,6 +3056,24 @@ function renderReactions(
                 <input autoFocus value={globalSearchQuery} onChange={event => setGlobalSearchQuery(event.target.value)} placeholder="Что будем искать?" maxLength={100} />
                 <button type="submit" disabled={globalSearchLoading || globalSearchQuery.trim().length < 2}>{globalSearchLoading ? 'Ищем…' : 'Найти'}</button>
               </form>
+              <div className="search-filters">
+                <label>Канал
+                  <select value={globalSearchChannel} onChange={event => setGlobalSearchChannel(event.target.value)}>
+                    <option value="">Все каналы</option>
+                    {channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+                  </select>
+                </label>
+                <label>Автор
+                  <select value={globalSearchAuthor} onChange={event => setGlobalSearchAuthor(event.target.value)}>
+                    <option value="">Все авторы</option>
+                    <option value={myId}>Мои сообщения</option>
+                    {users.filter(user => user.id !== myId).map(user => <option key={user.id} value={user.id}>{user.name}</option>)}
+                  </select>
+                </label>
+                <label>С даты<input type="date" value={globalSearchDateFrom} onChange={event => setGlobalSearchDateFrom(event.target.value)} /></label>
+                <label>По дату<input type="date" value={globalSearchDateTo} onChange={event => setGlobalSearchDateTo(event.target.value)} /></label>
+                <button type="button" className="search-filter-reset" onClick={() => { setGlobalSearchChannel(''); setGlobalSearchAuthor(''); setGlobalSearchDateFrom(''); setGlobalSearchDateTo(''); }}>Сбросить</button>
+              </div>
               {globalSearchError && <p className="search-feedback error">{globalSearchError}</p>}
               {!globalSearchError && globalSearchResults.length === 0 && !globalSearchLoading && <p className="search-feedback">Введи запрос и нажми «Найти».</p>}
               <div className="search-results">
@@ -3069,6 +3101,18 @@ function renderReactions(
                 <input autoFocus value={dmSearchQuery} onChange={event => setDmSearchQuery(event.target.value)} placeholder="Найти сообщение в этом диалоге" maxLength={100} />
                 <button type="submit" disabled={dmSearchLoading || dmSearchQuery.trim().length < 2}>{dmSearchLoading ? 'Ищем…' : 'Найти'}</button>
               </form>
+              <div className="search-filters">
+                <label>Автор
+                  <select value={dmSearchAuthor} onChange={event => setDmSearchAuthor(event.target.value)}>
+                    <option value="">Все участники</option>
+                    <option value="me">Мои сообщения</option>
+                    <option value="other">{activeDmUser.name}</option>
+                  </select>
+                </label>
+                <label>С даты<input type="date" value={dmSearchDateFrom} onChange={event => setDmSearchDateFrom(event.target.value)} /></label>
+                <label>По дату<input type="date" value={dmSearchDateTo} onChange={event => setDmSearchDateTo(event.target.value)} /></label>
+                <button type="button" className="search-filter-reset" onClick={() => { setDmSearchAuthor(''); setDmSearchDateFrom(''); setDmSearchDateTo(''); }}>Сбросить</button>
+              </div>
               {dmSearchError && <p className="search-feedback error">{dmSearchError}</p>}
               {!dmSearchError && dmSearchResults.length === 0 && !dmSearchLoading && <p className="search-feedback">Введи запрос и нажми «Найти».</p>}
               <div className="search-results">
