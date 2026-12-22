@@ -2275,3 +2275,80 @@ button:disabled {
     flex: 0 0 30px;
   }
 }
+
+
+/* ========================================
+   SIDEBAR AND MEMBER LIST STATES
+======================================== */
+
+.sidebar-state,
+.member-state {
+  margin: 7px 5px;
+  padding: 9px 10px;
+  border: 1px solid #ffffff0a;
+  border-radius: 5px;
+  color: #91899f;
+  background: #ffffff04;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.sidebar-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar-state-error,
+.member-state-error {
+  flex-direction: column;
+  align-items: flex-start;
+  color: #d99aa6;
+  border-color: #e879a926;
+  background: #e879a90a;
+}
+
+.sidebar-state button,
+.member-state button {
+  padding: 4px 8px;
+  border: 1px solid #9670f54d;
+  border-radius: 4px;
+  color: #c6b3ff;
+  background: #9670f51a;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.sidebar-state button:hover,
+.member-state button:hover {
+  background: #9670f533;
+}
+
+.member-state {
+  margin: 5px 0 9px;
+  padding: 7px 9px;
+  border: 0;
+  background: transparent;
+  font-size: 10px;
+}
+
+.state-spinner {
+  display: inline-block;
+  flex: 0 0 12px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #9670f533;
+  border-top-color: #a98aff;
+  border-radius: 50%;
+  animation: spirit-state-spin 0.8s linear infinite;
+}
+
+@keyframes spirit-state-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .state-spinner {
+    animation: none;
+  }
+}
