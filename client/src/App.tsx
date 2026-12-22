@@ -1883,7 +1883,7 @@ function renderReactions(
     return (
       <main className="welcome">
         <div className="welcome-card">
-          <div className="brand-mark large">S</div>
+          <img className="brand-mascot brand-mascot-large" src="/spirit-mascot.svg" alt="Маскот Spirit" />
           <h2>Загружаем Spirit...</h2>
         </div>
         <div className="welcome-glow" />
@@ -1899,7 +1899,7 @@ function renderReactions(
     return (
       <main className="welcome">
         <div className="welcome-card">
-          <div className="brand-mark large">S</div>
+          <img className="brand-mascot brand-mascot-large" src="/spirit-mascot.svg" alt="Маскот Spirit" />
           <div className="eyebrow">PRIVATE COMMUNITY</div>
 
           <h1>
@@ -2053,7 +2053,7 @@ function renderReactions(
 )}
       <aside className="rail">
 
-        <div className="rail-logo">S</div>
+        <img className="rail-logo brand-image" src="/spirit-mascot.svg" alt="Spirit" />
         <div className="rail-divider" />
 
         <button
@@ -2097,7 +2097,7 @@ function renderReactions(
 
       <aside className="sidebar">
         <button className="workspace-switch">
-          <div className="mini-mark">S</div>
+          <img className="mini-mark brand-image" src="/spirit-mascot.svg" alt="" />
           <span>
             <b>{viewMode === 'dms' ? 'Личные сообщения' : 'Spirit Space'}</b>
             <small>
@@ -2199,7 +2199,7 @@ function renderReactions(
               </div>
 
               <div className="sidebar-promo">
-                <div className="promo-icon"><Sparkles size={17} /></div>
+                <img className="promo-mascot" src="/spirit-mascot.svg" alt="" /><div className="promo-icon"><Sparkles size={17} /></div>
                 <b>Твоё место.</b>
                 <p>Только свои люди. Только ваши правила.</p>
               </div>
@@ -2620,7 +2620,7 @@ function renderReactions(
               <>
                 <div className="about-app">
                   <div className="about-app-brand">
-                    <div className="about-app-logo">S</div>
+                    <img className="about-app-logo brand-image" src="/spirit-mascot.svg" alt="Маскот Spirit" />
                     <div><h3>Spirit</h3><span>Твоё место. Твой круг.</span></div>
                   </div>
                   <div className="about-app-version">
