@@ -251,7 +251,12 @@ export default function App() {
   const [dmSearch, setDmSearch] = useState('')
   const [showGlobalSearch, setShowGlobalSearch] = useState(false)
   const [globalSearchQuery, setGlobalSearchQuery] = useState('')
-  const [globalSearchScope, setGlobalSearchScope] = useState<'all' | 'channels' | 'dms'>('all')
+  const [globalSearchScope, setGlobalSearchScope] = useState<'channels'>('channels')
+  const [showDmSearch, setShowDmSearch] = useState(false)
+  const [dmSearchQuery, setDmSearchQuery] = useState('')
+  const [dmSearchResults, setDmSearchResults] = useState<SearchResult[]>([])
+  const [dmSearchLoading, setDmSearchLoading] = useState(false)
+  const [dmSearchError, setDmSearchError] = useState('')
   const [globalSearchResults, setGlobalSearchResults] = useState<SearchResult[]>([])
   const [globalSearchLoading, setGlobalSearchLoading] = useState(false)
   const [globalSearchError, setGlobalSearchError] = useState('')
@@ -414,7 +419,7 @@ export default function App() {
     setGlobalSearchLoading(true)
     setGlobalSearchError('')
     try {
-      const params = new URLSearchParams({ q: query, scope: globalSearchScope })
+      const params = new URLSearchParams({ q: query, scope: 'channels' })
       const response = await fetch(`${SERVER_URL}/api/search?${params.toString()}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
@@ -426,6 +431,36 @@ export default function App() {
       setGlobalSearchResults([])
     } finally {
       setGlobalSearchLoading(false)
+    }
+  }
+
+  async function runDmSearch() {
+    const query = dmSearchQuery.trim()
+    if (query.length < 2) { setDmSearchError('Введи минимум 2 символа для поиска'); setDmSearchResults([]); return }
+    if (!activeDmUser) return
+    const token = localStorage.getItem('spirit-token')
+    if (!token) return
+    setDmSearchLoading(true)
+    setDmSearchError('')
+    try {
+      const params = new URLSearchParams({ q: query, scope: 'dms', userId: activeDmUser.id })
+      const response = await fetch(`${SERVER_URL}/api/search?${params.toString()}`, { headers: { Authorization: `Bearer ${token}` } })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Не удалось выполнить поиск')
+      setDmSearchResults(data.results || [])
+    } catch (error) {
+      setDmSearchError(error instanceof Error ? error.message : 'Ошибка поиска')
+      setDmSearchResults([])
+    } finally { setDmSearchLoading(false) }
+  }
+
+  function openDmSearchResult(result: SearchResult) {
+    setShowDmSearch(false)
+    const element = document.querySelector('[data-message-id="' + result.message.id + '"]')
+    element?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (element) {
+      element.classList.add('search-result-focused')
+      window.setTimeout(() => element.classList.remove('search-result-focused'), 1800)
     }
   }
 
@@ -2331,7 +2366,12 @@ function renderReactions(
             </span>
 
             {viewMode === 'server' && (
-              <button className="icon-button" title="Поиск по сообщениям" onClick={() => setShowGlobalSearch(true)}>
+              <button className="icon-button" title="Поиск по каналам" onClick={() => setShowGlobalSearch(true)}>
+                <Search size={19} />
+              </button>
+            )}
+            {isDmOpen && (
+              <button className="icon-button" title="Поиск в этом диалоге" onClick={() => { setDmSearchQuery(''); setDmSearchResults([]); setDmSearchError(''); setShowDmSearch(true) }}>
                 <Search size={19} />
               </button>
             )}
@@ -2383,7 +2423,7 @@ function renderReactions(
                     {showUnreadDivider && (
                       <div className="unread-divider" ref={unreadDividerRef}><span>Новые сообщения</span></div>
                     )}
-                  <article className="message">
+                  <article className="message" data-message-id={message.id}>
                     <AvatarImage
                       url={sender?.avatarUrl}
                       token={localStorage.getItem('spirit-token') || ''}
@@ -2993,7 +3033,7 @@ function renderReactions(
           <div className="search-modal-backdrop" role="dialog" aria-modal="true" aria-label="Поиск по сообщениям" onMouseDown={event => { if (event.target === event.currentTarget) setShowGlobalSearch(false) }}>
             <section className="search-modal">
               <div className="search-modal-header">
-                <div><b>Поиск по Spirit</b><small>Сообщения в каналах и личных переписках</small></div>
+                <div><b>Поиск по каналам</b><small>Общая история сообщений сервера</small></div>
                 <button type="button" className="icon-button" onClick={() => setShowGlobalSearch(false)} title="Закрыть"><X size={18} /></button>
               </div>
               <form className="global-search-form" onSubmit={event => { event.preventDefault(); void runGlobalSearch() }}>
@@ -3001,13 +3041,6 @@ function renderReactions(
                 <input autoFocus value={globalSearchQuery} onChange={event => setGlobalSearchQuery(event.target.value)} placeholder="Что будем искать?" maxLength={100} />
                 <button type="submit" disabled={globalSearchLoading || globalSearchQuery.trim().length < 2}>{globalSearchLoading ? 'Ищем…' : 'Найти'}</button>
               </form>
-              <div className="search-scope-tabs">
-                {(['all', 'channels', 'dms'] as const).map(scope => (
-                  <button type="button" key={scope} className={globalSearchScope === scope ? 'active' : ''} onClick={() => setGlobalSearchScope(scope)}>
-                    {scope === 'all' ? 'Везде' : scope === 'channels' ? 'Каналы' : 'Личные сообщения'}
-                  </button>
-                ))}
-              </div>
               {globalSearchError && <p className="search-feedback error">{globalSearchError}</p>}
               {!globalSearchError && globalSearchResults.length === 0 && !globalSearchLoading && <p className="search-feedback">Введи запрос и нажми «Найти».</p>}
               <div className="search-results">
@@ -3020,6 +3053,33 @@ function renderReactions(
                 ))}
               </div>
               {globalSearchResults.length > 0 && <div className="search-result-count">Найдено: {globalSearchResults.length}{globalSearchResults.length === 100 ? ' · показаны первые 100' : ''}</div>}
+            </section>
+          </div>
+        )}
+        {showDmSearch && isDmOpen && activeDmUser && (
+          <div className="search-modal-backdrop" role="dialog" aria-modal="true" aria-label="Поиск в личном диалоге" onMouseDown={event => { if (event.target === event.currentTarget) setShowDmSearch(false) }}>
+            <section className="search-modal">
+              <div className="search-modal-header">
+                <div><b>Поиск в диалоге</b><small>Только переписка с {activeDmUser.name}</small></div>
+                <button type="button" className="icon-button" onClick={() => setShowDmSearch(false)} title="Закрыть"><X size={18} /></button>
+              </div>
+              <form className="global-search-form" onSubmit={event => { event.preventDefault(); void runDmSearch() }}>
+                <Search size={18} />
+                <input autoFocus value={dmSearchQuery} onChange={event => setDmSearchQuery(event.target.value)} placeholder="Найти сообщение в этом диалоге" maxLength={100} />
+                <button type="submit" disabled={dmSearchLoading || dmSearchQuery.trim().length < 2}>{dmSearchLoading ? 'Ищем…' : 'Найти'}</button>
+              </form>
+              {dmSearchError && <p className="search-feedback error">{dmSearchError}</p>}
+              {!dmSearchError && dmSearchResults.length === 0 && !dmSearchLoading && <p className="search-feedback">Введи запрос и нажми «Найти».</p>}
+              <div className="search-results">
+                {dmSearchResults.map(result => (
+                  <button type="button" className="search-result" key={result.message.id} onClick={() => openDmSearchResult(result)}>
+                    <span className="search-result-meta">{result.message.fromId === myId ? 'Ты' : activeDmUser.name}</span>
+                    <span className="search-result-text">{result.message.text || 'Вложение'}</span>
+                    <span className="search-result-time">{result.message.time}</span>
+                  </button>
+                ))}
+              </div>
+              {dmSearchResults.length > 0 && <div className="search-result-count">Найдено: {dmSearchResults.length}{dmSearchResults.length === 100 ? ' · показаны первые 100' : ''}</div>}
             </section>
           </div>
         )}
