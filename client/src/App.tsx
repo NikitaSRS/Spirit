@@ -935,7 +935,9 @@ export default function App() {
       const otherUserId = message.fromId === myId ? message.toId : message.fromId
 
       if (viewModeRef.current === 'dms' && currentDm?.id === otherUserId) {
-        addDmMessage(message)
+        addDmMessage(message.toId === myId
+          ? { ...message, readAt: new Date().toISOString() }
+          : message)
 
         if (message.toId === myId) {
           fetch(`${SERVER_URL}/api/dms/${encodeURIComponent(otherUserId)}/read`, {
