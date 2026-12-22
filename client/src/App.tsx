@@ -2046,17 +2046,17 @@ function renderReactions(
               {' · '}
               {customStatus || (connected ? 'В сети' : 'Подключение...')}
             </small>
+            <select className="presence-select" aria-label="Статус присутствия" title="Статус присутствия" value={presenceStatus} disabled={!connected} onChange={event => {
+              const value = event.target.value as 'online' | 'dnd' | 'away' | 'invisible'
+              setPresenceStatus(value)
+              socket?.emit('presence:set', value)
+            }}>
+              <option value="online">В сети</option>
+              <option value="dnd">Не беспокоить</option>
+              <option value="away">Отошёл</option>
+              <option value="invisible">Невидимый</option>
+            </select>
           </div>
-          <select className="presence-select" aria-label="Статус присутствия" title="Статус присутствия" value={presenceStatus} disabled={!connected} onChange={event => {
-            const value = event.target.value as 'online' | 'dnd' | 'away' | 'invisible'
-            setPresenceStatus(value)
-            socket?.emit('presence:set', value)
-          }}>
-            <option value="online">В сети</option>
-            <option value="dnd">Не беспокоить</option>
-            <option value="away">Отошёл</option>
-            <option value="invisible">Невидимый</option>
-          </select>
 
           <button className="icon-button" title="Выйти" onClick={logout}>
             <LogOut size={17} />
