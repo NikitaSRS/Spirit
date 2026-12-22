@@ -3401,6 +3401,15 @@ function renderReactions(
               </span>
             </button>
           ))}
+          {!dmUsersLoading && dmUsersError && (
+            <div className="member-state member-state-error">
+              <span>{dmUsersError}</span>
+              <button type="button" onClick={() => void loadDmUsers()}>Повторить</button>
+            </div>
+          )}
+          {!dmUsersLoading && !dmUsersError && dmUsers.filter(user => user.online).length === 0 && presenceStatus === 'invisible' && (
+            <div className="member-state">Сейчас нет других участников в сети.</div>
+          )}
 
           <div className="member-section offline-section">
             <i className="member-section-dot offline" />
@@ -3440,6 +3449,9 @@ function renderReactions(
               </span>
             </button>
           ))}
+          {!dmUsersLoading && !dmUsersError && dmUsers.filter(user => !user.online).length === 0 && presenceStatus !== 'invisible' && (
+            <div className="member-state">Все участники сейчас в сети.</div>
+          )}
 
           <div className="member-note">
             <Headphones size={16} />
