@@ -44,7 +44,7 @@ type PresenceUser = {
   name: string
   color: string
   avatarUrl?: string
-  presenceStatus?: 'online' | 'dnd' | 'away'
+  presenceStatus?: 'online' | 'dnd' | 'away' | 'invisible'
 }
 
 type Channel = {
@@ -67,6 +67,7 @@ type DmUser = {
   bio?: string
   customStatus?: string
   online: boolean
+  presenceStatus?: 'online' | 'dnd' | 'away' | 'invisible'
 }
 
 type DirectMessage = {
@@ -771,7 +772,14 @@ export default function App() {
       const onlineIds = new Set(list.map(user => user.accountId).filter(Boolean))
 
       setDmUsers(prev =>
-        prev.map(user => ({ ...user, online: onlineIds.has(user.id) }))
+        prev.map(user => {
+          const presence = list.find(item => item.accountId === user.id)
+          return {
+            ...user,
+            online: onlineIds.has(user.id),
+            presenceStatus: presence?.presenceStatus || (onlineIds.has(user.id) ? 'online' : 'invisible')
+          }
+        })
       )
 
       setDmConversations(prev =>
@@ -2824,13 +2832,14 @@ function renderReactions(
           </div>
 
           <div className="member-section">
+            <i className="member-section-dot online" />
             В СЕТИ — {users.length}
           </div>
 
           <div className="member" style={{ cursor: 'default' }}>
             <div style={{ position: 'relative' }}>
               <AvatarImage url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar small-avatar" />
-              <i className="avatar-presence-dot" />
+              <i className={`avatar-presence-dot ${presenceStatus}`} />
             </div>
             <span>
               {name}
@@ -2838,35 +2847,34 @@ function renderReactions(
             </span>
           </div>
 
-          {dmUsers.map(user => (
-            <button
-              className="member"
-              key={user.id}
-              onClick={() => openDm(user)}
-              style={{
-                width: '100%',
-                border: 'none',
-                background: 'transparent',
-                textAlign: 'left',
-                cursor: 'pointer',
-                color: 'inherit'
-              }}
-              title={`Написать ${user.name}`}
-            >
+          {dmUsers.filter(user => user.online).map(user => (
+            <button className="member" key={user.id} onClick={() => openDm(user)}
+              style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}
+              title={`Написать ${user.name}`}>
               <div style={{ position: 'relative' }}>
                 <AvatarImage url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar small-avatar" />
-                <i className="avatar-presence-dot" style={{ background: user.online ? '#55c6b0' : '#777185' }} />
+                <i className={`avatar-presence-dot ${user.presenceStatus || 'online'}`} />
               </div>
-              <span>
-                {user.name}
-                {user.role === 'admin' && <small>Администратор</small>}
-              </span>
+              <span>{user.name}{user.role === 'admin' && <small>Администратор</small>}</span>
             </button>
           ))}
 
-          {dmUsers.length === 0 && (
-            <p className="empty-members">Пока никого нет</p>
-          )}
+          <div className="member-section offline-section">
+            <i className="member-section-dot offline" />
+            НЕ В СЕТИ — {dmUsers.filter(user => !user.online).length}
+          </div>
+
+          {dmUsers.filter(user => !user.online).map(user => (
+            <button className="member offline-member" key={user.id} onClick={() => openDm(user)}
+              style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}
+              title={`Написать ${user.name}`}>
+              <div style={{ position: 'relative' }}>
+                <AvatarImage url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar small-avatar" />
+                <i className="avatar-presence-dot offline" />
+              </div>
+              <span>{user.name}{user.role === 'admin' && <small>Администратор</small>}</span>
+            </button>
+          ))}
 
           <div className="member-note">
             <Headphones size={16} />
