@@ -549,7 +549,7 @@ export default function App() {
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Не удалось загрузить аватар')
-      setAvatarUrl(data.user.avatarUrl || '')
+      setAvatarUrl(data.user.avatarUrl ? data.user.avatarUrl + '?v=' + Date.now() : '')
       await loadDmUsers()
     } catch (error) {
       setProfileError(error instanceof Error ? error.message : 'Ошибка загрузки аватара')
