@@ -877,20 +877,6 @@ app.get('/api/search', (req, res) => {
   const channelId = String(req.query.channelId || '')
   const userId = String(req.query.userId || '')
   const authorId = String(req.query.authorId || '')
-  const dateFrom = String(req.query.dateFrom || '')
-  const dateTo = String(req.query.dateTo || '')
-  const fromTime = dateFrom ? Date.parse(dateFrom + 'T00:00:00') : NaN
-  const toTime = dateTo ? Date.parse(dateTo + 'T23:59:59.999') : NaN
-
-  if (dateFrom && !Number.isFinite(fromTime)) {
-    return res.status(400).json({ error: 'Некорректная начальная дата' })
-  }
-  if (dateTo && !Number.isFinite(toTime)) {
-    return res.status(400).json({ error: 'Некорректная конечная дата' })
-  }
-  if (Number.isFinite(fromTime) && Number.isFinite(toTime) && fromTime > toTime) {
-    return res.status(400).json({ error: 'Начальная дата позже конечной' })
-  }
 
   const needle = query.toLocaleLowerCase()
   const matchesDate = (time: string) => {
@@ -905,7 +891,6 @@ app.get('/api/search', (req, res) => {
   const channelResults = scope === 'dms' ? [] : database.messages
     .filter(message => !channelId || message.channel === channelId)
     .filter(message => !authorId || message.authorId === authorId)
-    .filter(message => matchesDate(message.time))
     .filter(message => message.text.toLocaleLowerCase().includes(needle))
     .map(message => ({
       type: 'channel' as const,
@@ -917,7 +902,6 @@ app.get('/api/search', (req, res) => {
     .filter(message => message.fromId === account.id || message.toId === account.id)
     .filter(message => !userId || message.fromId === userId || message.toId === userId)
     .filter(message => !authorId || message.fromId === authorId)
-    .filter(message => matchesDate(message.time))
     .filter(message => message.text.toLocaleLowerCase().includes(needle))
     .map(message => {
       const otherId = message.fromId === account.id ? message.toId : message.fromId
