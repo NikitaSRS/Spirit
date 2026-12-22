@@ -316,7 +316,10 @@ export default function App() {
     if (!pendingChannelSearchId || viewMode !== 'server' || loadedChannel !== activeChannel) return
     const element = document.querySelector<HTMLElement>('[data-message-id="' + pendingChannelSearchId + '"]')
     setPendingChannelSearchId(null)
-    if (!element) return
+    if (!element) {
+      window.alert('Это сообщение больше недоступно: возможно, оно было удалено.')
+      return
+    }
     element.scrollIntoView({ behavior: 'smooth', block: 'center' })
     element.classList.add('search-result-focused')
     window.setTimeout(() => element.classList.remove('search-result-focused'), 2400)
@@ -486,12 +489,18 @@ export default function App() {
     if (element) {
       element.classList.add('search-result-focused')
       window.setTimeout(() => element.classList.remove('search-result-focused'), 1800)
+    } else {
+      window.alert('Это сообщение больше недоступно: возможно, оно было удалено.')
     }
   }
 
   function openSearchResult(result: SearchResult) {
     setShowGlobalSearch(false)
     if (result.type === 'channel' && result.channel) {
+      if (!channels.some(channel => channel.id === result.channel?.id)) {
+        window.alert('Этот канал больше недоступен.')
+        return
+      }
       setPendingChannelSearchId(result.message.id)
       changeChannel(result.channel.id)
       return
