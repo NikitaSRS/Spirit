@@ -967,7 +967,7 @@ app.get('/api/attachments/history', (req, res) => {
         authorName: message.user,
         channelId: message.channel,
         channelName: database.channels.find(channel => channel.id === message.channel)?.name || 'канал',
-        createdAt: message.createdAt || ''
+        createdAt: message.createdAt || file.createdAt || ''
       })))
     : database.directMessages
         .filter(message => message.fromId === account.id || message.toId === account.id)
