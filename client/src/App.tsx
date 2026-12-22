@@ -72,6 +72,7 @@ type Channel = {
 type ChannelHistory = {
   channel: string
   messages: ChatMessage[]
+  unreadMessageId?: string | null
 }
 
 type DmUser = {
@@ -154,6 +155,7 @@ function AttachmentImage({ url, token, alt, large = false }: { url: string; toke
 export default function App() {
   const [socket, setSocket] = useState<Socket | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [unreadChannelMessageId, setUnreadChannelMessageId] = useState<string | null>(null)
   const [users, setUsers] = useState<PresenceUser[]>([])
   const [channels, setChannels] = useState<Channel[]>([])
 
@@ -804,6 +806,7 @@ export default function App() {
         data.channel === activeChannelRef.current
       ) {
         setMessages(data.messages)
+        setUnreadChannelMessageId(data.unreadMessageId || null)
       }
     })
 
@@ -2296,9 +2299,17 @@ function renderReactions(
 
               {dmMessages.map(message => {
                 const isMine = message.fromId === myId
+                const showUnreadDivider = !isMine && !message.readAt && !dmMessages.some(previous =>
+                  previous.fromId !== myId && !previous.readAt &&
+                  dmMessages.indexOf(previous) < dmMessages.indexOf(message)
+                )
                 const sender = getProfile(message.fromId)
 
                 return (
+                  <>
+                    {showUnreadDivider && (
+                      <div className="unread-divider"><span>Новые сообщения</span></div>
+                    )}
                   <article className="message" key={message.id}>
                     <AvatarImage
                       url={sender?.avatarUrl}
@@ -2521,6 +2532,7 @@ function renderReactions(
                       )}
                     </div>
                   </article>
+                  </>
                 )
               })}
             </>
@@ -2549,6 +2561,10 @@ function renderReactions(
               </div>
 
               {messages.map((m, i) => (
+                <React.Fragment key={m.id || i}>
+                {m.id === unreadChannelMessageId && (
+                  <div className="unread-divider"><span>Новые сообщения</span></div>
+                )}
                 <article
                   className={`message ${m.system ? 'system-message' : ''}`}
                   key={m.id || i}
@@ -2734,6 +2750,7 @@ function renderReactions(
                     )}
                   </div>
                 </article>
+                </React.Fragment>
               ))}
             </>
           )}
