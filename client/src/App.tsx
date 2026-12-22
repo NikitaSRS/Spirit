@@ -191,6 +191,7 @@ export default function App() {
   const [bio, setBio] = useState('')
   const [customStatus, setCustomStatus] = useState('')
   const [presenceStatus, setPresenceStatus] = useState<'online' | 'dnd' | 'away' | 'invisible'>('online')
+  const [presenceMenuOpen, setPresenceMenuOpen] = useState(false)
   const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(defaultNotificationSettings)
   const [notificationSaving, setNotificationSaving] = useState(false)
   const notificationSettingsRef = useRef(notificationSettings)
@@ -2378,18 +2379,44 @@ function renderReactions(
           <div className="profile-copy">
             <div className="profile-name-line">
               <b>{name}</b>
-              <small>{customStatus || (connected ? 'В сети' : 'Подключение...')}</small>
+              <div className="presence-picker">
+                <button
+                  type="button"
+                  className={`presence-current presence-${presenceStatus}`}
+                  aria-label="Изменить статус присутствия"
+                  title="Изменить статус присутствия"
+                  disabled={!connected}
+                  onClick={() => setPresenceMenuOpen(open => !open)}
+                >
+                  <i className={`avatar-presence-dot ${presenceStatus}`} />
+                  {presenceStatus === 'dnd' ? 'Не беспокоить' : presenceStatus === 'away' ? 'Отошёл' : presenceStatus === 'invisible' ? 'Невидимый' : 'В сети'}
+                </button>
+                {presenceMenuOpen && (
+                  <div className="presence-menu">
+                    {([
+                      ['online', 'В сети'],
+                      ['dnd', 'Не беспокоить'],
+                      ['away', 'Отошёл'],
+                      ['invisible', 'Невидимый']
+                    ] as const).map(([value, label]) => (
+                      <button
+                        type="button"
+                        key={value}
+                        className={presenceStatus === value ? 'active' : ''}
+                        onClick={() => {
+                          setPresenceStatus(value)
+                          socket?.emit('presence:set', value)
+                          setPresenceMenuOpen(false)
+                        }}
+                      >
+                        <i className={`avatar-presence-dot ${value}`} />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
-            <select className="presence-select" aria-label="Статус присутствия" title="Статус присутствия" value={presenceStatus} disabled={!connected} onChange={event => {
-              const value = event.target.value as 'online' | 'dnd' | 'away' | 'invisible'
-              setPresenceStatus(value)
-              socket?.emit('presence:set', value)
-            }}>
-              <option value="online">В сети</option>
-              <option value="dnd">Не беспокоить</option>
-              <option value="away">Отошёл</option>
-              <option value="invisible">Невидимый</option>
-            </select>
           </div>
 
           <button className="icon-button" title="Выйти" onClick={logout}>
