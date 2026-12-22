@@ -3376,8 +3376,12 @@ function renderReactions(
                 <AvatarImage url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar small-avatar" />
                 <i className={`avatar-presence-dot ${presenceStatus}`} />
               </div>
-              <span>
-                {name}
+              <span className="member-copy">
+                <span className="member-name-line">
+                  {name}
+                  {role === 'admin' && <b className="member-admin-star" title="Администратор">★</b>}
+                </span>
+                {customStatus && <small>{customStatus}</small>}
                 <small>это ты</small>
               </span>
             </div>
@@ -3391,7 +3395,13 @@ function renderReactions(
                 <AvatarImage url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar small-avatar" />
                 <i className={`avatar-presence-dot ${user.presenceStatus || 'online'}`} />
               </div>
-              <span>{user.name}{user.role === 'admin' && <small>Администратор</small>}</span>
+              <span className="member-copy">
+                <span className="member-name-line">
+                  {user.name}
+                  {user.role === 'admin' && <b className="member-admin-star" title="Администратор">★</b>}
+                </span>
+                {user.customStatus && <small>{user.customStatus}</small>}
+              </span>
             </button>
           ))}
 
@@ -3421,7 +3431,13 @@ function renderReactions(
                 <AvatarImage url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar small-avatar" />
                 <i className="avatar-presence-dot offline" />
               </div>
-              <span>{user.name}{user.role === 'admin' && <small>Администратор</small>}</span>
+              <span className="member-copy">
+                <span className="member-name-line">
+                  {user.name}
+                  {user.role === 'admin' && <b className="member-admin-star" title="Администратор">★</b>}
+                </span>
+                {user.customStatus && <small>{user.customStatus}</small>}
+              </span>
             </button>
           ))}
 
