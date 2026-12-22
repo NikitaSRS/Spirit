@@ -2710,6 +2710,7 @@ function renderReactions(
                 )}
                 <article
                   className={`message ${m.system ? 'system-message' : ''}`}
+                  data-message-id={m.id}
                   key={m.id || i}
                 >
                   <AvatarImage
