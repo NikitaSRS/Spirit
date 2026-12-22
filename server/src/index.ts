@@ -568,6 +568,7 @@ app.post('/api/me/avatar', express.raw({ type: () => true, limit: '5mb' }), asyn
     for (const online of users.values()) {
       if (online.accountId === account.id) online.avatarUrl = '/api/avatars/' + account.id + '?v=' + Date.now()
     }
+    io.emit('profile:updated', publicAccount(account))
     io.emit('presence', [...new Map([...users.values()].map(user => [user.accountId, user])).values()])
     res.json({ user: publicAccount(account) })
   } catch (error) {
@@ -588,6 +589,7 @@ app.delete('/api/me/avatar', async (req, res) => {
     try { await deleteStoredFile(previous) } catch (error) { console.error('Не удалось удалить аватар:', error) }
   }
   for (const online of users.values()) if (online.accountId === account.id) online.avatarUrl = ''
+  io.emit('profile:updated', publicAccount(account))
   io.emit('presence', [...new Map([...users.values()].map(user => [user.accountId, user])).values()])
   res.json({ user: publicAccount(account) })
 })
