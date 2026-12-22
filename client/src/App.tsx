@@ -909,15 +909,6 @@ export default function App() {
     }
   }
 
-  function openProfileSettings() {
-    setSettingsTab('profile')
-    setProfileNameDraft(name)
-    setProfileBioDraft(bio)
-    setProfileStatusDraft(customStatus)
-    setProfileError('')
-    setShowProfileSettings(true)
-  }
-
   function openGeneralSettings() {
     setSettingsTab('notifications')
     setProfileError('')
@@ -2407,9 +2398,6 @@ function renderReactions(
             <LogOut size={17} />
           </button>
 
-          <button className="icon-button" title="Настройки профиля" onClick={openProfileSettings}>
-            <Settings size={17} />
-          </button>
         </div>
       </aside>
 
