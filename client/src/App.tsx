@@ -2038,7 +2038,7 @@ function renderReactions(
         </button>
 
         <div className="rail-bottom">
-          <button className="rail-button">
+          <button className="rail-button" title="Настройки" onClick={openGeneralSettings}>
             <Settings size={19} />
           </button>
         </div>
