@@ -432,16 +432,14 @@ export default function App() {
   function openSearchResult(result: SearchResult) {
     setShowGlobalSearch(false)
     if (result.type === 'channel' && result.channel) {
-      setViewMode('server')
-      setActiveChannel(result.channel.id)
+      changeChannel(result.channel.id)
       return
     }
     if (result.type === 'dm' && result.user) {
       const user = dmUsers.find(item => item.id === result.user?.id)
       if (user) openDm(user)
       else {
-        setViewMode('dms')
-        setActiveDmUser({
+        void openDm({
           id: result.user.id, name: result.user.name, color: '#9c82ff', online: false
         })
       }
