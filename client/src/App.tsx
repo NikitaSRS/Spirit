@@ -44,6 +44,7 @@ type PresenceUser = {
   name: string
   color: string
   avatarUrl?: string
+  presenceStatus?: 'online' | 'dnd' | 'away'
 }
 
 type Channel = {
@@ -142,6 +143,7 @@ export default function App() {
   const [name, setName] = useState('')
   const [bio, setBio] = useState('')
   const [customStatus, setCustomStatus] = useState('')
+  const [presenceStatus, setPresenceStatus] = useState<'online' | 'dnd' | 'away' | 'invisible'>('online')
   const [avatarUrl, setAvatarUrl] = useState('')
   const [avatarUploading, setAvatarUploading] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
@@ -450,6 +452,7 @@ export default function App() {
         setName(data.user.name)
         setBio(data.user.bio || '')
         setCustomStatus(data.user.customStatus || '')
+        setPresenceStatus(data.user.presenceStatus || 'online')
         setAvatarUrl(data.user.avatarUrl || '')
         setMyId(data.user.id)
         setRole(data.user.role || 'member')
@@ -488,6 +491,7 @@ export default function App() {
       setName(data.user.name)
       setBio(data.user.bio || '')
       setCustomStatus(data.user.customStatus || '')
+      setPresenceStatus(data.user.presenceStatus || 'online')
       setAvatarUrl(data.user.avatarUrl || '')
       setMyId(data.user.id)
       setRole(data.user.role || 'member')
@@ -685,7 +689,12 @@ export default function App() {
 
     s.on('connect', () => {
       setConnected(true)
+      s.emit('presence:set', presenceStatus)
       refreshDmData()
+    })
+
+    s.on('presence:changed', (value: 'online' | 'dnd' | 'away' | 'invisible') => {
+      setPresenceStatus(value)
     })
 
     s.on('disconnect', () => {
@@ -2039,6 +2048,16 @@ function renderReactions(
               {customStatus || (connected ? 'В сети' : 'Подключение...')}
             </small>
           </div>
+          <select className="presence-select" aria-label="Статус присутствия" title="Статус присутствия" value={presenceStatus} disabled={!connected} onChange={event => {
+            const value = event.target.value as 'online' | 'dnd' | 'away' | 'invisible'
+            setPresenceStatus(value)
+            socket?.emit('presence:set', value)
+          }}>
+            <option value="online">В сети</option>
+            <option value="dnd">Не беспокоить</option>
+            <option value="away">Отошёл</option>
+            <option value="invisible">Невидимый</option>
+          </select>
 
           <button className="icon-button" title="Выйти" onClick={logout}>
             <LogOut size={17} />
