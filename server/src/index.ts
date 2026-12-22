@@ -38,6 +38,22 @@ type Channel = {
   createdAt: string
 }
 
+type NotificationSettings = {
+  enabled: boolean
+  directMessages: boolean
+  channelMessages: boolean
+  soundEnabled: boolean
+  sound: 'soft' | 'chime' | 'pop'
+}
+
+const defaultNotificationSettings: NotificationSettings = {
+  enabled: true,
+  directMessages: true,
+  channelMessages: true,
+  soundEnabled: true,
+  sound: 'soft'
+}
+
 type Account = {
   id: string
   name: string
@@ -48,6 +64,7 @@ type Account = {
   bio?: string
   customStatus?: string
   presenceStatus?: 'online' | 'dnd' | 'away' | 'invisible'
+  notificationSettings?: NotificationSettings
   avatarStoredName?: string
   avatarMimeType?: string
   role: 'admin' | 'member'
@@ -155,6 +172,10 @@ function loadDatabase(): Database {
     const accounts: Account[] = (data.accounts || []).map(
       (account: Account) => ({
         ...account,
+        notificationSettings: {
+          ...defaultNotificationSettings,
+          ...(account.notificationSettings || {})
+        },
         role: account.email?.toLowerCase() === ADMIN_EMAIL
           ? 'admin'
           : 'member'
@@ -338,6 +359,10 @@ function publicAccount(account: Account) {
     customStatus: account.customStatus || '',
     avatarUrl: account.avatarStoredName ? '/api/avatars/' + account.id : '',
     presenceStatus: account.presenceStatus || 'online',
+    notificationSettings: {
+      ...defaultNotificationSettings,
+      ...(account.notificationSettings || {})
+    },
     role: account.role
   }
 }
@@ -632,6 +657,45 @@ app.get('/api/me', (req, res) => {
   }
 
   res.json({ user: publicAccount(account) })
+})
+
+app.patch('/api/me/notifications', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({ error: 'Необходима авторизация' })
+  }
+
+  const current = {
+    ...defaultNotificationSettings,
+    ...(account.notificationSettings || {})
+  }
+  const input = req.body || {}
+  const booleanKeys = ['enabled', 'directMessages', 'channelMessages', 'soundEnabled'] as const
+
+  for (const key of booleanKeys) {
+    if (input[key] !== undefined && typeof input[key] !== 'boolean') {
+      return res.status(400).json({ error: 'Некорректная настройка уведомлений: ' + key })
+    }
+  }
+
+  if (
+    input.sound !== undefined &&
+    !['soft', 'chime', 'pop'].includes(input.sound)
+  ) {
+    return res.status(400).json({ error: 'Неизвестный звук уведомления' })
+  }
+
+  account.notificationSettings = {
+    ...current,
+    ...Object.fromEntries(booleanKeys
+      .filter(key => input[key] !== undefined)
+      .map(key => [key, input[key]])),
+    ...(input.sound !== undefined ? { sound: input.sound } : {})
+  }
+
+  saveDatabase()
+  res.json({ notificationSettings: account.notificationSettings })
 })
 
 app.patch('/api/me', (req, res) => {
