@@ -850,7 +850,9 @@ export default function App() {
       setActiveDmUser(current => {
         if (!current) return current
         const onlineUser = list.find(item => item.accountId === current.id)
-        return onlineUser ? { ...current, name: onlineUser.name, avatarUrl: onlineUser.avatarUrl || current.avatarUrl } : current
+        return onlineUser
+          ? { ...current, name: onlineUser.name, avatarUrl: onlineUser.avatarUrl || current.avatarUrl, online: true, presenceStatus: onlineUser.presenceStatus || 'online' }
+          : { ...current, online: false, presenceStatus: 'invisible' }
       })
 
       const onlineIds = new Set(list.map(user => user.accountId).filter(Boolean))
@@ -2224,9 +2226,13 @@ function renderReactions(
                 {isDmOpen
                   ? isOtherTyping
                     ? 'Печатает…'
-                    : activeDmUser?.online
-                      ? 'В сети'
-                      : 'Не в сети'
+                    : activeDmUser?.presenceStatus === 'dnd'
+                      ? 'Не беспокоить'
+                      : activeDmUser?.presenceStatus === 'away'
+                        ? 'Отошёл'
+                        : activeDmUser?.online
+                          ? 'В сети'
+                          : 'Не в сети'
                   : viewMode === 'dms'
                     ? 'Твои личные переписки'
                     : 'Место, где собираются свои'}
