@@ -1959,7 +1959,9 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-top: 5px;
+  margin: 0 0 0 8px;
   color: #c4b4ff;
   font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
 }
