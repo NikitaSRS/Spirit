@@ -664,7 +664,7 @@ app.patch('/api/me', (req, res) => {
   }
 
   saveDatabase()
-  io.emit('profile:updated', publicAccount(account))
+  io.emit('profile:updated', { ...publicAccount(account), authoredMessageIds: [...authoredMessageIds] })
   io.emit('presence', [...new Map([...users.values()].map(user => [user.accountId, user])).values()])
 
   res.json({ user: publicAccount(account) })
