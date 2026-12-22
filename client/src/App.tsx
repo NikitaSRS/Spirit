@@ -764,11 +764,10 @@ export default function App() {
     })
 
     s.on('message', (item: ChatMessage) => {
-      if (
-        viewModeRef.current === 'server' &&
-        item.channel === activeChannelRef.current
-      ) {
+      if (viewModeRef.current === 'server' && item.channel === activeChannelRef.current) {
         setMessages(prev => [...prev, item].slice(-150))
+      } else if (item.authorId !== myId && notificationSettings.enabled && notificationSettings.channelMessages) {
+        setDmNotification({ fromName: `#${item.channel || 'канал'} · ${item.user}`, text: item.text })
       }
     })
 
@@ -901,10 +900,9 @@ export default function App() {
             [otherUserId]: (prev[otherUserId] || 0) + 1
           }))
 
-          setDmNotification({
-            fromName: message.fromName,
-            text: message.text
-          })
+          if (notificationSettings.enabled && notificationSettings.directMessages) {
+            setDmNotification({ fromName: message.fromName, text: message.text })
+          }
         }
       refreshDmData()
     })
