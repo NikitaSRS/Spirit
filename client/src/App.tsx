@@ -7,6 +7,22 @@ import {
   UserPlus, X
 } from 'lucide-react'
 
+type NotificationSettings = {
+  enabled: boolean
+  directMessages: boolean
+  channelMessages: boolean
+  soundEnabled: boolean
+  sound: 'soft' | 'chime' | 'pop'
+}
+
+const defaultNotificationSettings: NotificationSettings = {
+  enabled: true,
+  directMessages: true,
+  channelMessages: true,
+  soundEnabled: true,
+  sound: 'soft'
+}
+
 type UserRole = 'admin' | 'member'
 type ViewMode = 'server' | 'dms'
 
@@ -145,6 +161,8 @@ export default function App() {
   const [bio, setBio] = useState('')
   const [customStatus, setCustomStatus] = useState('')
   const [presenceStatus, setPresenceStatus] = useState<'online' | 'dnd' | 'away' | 'invisible'>('online')
+  const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(defaultNotificationSettings)
+  const [notificationSaving, setNotificationSaving] = useState(false)
   const [avatarUrl, setAvatarUrl] = useState('')
   const [avatarUploading, setAvatarUploading] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
@@ -454,6 +472,8 @@ export default function App() {
         setBio(data.user.bio || '')
         setCustomStatus(data.user.customStatus || '')
         setPresenceStatus(data.user.presenceStatus || 'online')
+      setNotificationSettings({ ...defaultNotificationSettings, ...(data.user.notificationSettings || {}) })
+        setNotificationSettings({ ...defaultNotificationSettings, ...(data.user.notificationSettings || {}) })
         setAvatarUrl(data.user.avatarUrl || '')
         setMyId(data.user.id)
         setRole(data.user.role || 'member')
@@ -503,6 +523,27 @@ export default function App() {
       setAuthError(error instanceof Error ? error.message : 'Ошибка соединения с сервером')
     } finally {
       setAuthLoading(false)
+    }
+  }
+
+  async function saveNotificationSettings() {
+    const token = localStorage.getItem('spirit-token')
+    if (!token) return
+    setNotificationSaving(true)
+    setProfileError('')
+    try {
+      const response = await fetch(`${SERVER_URL}/api/me/notifications`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(notificationSettings)
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Не удалось сохранить настройки уведомлений')
+      setNotificationSettings({ ...defaultNotificationSettings, ...data.notificationSettings })
+    } catch (error) {
+      setProfileError(error instanceof Error ? error.message : 'Ошибка сохранения настроек уведомлений')
+    } finally {
+      setNotificationSaving(false)
     }
   }
 
@@ -2115,6 +2156,15 @@ function renderReactions(
               <textarea value={profileBioDraft} onChange={event => setProfileBioDraft(event.target.value)} maxLength={160} rows={3} placeholder="Расскажи немного о себе..." />
               <small>{profileBioDraft.length}/160</small>
             </label>
+            <div className="notification-settings-section">
+              <div className="notification-settings-title">Уведомления</div>
+              <label className="notification-setting"><input type="checkbox" checked={notificationSettings.enabled} onChange={event => setNotificationSettings(current => ({ ...current, enabled: event.target.checked }))} /><span><b>Все уведомления</b><small>Главный переключатель уведомлений Spirit</small></span></label>
+              <label className="notification-setting"><input type="checkbox" checked={notificationSettings.directMessages} onChange={event => setNotificationSettings(current => ({ ...current, directMessages: event.target.checked }))} /><span><b>Личные сообщения</b><small>Показывать всплывающие уведомления о новых ЛС</small></span></label>
+              <label className="notification-setting"><input type="checkbox" checked={notificationSettings.channelMessages} onChange={event => setNotificationSettings(current => ({ ...current, channelMessages: event.target.checked }))} /><span><b>Сообщения в каналах</b><small>Настройка уведомлений о сообщениях в каналах</small></span></label>
+              <label className="notification-setting"><input type="checkbox" checked={notificationSettings.soundEnabled} onChange={event => setNotificationSettings(current => ({ ...current, soundEnabled: event.target.checked }))} /><span><b>Звуковые уведомления</b><small>Включить звук при получении уведомления</small></span></label>
+              <label className="profile-field"><span>Звук уведомления</span><select value={notificationSettings.sound} onChange={event => setNotificationSettings(current => ({ ...current, sound: event.target.value as NotificationSettings['sound'] }))}><option value="soft">Мягкий</option><option value="chime">Колокольчик</option><option value="pop">Короткий сигнал</option></select></label>
+              <button type="button" className="profile-save-button" onClick={() => void saveNotificationSettings()} disabled={notificationSaving}>{notificationSaving ? 'Сохранение…' : 'Сохранить настройки уведомлений'}</button>
+            </div>
             <label className="profile-field">
               <span>Пользовательский статус</span>
               <input value={profileStatusDraft} onChange={event => setProfileStatusDraft(event.target.value)} maxLength={60} placeholder="Например: играю, не беспокоить..." />
