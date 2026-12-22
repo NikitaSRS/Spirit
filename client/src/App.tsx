@@ -251,14 +251,13 @@ export default function App() {
     const saved = localStorage.getItem('spirit-theme-preset')
     return themePresets.some(item => item.id === saved) ? saved as ThemePreset : 'violet'
   })
-  const [themeAccent, setThemeAccent] = useState(() => localStorage.getItem('spirit-theme-accent') || '')
   const [profileNameDraft, setProfileNameDraft] = useState('')
   const [profileBioDraft, setProfileBioDraft] = useState('')
   const [profileStatusDraft, setProfileStatusDraft] = useState('')
   const [profileSaving, setProfileSaving] = useState(false)
   useEffect(() => {
     const preset = themePresets.find(item => item.id === themePreset) || themePresets[0]
-    const accent = themeAccent || preset.accent
+    const accent = preset.accent
     const root = document.documentElement
     root.dataset.theme = themeMode
     root.style.setProperty('--purple', accent)
@@ -266,8 +265,7 @@ export default function App() {
     root.style.setProperty('--accent-soft', `color-mix(in srgb, ${accent} 14%, transparent)`)
     localStorage.setItem('spirit-theme-mode', themeMode)
     localStorage.setItem('spirit-theme-preset', themePreset)
-    localStorage.setItem('spirit-theme-accent', themeAccent)
-  }, [themeMode, themePreset, themeAccent])
+  }, [themeMode, themePreset])
   const [profileError, setProfileError] = useState('')
   const [myId, setMyId] = useState('')
   const [email, setEmail] = useState('')
@@ -2566,15 +2564,14 @@ function renderReactions(
                     <b>Цветовая тема</b>
                     <div className="theme-preset-grid">
                       {themePresets.map(item => (
-                        <button type="button" key={item.id} className={themePreset === item.id ? 'active' : ''} onClick={() => { setThemePreset(item.id); setThemeAccent('') }}>
+                        <button type="button" key={item.id} className={themePreset === item.id ? 'active' : ''} onClick={() => setThemePreset(item.id)}>
                           <i style={{ background: item.accent }} />
                           {item.name}
                         </button>
                       ))}
                     </div>
                   </div>
-                  <label className="theme-accent-control"><span><b>Акцентный цвет</b><small>Можно выбрать собственный оттенок</small></span><input type="color" value={themeAccent || (themePresets.find(item => item.id === themePreset)?.accent || '#9670f5')} onChange={event => setThemeAccent(event.target.value)} /></label>
-                  <button type="button" className="theme-reset-button" onClick={() => { setThemeMode('dark'); setThemePreset('violet'); setThemeAccent('') }}>Сбросить оформление</button>
+                  <button type="button" className="theme-reset-button" onClick={() => { setThemeMode('dark'); setThemePreset('violet') }}>Сбросить оформление</button>
                 </div>
                 <div className="profile-modal-actions">
                   <button type="button" className="profile-save-button" onClick={() => setShowProfileSettings(false)}>Готово</button>
