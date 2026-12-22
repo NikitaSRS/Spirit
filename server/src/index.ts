@@ -1837,6 +1837,19 @@ socket.on('disconnect', () => {
     }
   })
 
+  socket.on('channel:read', (payload: { channel?: string; messageId?: string }) => {
+    const channel = payload?.channel
+    const messageId = payload?.messageId
+    if (!channel || !messageId || socket.data.channel !== channel) return
+    const message = database.messages.find(item => item.id === messageId && item.channel === channel)
+    if (!message) return
+    account.channelReadMessageIds = {
+      ...(account.channelReadMessageIds || {}),
+      [channel]: messageId
+    }
+    saveDatabase()
+  })
+
   // =================================
   // ОТПРАВКА СООБЩЕНИЯ В КАНАЛ
   // =================================
@@ -1892,6 +1905,10 @@ socket.on('chat:send', (payload: {
   }
 
   database.messages.push(message)
+  account.channelReadMessageIds = {
+    ...(account.channelReadMessageIds || {}),
+    [channel]: message.id
+  }
 
   const channelMessages = database.messages.filter(
     item => item.channel === channel
