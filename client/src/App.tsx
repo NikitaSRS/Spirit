@@ -23,6 +23,15 @@ const defaultNotificationSettings: NotificationSettings = {
   sound: 'soft'
 }
 
+type ThemeMode = 'dark' | 'light'
+type ThemePreset = 'violet' | 'ocean' | 'forest' | 'rose'
+const themePresets: { id: ThemePreset; name: string; accent: string }[] = [
+  { id: 'violet', name: 'Аметист', accent: '#9670f5' },
+  { id: 'ocean', name: 'Океан', accent: '#4b9de8' },
+  { id: 'forest', name: 'Изумруд', accent: '#39ad83' },
+  { id: 'rose', name: 'Роза', accent: '#e879a9' }
+]
+
 type UserRole = 'admin' | 'member'
 type ViewMode = 'server' | 'dms'
 
@@ -236,11 +245,29 @@ export default function App() {
   const [avatarUploading, setAvatarUploading] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
   const [showProfileSettings, setShowProfileSettings] = useState(false)
-  const [settingsTab, setSettingsTab] = useState<'profile' | 'notifications'>('profile')
+  const [settingsTab, setSettingsTab] = useState<'profile' | 'notifications' | 'themes'>('profile')
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => localStorage.getItem('spirit-theme-mode') === 'light' ? 'light' : 'dark')
+  const [themePreset, setThemePreset] = useState<ThemePreset>(() => {
+    const saved = localStorage.getItem('spirit-theme-preset')
+    return themePresets.some(item => item.id === saved) ? saved as ThemePreset : 'violet'
+  })
+  const [themeAccent, setThemeAccent] = useState(() => localStorage.getItem('spirit-theme-accent') || '')
   const [profileNameDraft, setProfileNameDraft] = useState('')
   const [profileBioDraft, setProfileBioDraft] = useState('')
   const [profileStatusDraft, setProfileStatusDraft] = useState('')
   const [profileSaving, setProfileSaving] = useState(false)
+  useEffect(() => {
+    const preset = themePresets.find(item => item.id === themePreset) || themePresets[0]
+    const accent = themeAccent || preset.accent
+    const root = document.documentElement
+    root.dataset.theme = themeMode
+    root.style.setProperty('--purple', accent)
+    root.style.setProperty('--purple-light', accent)
+    root.style.setProperty('--accent-soft', accent + '22')
+    localStorage.setItem('spirit-theme-mode', themeMode)
+    localStorage.setItem('spirit-theme-preset', themePreset)
+    localStorage.setItem('spirit-theme-accent', themeAccent)
+  }, [themeMode, themePreset, themeAccent])
   const [profileError, setProfileError] = useState('')
   const [myId, setMyId] = useState('')
   const [email, setEmail] = useState('')
@@ -935,7 +962,7 @@ export default function App() {
     setProfileNameDraft(name)
     setProfileBioDraft(bio)
     setProfileStatusDraft(customStatus)
-    setSettingsTab('notifications')
+    setSettingsTab('profile')
     setProfileError('')
     setShowProfileSettings(true)
   }
@@ -2483,6 +2510,7 @@ function renderReactions(
             <div className="settings-tabs" role="tablist" aria-label="Разделы настроек">
               <button type="button" role="tab" aria-selected={settingsTab === 'profile'} className={settingsTab === 'profile' ? 'active' : ''} onClick={() => setSettingsTab('profile')}>Профиль</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'notifications'} className={settingsTab === 'notifications' ? 'active' : ''} onClick={() => setSettingsTab('notifications')}>Уведомления</button>
+              <button type="button" role="tab" aria-selected={settingsTab === 'themes'} className={settingsTab === 'themes' ? 'active' : ''} onClick={() => setSettingsTab('themes')}>Темы</button>
             </div>
             {settingsTab === 'profile' ? (
               <>
@@ -2506,7 +2534,7 @@ function renderReactions(
                   <button type="submit" className="profile-save-button" disabled={profileSaving}>{profileSaving ? 'Сохранение...' : 'Сохранить профиль'}</button>
                 </div>
               </>
-            ) : (
+            ) : settingsTab === 'notifications' ? (
               <>
                 <div className="settings-panel-intro"><b>Управление уведомлениями</b><span>Выбери, о каких событиях Spirit будет сообщать.</span></div>
                 <div className="notification-settings-section">
@@ -2521,6 +2549,35 @@ function renderReactions(
                 <div className="profile-modal-actions">
                   <button type="button" className="profile-cancel-button" onClick={() => setShowProfileSettings(false)}>Закрыть</button>
                   <button type="button" className="profile-save-button" onClick={() => void saveNotificationSettings()} disabled={notificationSaving}>{notificationSaving ? 'Сохранение…' : 'Сохранить настройки'}</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="settings-panel-intro"><b>Оформление Spirit</b><span>Настрой внешний вид приложения. Выбор сохраняется на этом устройстве.</span></div>
+                <div className="theme-settings-section">
+                  <div className="theme-setting-group">
+                    <b>Режим</b>
+                    <div className="theme-choice-row">
+                      <button type="button" className={themeMode === 'dark' ? 'active' : ''} onClick={() => setThemeMode('dark')}>Тёмная</button>
+                      <button type="button" className={themeMode === 'light' ? 'active' : ''} onClick={() => setThemeMode('light')}>Светлая</button>
+                    </div>
+                  </div>
+                  <div className="theme-setting-group">
+                    <b>Цветовая тема</b>
+                    <div className="theme-preset-grid">
+                      {themePresets.map(item => (
+                        <button type="button" key={item.id} className={themePreset === item.id ? 'active' : ''} onClick={() => { setThemePreset(item.id); setThemeAccent('') }}>
+                          <i style={{ background: item.accent }} />
+                          {item.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <label className="theme-accent-control"><span><b>Акцентный цвет</b><small>Можно выбрать собственный оттенок</small></span><input type="color" value={themeAccent || (themePresets.find(item => item.id === themePreset)?.accent || '#9670f5')} onChange={event => setThemeAccent(event.target.value)} /></label>
+                  <button type="button" className="theme-reset-button" onClick={() => { setThemeMode('dark'); setThemePreset('violet'); setThemeAccent('') }}>Сбросить оформление</button>
+                </div>
+                <div className="profile-modal-actions">
+                  <button type="button" className="profile-save-button" onClick={() => setShowProfileSettings(false)}>Готово</button>
                 </div>
               </>
             )}
