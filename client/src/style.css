@@ -3189,3 +3189,102 @@ button:disabled {
   font-size: 10px;
   line-height: 1.4;
 }
+
+
+/* Spirit 1.7.6 Vega — About */
+.about-app {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 2px 1px 4px;
+  color: var(--text);
+}
+.about-app-brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 17px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-light);
+}
+.about-app-logo {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  border-radius: 15px;
+  color: white;
+  background: linear-gradient(145deg, var(--purple-light), var(--purple));
+  box-shadow: 0 7px 22px color-mix(in srgb, var(--purple) 25%, transparent);
+  font-size: 27px;
+  font-weight: 800;
+}
+.about-app-brand h3 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+.about-app-brand span,
+.about-app-version span,
+.about-app-version small,
+.about-app-details span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.about-app-version {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+.about-app-version b {
+  color: var(--purple);
+  font-size: 20px;
+}
+.about-app-description {
+  padding: 0 2px;
+}
+.about-app-description > b {
+  font-size: 13px;
+}
+.about-app-description p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.about-app-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.about-app-details > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 13px;
+  background: var(--panel-light);
+}
+.about-app-details > div + div {
+  border-top: 1px solid var(--border);
+}
+.about-app-details b {
+  max-width: 65%;
+  color: var(--text);
+  font-size: 11px;
+  text-align: right;
+}
+.about-app-footer {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
