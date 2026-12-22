@@ -235,6 +235,7 @@ export default function App() {
   const [avatarUploading, setAvatarUploading] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
   const [showProfileSettings, setShowProfileSettings] = useState(false)
+  const [settingsTab, setSettingsTab] = useState<'profile' | 'notifications'>('profile')
   const [profileNameDraft, setProfileNameDraft] = useState('')
   const [profileBioDraft, setProfileBioDraft] = useState('')
   const [profileStatusDraft, setProfileStatusDraft] = useState('')
@@ -909,9 +910,16 @@ export default function App() {
   }
 
   function openProfileSettings() {
+    setSettingsTab('profile')
     setProfileNameDraft(name)
     setProfileBioDraft(bio)
     setProfileStatusDraft(customStatus)
+    setProfileError('')
+    setShowProfileSettings(true)
+  }
+
+  function openGeneralSettings() {
+    setSettingsTab('notifications')
     setProfileError('')
     setShowProfileSettings(true)
   }
@@ -2407,55 +2415,55 @@ function renderReactions(
 
       {showProfileSettings && (
         <div className="profile-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setShowProfileSettings(false) }}>
-          <form className="profile-modal" onSubmit={saveProfile}>
+          <form className="profile-modal settings-modal" onSubmit={saveProfile}>
             <div className="profile-modal-heading">
-              <div>
-                <h2>Настройки профиля</h2>
-                <p>Как тебя видят другие участники Spirit</p>
-              </div>
+              <div><h2>Настройки Spirit</h2><p>Персональные параметры и уведомления</p></div>
               <button type="button" className="icon-button" onClick={() => setShowProfileSettings(false)} aria-label="Закрыть">×</button>
             </div>
-            <div className="profile-avatar-editor">
-              <AvatarImage url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar profile-avatar-preview" />
-              <div className="profile-avatar-actions">
-                <b>Аватар профиля</b>
-                <small>PNG, JPG, GIF или WebP · до 5 МБ</small>
-                <div>
-                  <button type="button" className="profile-cancel-button" onClick={() => avatarInputRef.current?.click()} disabled={avatarUploading}>{avatarUploading ? 'Загрузка…' : 'Выбрать изображение'}</button>
-                  {avatarUrl && <button type="button" className="profile-cancel-button" onClick={removeAvatar} disabled={avatarUploading}>Удалить</button>}
+            <div className="settings-tabs" role="tablist" aria-label="Разделы настроек">
+              <button type="button" role="tab" aria-selected={settingsTab === 'profile'} className={settingsTab === 'profile' ? 'active' : ''} onClick={() => setSettingsTab('profile')}>Профиль</button>
+              <button type="button" role="tab" aria-selected={settingsTab === 'notifications'} className={settingsTab === 'notifications' ? 'active' : ''} onClick={() => setSettingsTab('notifications')}>Уведомления</button>
+            </div>
+            {settingsTab === 'profile' ? (
+              <>
+                <div className="profile-avatar-editor">
+                  <AvatarImage url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar profile-avatar-preview" />
+                  <div className="profile-avatar-actions">
+                    <b>Аватар профиля</b><small>PNG, JPG, GIF или WebP · до 5 МБ</small>
+                    <div>
+                      <button type="button" className="profile-cancel-button" onClick={() => avatarInputRef.current?.click()} disabled={avatarUploading}>{avatarUploading ? 'Загрузка…' : 'Выбрать изображение'}</button>
+                      {avatarUrl && <button type="button" className="profile-cancel-button" onClick={removeAvatar} disabled={avatarUploading}>Удалить</button>}
+                    </div>
+                    <input ref={avatarInputRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={event => void uploadAvatar(event.target.files?.[0])} />
+                  </div>
                 </div>
-                <input ref={avatarInputRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={event => void uploadAvatar(event.target.files?.[0])} />
-              </div>
-            </div>
-            <label className="profile-field">
-              <span>Никнейм</span>
-              <input value={profileNameDraft} onChange={event => setProfileNameDraft(event.target.value)} minLength={2} maxLength={24} required />
-              <small>От 2 до 24 символов</small>
-            </label>
-            <label className="profile-field">
-              <span>О себе</span>
-              <textarea value={profileBioDraft} onChange={event => setProfileBioDraft(event.target.value)} maxLength={160} rows={3} placeholder="Расскажи немного о себе..." />
-              <small>{profileBioDraft.length}/160</small>
-            </label>
-            <div className="notification-settings-section">
-              <div className="notification-settings-title">Уведомления</div>
-              <label className="notification-setting"><input type="checkbox" checked={notificationSettings.enabled} onChange={event => setNotificationSettings(current => ({ ...current, enabled: event.target.checked }))} /><span><b>Все уведомления</b><small>Главный переключатель уведомлений Spirit</small></span></label>
-              <label className="notification-setting"><input type="checkbox" checked={notificationSettings.directMessages} onChange={event => setNotificationSettings(current => ({ ...current, directMessages: event.target.checked }))} /><span><b>Личные сообщения</b><small>Показывать всплывающие уведомления о новых ЛС</small></span></label>
-              <label className="notification-setting"><input type="checkbox" checked={notificationSettings.channelMessages} onChange={event => setNotificationSettings(current => ({ ...current, channelMessages: event.target.checked }))} /><span><b>Сообщения в каналах</b><small>Настройка уведомлений о сообщениях в каналах</small></span></label>
-              <label className="notification-setting"><input type="checkbox" checked={notificationSettings.soundEnabled} onChange={event => setNotificationSettings(current => ({ ...current, soundEnabled: event.target.checked }))} /><span><b>Звуковые уведомления</b><small>Включить звук при получении уведомления</small></span></label>
-              <label className="profile-field"><span>Звук уведомления</span><select value={notificationSettings.sound} onChange={event => setNotificationSettings(current => ({ ...current, sound: event.target.value as NotificationSettings['sound'] }))}><option value="soft">Мягкий</option><option value="chime">Колокольчик</option><option value="pop">Короткий сигнал</option></select></label>
-              <button type="button" className="profile-save-button" onClick={() => void saveNotificationSettings()} disabled={notificationSaving}>{notificationSaving ? 'Сохранение…' : 'Сохранить настройки уведомлений'}</button>
-            </div>
-            <label className="profile-field">
-              <span>Пользовательский статус</span>
-              <input value={profileStatusDraft} onChange={event => setProfileStatusDraft(event.target.value)} maxLength={60} placeholder="Например: играю, не беспокоить..." />
-              <small>{profileStatusDraft.length}/60</small>
-            </label>
-            {profileError && <p className="profile-form-error">{profileError}</p>}
-            <div className="profile-modal-actions">
-              <button type="button" className="profile-cancel-button" onClick={() => setShowProfileSettings(false)}>Отмена</button>
-              <button type="submit" className="profile-save-button" disabled={profileSaving}>{profileSaving ? 'Сохранение...' : 'Сохранить'}</button>
-            </div>
+                <label className="profile-field"><span>Никнейм</span><input value={profileNameDraft} onChange={event => setProfileNameDraft(event.target.value)} minLength={2} maxLength={24} required /><small>От 2 до 24 символов</small></label>
+                <label className="profile-field"><span>О себе</span><textarea value={profileBioDraft} onChange={event => setProfileBioDraft(event.target.value)} maxLength={160} rows={3} placeholder="Расскажи немного о себе..." /><small>{profileBioDraft.length}/160</small></label>
+                <label className="profile-field"><span>Пользовательский статус</span><input value={profileStatusDraft} onChange={event => setProfileStatusDraft(event.target.value)} maxLength={60} placeholder="Например: играю, не беспокоить..." /><small>{profileStatusDraft.length}/60</small></label>
+                {profileError && <p className="profile-form-error">{profileError}</p>}
+                <div className="profile-modal-actions">
+                  <button type="button" className="profile-cancel-button" onClick={() => setShowProfileSettings(false)}>Отмена</button>
+                  <button type="submit" className="profile-save-button" disabled={profileSaving}>{profileSaving ? 'Сохранение...' : 'Сохранить профиль'}</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="settings-panel-intro"><b>Управление уведомлениями</b><span>Выбери, о каких событиях Spirit будет сообщать.</span></div>
+                <div className="notification-settings-section">
+                  <label className="notification-setting"><input type="checkbox" checked={notificationSettings.enabled} onChange={event => setNotificationSettings(current => ({ ...current, enabled: event.target.checked }))} /><span><b>Все уведомления</b><small>Главный переключатель уведомлений Spirit</small></span></label>
+                  <label className="notification-setting"><input type="checkbox" checked={notificationSettings.directMessages} onChange={event => setNotificationSettings(current => ({ ...current, directMessages: event.target.checked }))} /><span><b>Личные сообщения</b><small>Показывать уведомления о новых личных сообщениях</small></span></label>
+                  <label className="notification-setting"><input type="checkbox" checked={notificationSettings.channelMessages} onChange={event => setNotificationSettings(current => ({ ...current, channelMessages: event.target.checked }))} /><span><b>Сообщения в каналах</b><small>Уведомления о новых сообщениях в каналах</small></span></label>
+                  <div className="settings-section-divider" />
+                  <label className="notification-setting"><input type="checkbox" checked={notificationSettings.soundEnabled} onChange={event => setNotificationSettings(current => ({ ...current, soundEnabled: event.target.checked }))} /><span><b>Звуковые уведомления</b><small>Воспроизводить звук при входящем уведомлении</small></span></label>
+                  <label className="profile-field"><span>Звук уведомления</span><select value={notificationSettings.sound} onChange={event => setNotificationSettings(current => ({ ...current, sound: event.target.value as NotificationSettings['sound'] }))}><option value="soft">Мягкий</option><option value="chime">Колокольчик</option><option value="pop">Короткий сигнал</option></select></label>
+                </div>
+                {profileError && <p className="profile-form-error">{profileError}</p>}
+                <div className="profile-modal-actions">
+                  <button type="button" className="profile-cancel-button" onClick={() => setShowProfileSettings(false)}>Закрыть</button>
+                  <button type="button" className="profile-save-button" onClick={() => void saveNotificationSettings()} disabled={notificationSaving}>{notificationSaving ? 'Сохранение…' : 'Сохранить настройки'}</button>
+                </div>
+              </>
+            )}
           </form>
         </div>
       )}
