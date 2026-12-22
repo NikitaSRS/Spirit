@@ -2352,3 +2352,328 @@ button:disabled {
     animation: none;
   }
 }
+
+
+/* ========================================
+   SPIRIT 1.7.3 — RESPONSIVE POLISH
+======================================== */
+
+/* Keep the three-column desktop layout stable as the window narrows. */
+.rail {
+  flex-shrink: 0;
+}
+
+.sidebar,
+.members,
+.chat-area {
+  min-width: 0;
+}
+
+.workspace-switch b,
+.channel,
+.dm-channel,
+.member-copy,
+.message-meta b,
+.channel-heading b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.message-meta {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.message-inline-actions {
+  max-width: 100%;
+}
+
+.message-inline-actions button {
+  white-space: nowrap;
+}
+
+.message-context-menu,
+.presence-menu {
+  max-width: calc(100vw - 20px);
+}
+
+@media (max-width: 900px) {
+  .rail {
+    flex-basis: 62px;
+    width: 62px;
+  }
+
+  .sidebar {
+    flex: 0 1 220px;
+    width: 220px;
+  }
+
+  .members {
+    flex: 0 1 170px;
+    width: 170px;
+  }
+
+  .topbar {
+    gap: 10px;
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .messages {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .composer-wrap {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  .members {
+    display: none;
+  }
+
+  .sidebar {
+    flex: 0 1 205px;
+    width: 205px;
+  }
+
+  .message {
+    gap: 9px;
+  }
+
+  .message-inline-actions {
+    position: static;
+    margin-left: auto;
+  }
+
+  .message-meta {
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .rail {
+    flex: 0 0 48px;
+    width: 48px;
+    gap: 9px;
+    padding-right: 3px;
+    padding-left: 3px;
+  }
+
+  .rail-logo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .rail-button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .sidebar {
+    flex: 0 0 clamp(126px, 34vw, 170px);
+    width: clamp(126px, 34vw, 170px);
+  }
+
+  .workspace-switch {
+    gap: 7px;
+    min-height: 62px;
+    padding-right: 7px;
+    padding-left: 7px;
+  }
+
+  .mini-mark {
+    flex-basis: 30px;
+    width: 30px;
+    height: 30px;
+  }
+
+  .workspace-switch b {
+    font-size: 12px;
+  }
+
+  .sidebar-scroll {
+    padding: 14px 6px;
+  }
+
+  .section-label {
+    gap: 4px;
+    margin-right: 3px;
+    margin-left: 3px;
+    font-size: 9px;
+    letter-spacing: .6px;
+  }
+
+  .channel,
+  .dm-channel {
+    gap: 6px;
+    padding-right: 6px;
+    padding-left: 6px;
+    font-size: 11px;
+  }
+
+  .profile-bar {
+    gap: 5px;
+    min-height: 62px;
+    padding-right: 5px;
+    padding-left: 5px;
+  }
+
+  .profile-bar > .avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .profile-copy {
+    gap: 3px;
+  }
+
+  .profile-name-line b {
+    max-width: 100%;
+    font-size: 11px;
+  }
+
+  .presence-current {
+    max-width: 100%;
+    font-size: 9px;
+  }
+
+  .topbar {
+    min-width: 0;
+    height: 58px;
+    padding-right: 9px;
+    padding-left: 10px;
+  }
+
+  .channel-heading {
+    flex: 1;
+    gap: 7px;
+  }
+
+  .channel-heading b {
+    font-size: 12px;
+  }
+
+  .hash-icon {
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+  }
+
+  .top-actions {
+    flex: 0 0 auto;
+    gap: 0;
+  }
+
+  .messages {
+    padding: 14px 10px;
+  }
+
+  .message {
+    gap: 7px;
+    margin-right: -5px;
+    margin-left: -5px;
+    padding: 9px 5px;
+  }
+
+  .message .avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .message-meta {
+    gap: 6px;
+  }
+
+  .message-meta b {
+    font-size: 12px;
+  }
+
+  .message-meta time {
+    font-size: 9px;
+  }
+
+  .message-inline-actions {
+    gap: 2px;
+  }
+
+  .message-inline-actions button {
+    min-width: 28px;
+    padding-right: 5px;
+    padding-left: 5px;
+    font-size: 10px;
+  }
+
+  .message-body p {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .composer-wrap {
+    padding: 7px 7px 9px;
+  }
+
+  .composer {
+    min-width: 0;
+  }
+
+  .composer input,
+  .composer textarea {
+    min-width: 0;
+  }
+
+  .message-context-menu {
+    right: 0;
+    width: min(220px, calc(100vw - 64px));
+  }
+
+  .search-modal {
+    width: calc(100vw - 20px);
+    max-width: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .rail {
+    flex-basis: 42px;
+    width: 42px;
+  }
+
+  .rail-button {
+    width: 32px;
+    height: 32px;
+  }
+
+  .sidebar {
+    flex-basis: 122px;
+    width: 122px;
+  }
+
+  .workspace-switch {
+    gap: 5px;
+  }
+
+  .mini-mark {
+    flex-basis: 26px;
+    width: 26px;
+    height: 26px;
+  }
+
+  .section-label {
+    font-size: 8px;
+  }
+
+  .top-actions .icon-button {
+    width: 27px;
+    height: 30px;
+  }
+
+  .message-inline-actions button {
+    min-width: 25px;
+    padding-right: 3px;
+    padding-left: 3px;
+  }
+}
