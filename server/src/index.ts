@@ -902,7 +902,10 @@ app.get('/api/attachments/:attachmentId', (req, res) => {
     attachment.ownerId === account.id ||
     (
       attachment.targetType === 'dm' &&
-      attachment.targetId === account.id
+      database.directMessages.some(message =>
+        (message.fromId === account.id || message.toId === account.id) &&
+        (message.attachments || []).some(file => file.id === attachment.id)
+      )
     ) ||
     (
       attachment.targetType === 'channel' &&
@@ -979,7 +982,7 @@ app.get('/api/attachment-history', (req, res) => {
           authorName: message.fromName,
           otherUserId: message.fromId === account.id ? message.toId : message.fromId,
           otherUserName: database.accounts.find(user => user.id === (message.fromId === account.id ? message.toId : message.fromId))?.name || 'пользователь',
-          createdAt: message.createdAt || ''
+          createdAt: message.createdAt || database.attachments.find(attachment => attachment.id === file.id)?.createdAt || ''
         })))
 
   items.sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''))
