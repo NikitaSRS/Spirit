@@ -65,6 +65,7 @@ type Account = {
   customStatus?: string
   presenceStatus?: 'online' | 'dnd' | 'away' | 'invisible'
   notificationSettings?: NotificationSettings
+  channelReadMessageIds?: Record<string, string>
   avatarStoredName?: string
   avatarMimeType?: string
   role: 'admin' | 'member'
@@ -176,6 +177,7 @@ function loadDatabase(): Database {
           ...defaultNotificationSettings,
           ...(account.notificationSettings || {})
         },
+        channelReadMessageIds: account.channelReadMessageIds || {},
         role: account.email?.toLowerCase() === ADMIN_EMAIL
           ? 'admin'
           : 'member'
@@ -1811,11 +1813,28 @@ socket.on('disconnect', () => {
     const history = database.messages.filter(
       message => message.channel === channel
     )
+    const readMessageId = account.channelReadMessageIds?.[channel]
+    const readIndex = readMessageId
+      ? history.findIndex(message => message.id === readMessageId)
+      : -1
+    const unreadMessageId = readIndex >= 0
+      ? history[readIndex + 1]?.id || null
+      : null
 
     socket.emit('channel:history', {
       channel,
-      messages: history
+      messages: history,
+      unreadMessageId
     })
+
+    const latestMessage = history[history.length - 1]
+    if (latestMessage) {
+      account.channelReadMessageIds = {
+        ...(account.channelReadMessageIds || {}),
+        [channel]: latestMessage.id
+      }
+      saveDatabase()
+    }
   })
 
   // =================================
