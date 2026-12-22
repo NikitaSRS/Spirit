@@ -92,6 +92,8 @@ type ChatMessage = {
   createdAt?: string
   channel: string
   editedAt?: string | null
+  pinnedAt?: string | null
+  pinnedBy?: string | null
   reactions?: Reaction[]
   replyTo?: MessageReply | null
   attachments?: MessageAttachment[]
@@ -204,6 +206,8 @@ function loadDatabase(): Database {
           ? message.channel
           : 'general',
         editedAt: message.editedAt || null,
+        pinnedAt: message.pinnedAt || null,
+        pinnedBy: message.pinnedBy || undefined,
         reactions: Array.isArray(message.reactions)
           ? message.reactions
           : [],
@@ -1258,6 +1262,44 @@ app.delete('/api/messages/:messageId', async (req, res) => {
   emitChannelMessageDelete(message.channel, message.id)
 
   res.json({ ok: true })
+})
+
+// ================================
+// ЗАКРЕПЛЕНИЕ СООБЩЕНИЙ КАНАЛОВ
+// ================================
+
+app.patch('/api/messages/:messageId/pin', (req, res) => {
+  const account = getRequestAccount(req)
+
+  if (!account) {
+    return res.status(401).json({ error: 'Необходима авторизация' })
+  }
+
+  const message = database.messages.find(item => item.id === req.params.messageId)
+  if (!message) {
+    return res.status(404).json({ error: 'Сообщение не найдено' })
+  }
+
+  const pinned = req.body?.pinned
+  if (typeof pinned !== 'boolean') {
+    return res.status(400).json({ error: 'Некорректное действие' })
+  }
+
+  if (pinned) {
+    const channelPins = database.messages.filter(item => item.channel === message.channel && item.pinnedAt)
+    if (!message.pinnedAt && channelPins.length >= 50) {
+      return res.status(400).json({ error: 'В канале может быть не более 50 закреплённых сообщений' })
+    }
+    message.pinnedAt = new Date().toISOString()
+    message.pinnedBy = account.id
+  } else {
+    message.pinnedAt = null
+    message.pinnedBy = undefined
+  }
+
+  saveDatabase()
+  emitChannelMessageUpdate(message)
+  res.json({ message })
 })
 
 // ================================
