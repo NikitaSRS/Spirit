@@ -728,28 +728,37 @@ button:disabled {
 }
 
 .members-title {
-  margin-bottom: 27px;
-  color: #a69cb5;
-  font-size: 10px;
+  margin-bottom: 22px;
+  color: #c1b4d8;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 1.1px;
+  letter-spacing: 1.15px;
 }
 
 .member-section {
-  margin-bottom: 14px;
-  color: #777084;
-  font-size: 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 10px;
+  color: #a99fba;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 1px;
+  letter-spacing: 0.7px;
 }
 
 .member {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 45px;
-  color: #c7bfd2;
-  font-size: 12px;
+  min-height: 47px;
+  padding: 4px 6px;
+  border-radius: 9px;
+  color: #ded7e9;
+  font-size: 13px;
+  transition: background 0.15s ease;
+}
+.member:hover {
+  background: #ffffff08;
 }
 
 .member > span {
@@ -759,8 +768,9 @@ button:disabled {
 }
 
 .member > span small {
-  color: #9a82e5;
+  color: #b49aff;
   font-size: 10px;
+  font-weight: 500;
 }
 
 .small-avatar {
@@ -1630,9 +1640,11 @@ button:disabled {
 
 /* Spirit 1.5.3 — presence selector */
 .presence-select {
-  width: 104px;
-  min-width: 104px;
-  padding: 6px 5px;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 5px;
+  padding: 5px 7px;
   border: 1px solid #ffffff12;
   border-radius: 7px;
   outline: none;
