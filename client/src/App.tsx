@@ -2843,16 +2843,18 @@ function renderReactions(
             В СЕТИ — {users.length}
           </div>
 
-          <div className="member" style={{ cursor: 'default' }}>
-            <div style={{ position: 'relative' }}>
-              <AvatarImage url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar small-avatar" />
-              <i className={`avatar-presence-dot ${presenceStatus}`} />
+          {presenceStatus !== 'invisible' && (
+            <div className="member" style={{ cursor: 'default' }}>
+              <div style={{ position: 'relative' }}>
+                <AvatarImage url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar small-avatar" />
+                <i className={`avatar-presence-dot ${presenceStatus}`} />
+              </div>
+              <span>
+                {name}
+                <small>это ты</small>
+              </span>
             </div>
-            <span>
-              {name}
-              <small>это ты</small>
-            </span>
-          </div>
+          )}
 
           {dmUsers.filter(user => user.online).map(user => (
             <button className="member" key={user.id} onClick={() => openDm(user)}
@@ -2868,8 +2870,21 @@ function renderReactions(
 
           <div className="member-section offline-section">
             <i className="member-section-dot offline" />
-            НЕ В СЕТИ — {dmUsers.filter(user => !user.online).length}
+            НЕ В СЕТИ — {dmUsers.filter(user => !user.online).length + (presenceStatus === 'invisible' ? 1 : 0)}
           </div>
+
+          {presenceStatus === 'invisible' && (
+            <div className="member offline-member" style={{ cursor: 'default' }}>
+              <div style={{ position: 'relative' }}>
+                <AvatarImage url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar small-avatar" />
+                <i className="avatar-presence-dot offline" />
+              </div>
+              <span>
+                {name}
+                <small>это ты</small>
+              </span>
+            </div>
+          )}
 
           {dmUsers.filter(user => !user.online).map(user => (
             <button className="member offline-member" key={user.id} onClick={() => openDm(user)}
