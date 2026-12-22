@@ -2899,3 +2899,141 @@ button:disabled {
   .theme-preset-grid { grid-template-columns: 1fr 1fr; }
   .theme-settings-section { padding: 11px; }
 }
+
+
+/* Light theme readability pass: replace dark surfaces and enforce contrast. */
+:root[data-theme="light"] .rail {
+  background: #171420;
+  border-color: #171420;
+}
+:root[data-theme="light"] .sidebar,
+:root[data-theme="light"] .members,
+:root[data-theme="light"] .chat-area,
+:root[data-theme="light"] .messages,
+:root[data-theme="light"] .topbar,
+:root[data-theme="light"] .composer-wrap,
+:root[data-theme="light"] .profile-bar,
+:root[data-theme="light"] .workspace-switch,
+:root[data-theme="light"] .sidebar-scroll,
+:root[data-theme="light"] .member-section,
+:root[data-theme="light"] .profile-modal,
+:root[data-theme="light"] .search-modal,
+:root[data-theme="light"] .message-context-menu {
+  color: var(--text);
+  background-color: var(--panel);
+  border-color: var(--border);
+}
+:root[data-theme="light"] .sidebar-promo,
+:root[data-theme="light"] .welcome-card,
+:root[data-theme="light"] .notification-settings-section,
+:root[data-theme="light"] .theme-settings-section {
+  color: var(--text);
+  background: var(--panel-light);
+  border-color: var(--border);
+}
+:root[data-theme="light"] .sidebar-promo b,
+:root[data-theme="light"] .sidebar-promo p,
+:root[data-theme="light"] .workspace-switch b,
+:root[data-theme="light"] .workspace-switch small,
+:root[data-theme="light"] .section-label,
+:root[data-theme="light"] .channel,
+:root[data-theme="light"] .dm-channel,
+:root[data-theme="light"] .voice-label,
+:root[data-theme="light"] .voice-hint,
+:root[data-theme="light"] .profile-copy,
+:root[data-theme="light"] .profile-name-line,
+:root[data-theme="light"] .members-title,
+:root[data-theme="light"] .member,
+:root[data-theme="light"] .member-copy,
+:root[data-theme="light"] .member-name-line,
+:root[data-theme="light"] .member-note,
+:root[data-theme="light"] .message-meta,
+:root[data-theme="light"] .message-body,
+:root[data-theme="light"] .channel-heading,
+:root[data-theme="light"] .channel-heading b,
+:root[data-theme="light"] .channel-heading small,
+:root[data-theme="light"] .composer-foot,
+:root[data-theme="light"] .profile-modal-heading,
+:root[data-theme="light"] .profile-field,
+:root[data-theme="light"] .notification-setting,
+:root[data-theme="light"] .settings-panel-intro,
+:root[data-theme="light"] .search-result,
+:root[data-theme="light"] .search-result-text,
+:root[data-theme="light"] .search-result-meta,
+:root[data-theme="light"] .search-result-time,
+:root[data-theme="light"] .search-feedback {
+  color: var(--text);
+}
+:root[data-theme="light"] .channel,
+:root[data-theme="light"] .dm-channel,
+:root[data-theme="light"] .member,
+:root[data-theme="light"] .search-result,
+:root[data-theme="light"] .presence-menu,
+:root[data-theme="light"] .message-context-menu button {
+  background-color: transparent;
+}
+:root[data-theme="light"] .channel.selected,
+:root[data-theme="light"] .rail-button.active {
+  color: var(--purple);
+  background: var(--accent-soft);
+}
+:root[data-theme="light"] .channel:hover,
+:root[data-theme="light"] .dm-channel:hover,
+:root[data-theme="light"] .member:hover,
+:root[data-theme="light"] .search-result:hover,
+:root[data-theme="light"] .message-context-menu button:hover {
+  background: var(--panel-hover);
+}
+:root[data-theme="light"] .composer {
+  color: var(--text);
+  background: var(--panel-light);
+  border-color: var(--border);
+}
+:root[data-theme="light"] .composer input,
+:root[data-theme="light"] .composer textarea,
+:root[data-theme="light"] .profile-field input,
+:root[data-theme="light"] .profile-field textarea,
+:root[data-theme="light"] .profile-field select,
+:root[data-theme="light"] .global-search-form input,
+:root[data-theme="light"] .search-filters input,
+:root[data-theme="light"] .search-filters select {
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--border);
+}
+:root[data-theme="light"] input::placeholder,
+:root[data-theme="light"] textarea::placeholder {
+  color: #81798d;
+  opacity: 1;
+}
+:root[data-theme="light"] .presence-menu {
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--border);
+  box-shadow: 0 8px 24px #29233320;
+}
+:root[data-theme="light"] .presence-menu button,
+:root[data-theme="light"] .message-context-menu button {
+  color: var(--text);
+}
+:root[data-theme="light"] .message-context-menu button:hover,
+:root[data-theme="light"] .presence-menu button:hover {
+  background: var(--panel-hover);
+}
+:root[data-theme="light"] .message-context-menu,
+:root[data-theme="light"] .profile-modal,
+:root[data-theme="light"] .search-modal {
+  box-shadow: 0 14px 40px #29233324;
+}
+:root[data-theme="light"] .unread-divider,
+:root[data-theme="light"] .search-result-focused {
+  background: var(--accent-soft);
+  border-color: var(--purple);
+}
+:root[data-theme="light"] .message-pinned-label,
+:root[data-theme="light"] .member-admin-star {
+  color: var(--purple);
+}
+:root[data-theme="light"] .theme-settings-section {
+  background: var(--panel-light);
+}
