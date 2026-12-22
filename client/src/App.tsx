@@ -2376,12 +2376,10 @@ function renderReactions(
           <AvatarImage url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} />
 
           <div className="profile-copy">
-            <b>{name}</b>
-            <small>
-              {role === 'admin' ? 'Администратор' : 'Участник'}
-              {' · '}
-              {customStatus || (connected ? 'В сети' : 'Подключение...')}
-            </small>
+            <div className="profile-name-line">
+              <b>{name}</b>
+              <small>{customStatus || (connected ? 'В сети' : 'Подключение...')}</small>
+            </div>
             <select className="presence-select" aria-label="Статус присутствия" title="Статус присутствия" value={presenceStatus} disabled={!connected} onChange={event => {
               const value = event.target.value as 'online' | 'dnd' | 'away' | 'invisible'
               setPresenceStatus(value)
@@ -2669,7 +2667,7 @@ function renderReactions(
                       )}
                       
                       {editingDmId !== message.id && (
-                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, marginTop: 6 }}>
+                        <div className="message-inline-actions">
                           <button
                             type="button"
                             onClick={() => {
@@ -2895,7 +2893,7 @@ function renderReactions(
                     )}
 
                     {!m.system && editingChannelId !== m.id && (
-                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, marginTop: 6 }}>
+                      <div className="message-inline-actions">
                         <button
                           type="button"
                           onClick={() => {
