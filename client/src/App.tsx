@@ -2274,7 +2274,7 @@ function renderReactions(
                         key={user.id}
                         className={`channel dm-channel ${activeDmUser?.id === user.id ? 'selected' : ''}`}
                         onClick={() => openDm(user)}
-                        style={{ width: '100%', alignItems: 'center', minHeight: 48 }}
+                        style={{ width: '100%', alignItems: 'center' }}
                       >
                         <span style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
                           <AvatarImage
@@ -2282,7 +2282,7 @@ function renderReactions(
                             token={localStorage.getItem('spirit-token') || ''}
                             fallback={user.name}
                             className="avatar"
-                            style={{ width: 28, height: 28, minWidth: 28, fontSize: 12 }}
+                            style={{ width: 26, height: 26, minWidth: 26, fontSize: 11 }}
                           />
                           <i
                             className={`avatar-presence-dot ${user.presenceStatus || (user.online ? 'online' : 'invisible')}`}
