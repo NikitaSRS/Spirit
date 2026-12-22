@@ -1568,3 +1568,61 @@ button:disabled {
   opacity: 0.6;
   cursor: wait;
 }
+
+
+/* Spirit 1.5.2 — profile avatars */
+.avatar {
+  overflow: hidden;
+  object-fit: cover;
+}
+.profile-avatar-editor {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid #3a304d;
+  border-radius: 10px;
+  background: #120f1b;
+}
+.profile-avatar-preview {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  font-size: 24px;
+}
+.profile-avatar-actions {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  color: #e8e0f7;
+  font-size: 12px;
+}
+.profile-avatar-actions small {
+  color: #9187a3;
+  font-size: 10px;
+}
+.profile-avatar-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.dm-list-avatar {
+  width: 23px;
+  height: 23px;
+  min-width: 23px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+.avatar-presence-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #211d30;
+  border-radius: 50%;
+  background: #55c6b0;
+}
