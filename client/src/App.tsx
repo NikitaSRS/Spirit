@@ -777,7 +777,7 @@ export default function App() {
       )
     })
 
-    s.on('profile:updated', (profile: { id: string; name: string; bio?: string; customStatus?: string; avatarUrl?: string }) => {
+    s.on('profile:updated', (profile: { id: string; name: string; bio?: string; customStatus?: string; avatarUrl?: string; authoredMessageIds?: string[] }) => {
       if (profile.id === myId) {
         setName(profile.name)
         setBio(profile.bio || '')
@@ -792,10 +792,19 @@ export default function App() {
         ? { ...item, user: { ...item.user, name: profile.name, avatarUrl: profile.avatarUrl || '' } } : item))
       setActiveDmUser(prev => prev?.id === profile.id
         ? { ...prev, name: profile.name, avatarUrl: profile.avatarUrl || '' } : prev)
-      setMessages(prev => prev.map(message => message.authorId === profile.id
-        ? { ...message, user: profile.name } : message))
-      setDmMessages(prev => prev.map(message => message.fromId === profile.id
-        ? { ...message, fromName: profile.name } : message))
+      const authoredIds = new Set(profile.authoredMessageIds || [])
+      setMessages(prev => prev.map(message => ({
+        ...message,
+        ...(message.authorId === profile.id ? { user: profile.name } : {}),
+        ...(message.replyTo && authoredIds.has(message.replyTo.messageId)
+          ? { replyTo: { ...message.replyTo, user: profile.name } } : {})
+      })))
+      setDmMessages(prev => prev.map(message => ({
+        ...message,
+        ...(message.fromId === profile.id ? { fromName: profile.name } : {}),
+        ...(message.replyTo && authoredIds.has(message.replyTo.messageId)
+          ? { replyTo: { ...message.replyTo, user: profile.name } } : {})
+      })))
     })
 
     s.on('dm:message', (message: DirectMessage) => {
