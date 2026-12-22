@@ -262,7 +262,7 @@ export default function App() {
   const [avatarUploading, setAvatarUploading] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
   const [showProfileSettings, setShowProfileSettings] = useState(false)
-  const [settingsTab, setSettingsTab] = useState<'profile' | 'notifications' | 'privacy' | 'themes' | 'about'>('profile')
+  const [settingsTab, setSettingsTab] = useState<'profile' | 'notifications' | 'privacy' | 'themes' | 'about' | 'whatsNew'>('profile')
   const [whatsNewSeen, setWhatsNewSeen] = useState(() => localStorage.getItem('spirit-whats-new-seen') === '1.7.10')
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => localStorage.getItem('spirit-theme-mode') === 'light' ? 'light' : 'dark')
   const [themePreset, setThemePreset] = useState<ThemePreset>(() => {
