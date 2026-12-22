@@ -456,7 +456,7 @@ export default function App() {
     setAttachmentHistoryLoading(true)
     setAttachmentHistoryError('')
     try {
-      const response = await fetch(`${SERVER_URL}/api/attachments/history?scope=${scope}`, {
+      const response = await fetch(`${SERVER_URL}/api/attachment-history?scope=${scope}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
       const data = await response.json()
