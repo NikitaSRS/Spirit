@@ -1626,3 +1626,28 @@ button:disabled {
   border-radius: 50%;
   background: #55c6b0;
 }
+
+
+/* Spirit 1.5.3 — presence selector */
+.presence-select {
+  width: 104px;
+  min-width: 104px;
+  padding: 6px 5px;
+  border: 1px solid #ffffff12;
+  border-radius: 7px;
+  outline: none;
+  color: #c9c0d8;
+  background: #211d30;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.presence-select:focus {
+  border-color: #9c7bea;
+}
+
+.presence-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
