@@ -248,7 +248,7 @@ export default function App() {
   const [avatarUploading, setAvatarUploading] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
   const [showProfileSettings, setShowProfileSettings] = useState(false)
-  const [settingsTab, setSettingsTab] = useState<'profile' | 'notifications' | 'themes'>('profile')
+  const [settingsTab, setSettingsTab] = useState<'profile' | 'notifications' | 'themes' | 'about'>('profile')
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => localStorage.getItem('spirit-theme-mode') === 'light' ? 'light' : 'dark')
   const [themePreset, setThemePreset] = useState<ThemePreset>(() => {
     const saved = localStorage.getItem('spirit-theme-preset')
@@ -2535,6 +2535,7 @@ function renderReactions(
               <button type="button" role="tab" aria-selected={settingsTab === 'profile'} className={settingsTab === 'profile' ? 'active' : ''} onClick={() => setSettingsTab('profile')}>Профиль</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'notifications'} className={settingsTab === 'notifications' ? 'active' : ''} onClick={() => setSettingsTab('notifications')}>Уведомления</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'themes'} className={settingsTab === 'themes' ? 'active' : ''} onClick={() => setSettingsTab('themes')}>Темы</button>
+              <button type="button" role="tab" aria-selected={settingsTab === 'about'} className={settingsTab === 'about' ? 'active' : ''} onClick={() => setSettingsTab('about')}>О приложении</button>
             </div>
             {settingsTab === 'profile' ? (
               <>
@@ -2576,7 +2577,7 @@ function renderReactions(
                   <button type="button" className="profile-save-button" onClick={() => void saveNotificationSettings()} disabled={notificationSaving}>{notificationSaving ? 'Сохранение…' : 'Сохранить настройки'}</button>
                 </div>
               </>
-            ) : (
+            ) : settingsTab === 'themes' ? (
               <>
                 <div className="settings-panel-intro"><b>Оформление Spirit</b><span>Настрой внешний вид приложения. Выбор сохраняется на этом устройстве.</span></div>
                 <div className="theme-settings-section">
@@ -2610,6 +2611,33 @@ function renderReactions(
                     </div>
                   </div>
                   <button type="button" className="theme-reset-button" onClick={() => { setThemeMode('dark'); setThemePreset('violet') }}>Сбросить оформление</button>
+                </div>
+                <div className="profile-modal-actions">
+                  <button type="button" className="profile-save-button" onClick={() => setShowProfileSettings(false)}>Готово</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="about-app">
+                  <div className="about-app-brand">
+                    <div className="about-app-logo">S</div>
+                    <div><h3>Spirit</h3><span>Твоё место. Твой круг.</span></div>
+                  </div>
+                  <div className="about-app-version">
+                    <span>Версия приложения</span>
+                    <b>1.7.6 Vega</b>
+                    <small>Interface &amp; About</small>
+                  </div>
+                  <div className="about-app-description">
+                    <b>О Spirit</b>
+                    <p>Spirit — приватное пространство для общения своего сообщества. Здесь можно переписываться в каналах и личных сообщениях, делиться файлами и настраивать своё пространство.</p>
+                  </div>
+                  <div className="about-app-details">
+                    <div><span>Проект</span><b>Spirit</b></div>
+                    <div><span>Назначение</span><b>Приватное сообщество</b></div>
+                    <div><span>Текущий этап</span><b>Vega — интерфейс и визуальный стиль</b></div>
+                  </div>
+                  <p className="about-app-footer">Создано с ❤️ для своего круга.</p>
                 </div>
                 <div className="profile-modal-actions">
                   <button type="button" className="profile-save-button" onClick={() => setShowProfileSettings(false)}>Готово</button>
