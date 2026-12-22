@@ -15,6 +15,18 @@ type NotificationSettings = {
   sound: 'soft' | 'chime' | 'pop'
 }
 
+type PrivacySettings = {
+  showOnlineStatus: boolean
+  showCustomStatus: boolean
+  showBio: boolean
+}
+
+const defaultPrivacySettings: PrivacySettings = {
+  showOnlineStatus: true,
+  showCustomStatus: true,
+  showBio: true
+}
+
 const defaultNotificationSettings: NotificationSettings = {
   enabled: true,
   directMessages: true,
@@ -206,6 +218,8 @@ export default function App() {
   const [presenceMenuOpen, setPresenceMenuOpen] = useState(false)
   const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(defaultNotificationSettings)
   const [notificationSaving, setNotificationSaving] = useState(false)
+  const [privacySettings, setPrivacySettings] = useState<PrivacySettings>(defaultPrivacySettings)
+  const [privacySaving, setPrivacySaving] = useState(false)
   const notificationSettingsRef = useRef(notificationSettings)
   notificationSettingsRef.current = notificationSettings
   const presenceStatusRef = useRef(presenceStatus)
@@ -804,6 +818,7 @@ export default function App() {
         setPresenceStatus(data.user.presenceStatus || 'online')
       setNotificationSettings({ ...defaultNotificationSettings, ...(data.user.notificationSettings || {}) })
         setNotificationSettings({ ...defaultNotificationSettings, ...(data.user.notificationSettings || {}) })
+        setPrivacySettings({ ...defaultPrivacySettings, ...(data.user.privacySettings || {}) })
         setAvatarUrl(data.user.avatarUrl || '')
         setMyId(data.user.id)
         setRole(data.user.role || 'member')
@@ -875,6 +890,28 @@ export default function App() {
       setProfileError(error instanceof Error ? error.message : 'Ошибка сохранения настроек уведомлений')
     } finally {
       setNotificationSaving(false)
+    }
+  }
+
+  async function savePrivacySettings() {
+    const token = localStorage.getItem('spirit-token')
+    if (!token) return
+    setPrivacySaving(true)
+    setProfileError('')
+    try {
+      const response = await fetch(`${SERVER_URL}/api/me/privacy`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(privacySettings)
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Не удалось сохранить настройки приватности')
+      setPrivacySettings({ ...defaultPrivacySettings, ...data.privacySettings })
+      await Promise.all([loadDmUsers(), loadDmConversations()])
+    } catch (error) {
+      setProfileError(error instanceof Error ? error.message : 'Ошибка сохранения настроек приватности')
+    } finally {
+      setPrivacySaving(false)
     }
   }
 
@@ -2534,6 +2571,7 @@ function renderReactions(
             <div className="settings-tabs" role="tablist" aria-label="Разделы настроек">
               <button type="button" role="tab" aria-selected={settingsTab === 'profile'} className={settingsTab === 'profile' ? 'active' : ''} onClick={() => setSettingsTab('profile')}>Профиль</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'notifications'} className={settingsTab === 'notifications' ? 'active' : ''} onClick={() => setSettingsTab('notifications')}>Уведомления</button>
+              <button type="button" role="tab" aria-selected={settingsTab === 'privacy'} className={settingsTab === 'privacy' ? 'active' : ''} onClick={() => setSettingsTab('privacy')}>Приватность</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'themes'} className={settingsTab === 'themes' ? 'active' : ''} onClick={() => setSettingsTab('themes')}>Темы</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'about'} className={settingsTab === 'about' ? 'active' : ''} onClick={() => setSettingsTab('about')}>О приложении</button>
             </div>
@@ -2575,6 +2613,20 @@ function renderReactions(
                 <div className="profile-modal-actions">
                   <button type="button" className="profile-cancel-button" onClick={() => setShowProfileSettings(false)}>Закрыть</button>
                   <button type="button" className="profile-save-button" onClick={() => void saveNotificationSettings()} disabled={notificationSaving}>{notificationSaving ? 'Сохранение…' : 'Сохранить настройки'}</button>
+                </div>
+              </>
+            ) : settingsTab === 'privacy' ? (
+              <>
+                <div className="settings-panel-intro"><b>Приватность и видимость</b><span>Управляй тем, какую информацию о тебе видят другие участники.</span></div>
+                <div className="notification-settings-section">
+                  <label className="notification-setting"><input type="checkbox" checked={privacySettings.showOnlineStatus} onChange={event => setPrivacySettings(current => ({ ...current, showOnlineStatus: event.target.checked }))} /><span><b>Показывать онлайн-статус</b><small>Если выключить, другие участники будут видеть тебя не в сети.</small></span></label>
+                  <label className="notification-setting"><input type="checkbox" checked={privacySettings.showCustomStatus} onChange={event => setPrivacySettings(current => ({ ...current, showCustomStatus: event.target.checked }))} /><span><b>Показывать пользовательский статус</b><small>Скрывает текстовый статус в списке участников и карточке.</small></span></label>
+                  <label className="notification-setting"><input type="checkbox" checked={privacySettings.showBio} onChange={event => setPrivacySettings(current => ({ ...current, showBio: event.target.checked }))} /><span><b>Показывать информацию «О себе»</b><small>Скрывает описание профиля от других участников.</small></span></label>
+                </div>
+                {profileError && <p className="profile-form-error">{profileError}</p>}
+                <div className="profile-modal-actions">
+                  <button type="button" className="profile-cancel-button" onClick={() => setShowProfileSettings(false)}>Закрыть</button>
+                  <button type="button" className="profile-save-button" onClick={() => void savePrivacySettings()} disabled={privacySaving}>{privacySaving ? 'Сохранение…' : 'Сохранить настройки'}</button>
                 </div>
               </>
             ) : settingsTab === 'themes' ? (
