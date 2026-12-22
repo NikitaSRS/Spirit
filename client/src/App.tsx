@@ -266,6 +266,14 @@ export default function App() {
   const viewModeRef = useRef(viewMode)
   viewModeRef.current = viewMode
 
+  const messagesContainerRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    const container = messagesContainerRef.current
+    if (!container) return
+    container.scrollTop = container.scrollHeight
+  }, [messages, dmMessages, viewMode, activeChannel, activeDmUser?.id])
+
   useEffect(() => {
     if (!imageViewer) return
     function handleKeyDown(event: KeyboardEvent) {
@@ -2266,7 +2274,7 @@ function renderReactions(
           </div>
         </header>
 
-        <section className="messages">
+        <section className="messages" ref={messagesContainerRef}>
           {isDmOpen ? (
             <>
               <div className="channel-intro">
