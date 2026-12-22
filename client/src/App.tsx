@@ -262,8 +262,8 @@ export default function App() {
     const root = document.documentElement
     root.dataset.theme = themeMode
     root.style.setProperty('--purple', accent)
-    root.style.setProperty('--purple-light', accent)
-    root.style.setProperty('--accent-soft', accent + '22')
+    root.style.setProperty('--purple-light', `color-mix(in srgb, ${accent} 72%, white)`)
+    root.style.setProperty('--accent-soft', `color-mix(in srgb, ${accent} 14%, transparent)`)
     localStorage.setItem('spirit-theme-mode', themeMode)
     localStorage.setItem('spirit-theme-preset', themePreset)
     localStorage.setItem('spirit-theme-accent', themeAccent)
