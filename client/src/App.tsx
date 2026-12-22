@@ -867,13 +867,17 @@ export default function App() {
       )
 
       setDmConversations(prev =>
-        prev.map(conversation => ({
-          ...conversation,
-          user: {
-            ...conversation.user,
-            online: onlineIds.has(conversation.user.id)
+        prev.map(conversation => {
+          const presence = list.find(item => item.accountId === conversation.user.id)
+          return {
+            ...conversation,
+            user: {
+              ...conversation.user,
+              online: onlineIds.has(conversation.user.id),
+              presenceStatus: presence?.presenceStatus || 'invisible'
+            }
           }
-        }))
+        })
       )
     })
 
@@ -2022,28 +2026,18 @@ function renderReactions(
                         onClick={() => openDm(user)}
                         style={{ width: '100%', alignItems: 'center', minHeight: 48 }}
                       >
-                        <span
-                          className="avatar"
-                          style={{
-                            width: 28,
-                            height: 28,
-                            minWidth: 28,
-                            fontSize: 12,
-                            background: user.color,
-                            position: 'relative'
-                          }}
-                        >
-                          {user.name.slice(0, 1).toUpperCase()}
-                          <i style={{
-                            position: 'absolute',
-                            right: -2,
-                            bottom: -1,
-                            width: 8,
-                            height: 8,
-                            borderRadius: '50%',
-                            border: '2px solid #211d30',
-                            background: user.online ? '#55c6b0' : '#777185'
-                          }} />
+                        <span style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
+                          <AvatarImage
+                            url={user.avatarUrl}
+                            token={localStorage.getItem('spirit-token') || ''}
+                            fallback={user.name}
+                            className="avatar"
+                            style={{ width: 28, height: 28, minWidth: 28, fontSize: 12 }}
+                          />
+                          <i
+                            className={`avatar-presence-dot ${user.presenceStatus || (user.online ? 'online' : 'invisible')}`}
+                            title={user.presenceStatus === 'dnd' ? 'Не беспокоить' : user.presenceStatus === 'away' ? 'Отошёл' : user.online ? 'В сети' : 'Не в сети'}
+                          />
                         </span>
 
                         <span style={{
