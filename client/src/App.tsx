@@ -2700,7 +2700,8 @@ function renderReactions(
                   <button type="button" className="profile-save-button" onClick={() => setShowProfileSettings(false)}>Готово</button>
                 </div>
               </>
-            ) : null}          </form>
+            ) : null}
+          </form>
         </div>
       )}
 
