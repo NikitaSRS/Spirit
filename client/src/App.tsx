@@ -49,6 +49,8 @@ type ChatMessage = {
   system?: boolean
   authorId?: string
   editedAt?: string | null
+  pinnedAt?: string | null
+  pinnedBy?: string
   reactions?: Reaction[]
   replyTo?: MessageReply | null
   attachments?: MessageAttachment[]
@@ -252,6 +254,7 @@ export default function App() {
   const [dmConversations, setDmConversations] = useState<DmConversation[]>([])
   const [dmSearch, setDmSearch] = useState('')
   const [showGlobalSearch, setShowGlobalSearch] = useState(false)
+  const [showPinnedMessages, setShowPinnedMessages] = useState(false)
   const [globalSearchQuery, setGlobalSearchQuery] = useState('')
   const [globalSearchChannel, setGlobalSearchChannel] = useState('')
   const [globalSearchAuthor, setGlobalSearchAuthor] = useState('')
@@ -426,6 +429,41 @@ export default function App() {
       loadUnread(),
       loadDmConversations()
     ])
+  }
+
+  async function togglePinnedMessage(message: ChatMessage) {
+    const token = localStorage.getItem('spirit-token')
+    if (!token) return
+    try {
+      const response = await fetch(`${SERVER_URL}/api/messages/${encodeURIComponent(message.id)}/pin`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ pinned: !message.pinnedAt })
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Не удалось изменить закрепление')
+      setMessages(prev => prev.map(item => item.id === data.message.id ? data.message : item))
+      setOpenMessageMenu(null)
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Ошибка закрепления')
+    }
+  }
+
+  function openPinnedMessage(message: ChatMessage) {
+    setShowPinnedMessages(false)
+    if (message.channel !== activeChannel) {
+      setPendingChannelSearchId(message.id)
+      changeChannel(message.channel || activeChannel)
+      return
+    }
+    const element = document.querySelector<HTMLElement>('[data-message-id="' + message.id + '"]')
+    if (!element) {
+      window.alert('Сообщение не найдено в загруженной истории.')
+      return
+    }
+    element.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    element.classList.add('search-result-focused')
+    window.setTimeout(() => element.classList.remove('search-result-focused'), 2400)
   }
 
   async function runGlobalSearch() {
@@ -2405,9 +2443,14 @@ function renderReactions(
             </span>
 
             {viewMode === 'server' && (
-              <button className="icon-button" title="Поиск по каналам" onClick={() => setShowGlobalSearch(true)}>
-                <Search size={19} />
-              </button>
+              <>
+                <button className="icon-button" title="Закреплённые сообщения" onClick={() => setShowPinnedMessages(true)}>
+                  📌
+                </button>
+                <button className="icon-button" title="Поиск по каналам" onClick={() => setShowGlobalSearch(true)}>
+                  <Search size={19} />
+                </button>
+              </>
             )}
             {isDmOpen && (
               <button className="icon-button" title="Поиск в этом диалоге" onClick={() => { setDmSearchQuery(''); setDmSearchAuthor(''); setDmSearchDateFrom(''); setDmSearchDateTo(''); setDmSearchResults([]); setDmSearchError(''); setShowDmSearch(true) }}>
@@ -2751,6 +2794,7 @@ function renderReactions(
                       <b>{getProfile(m.authorId)?.name || m.user}</b>
                       <time>{m.time}</time>
                     </div>
+                    {m.pinnedAt && <small className="message-pinned-label">📌 Закреплено</small>}
 
                     {editingChannelId === m.id ? (
                       <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
@@ -2871,6 +2915,14 @@ function renderReactions(
                                 </button>
                               ))}
                             </div>
+
+                            <button
+                              type="button"
+                              onClick={() => void togglePinnedMessage(m)}
+                              style={messageActionStyle}
+                            >
+                              {m.pinnedAt ? 'Открепить сообщение' : 'Закрепить сообщение'}
+                            </button>
 
                             {m.authorId === myId && (
                               <>
@@ -3069,6 +3121,25 @@ function renderReactions(
             </div>
           )}
         </div>
+        {showPinnedMessages && viewMode === 'server' && (
+          <div className="search-modal-backdrop" role="dialog" aria-modal="true" aria-label="Закреплённые сообщения" onMouseDown={event => { if (event.target === event.currentTarget) setShowPinnedMessages(false) }}>
+            <section className="search-modal">
+              <div className="search-modal-header">
+                <div><b>📌 Закреплённые сообщения</b><small>Канал #{channelName}</small></div>
+                <button type="button" className="icon-button" onClick={() => setShowPinnedMessages(false)} title="Закрыть"><X size={18} /></button>
+              </div>
+              <div className="search-results">
+                {messages.filter(message => message.pinnedAt).sort((a, b) => Date.parse(b.pinnedAt || '') - Date.parse(a.pinnedAt || '')).map(message => (
+                  <button type="button" className="search-result" key={message.id} onClick={() => openPinnedMessage(message)}>
+                    <span className="search-result-meta">{message.user} · {message.time}</span>
+                    <span className="search-result-text">{message.text || 'Вложение'}</span>
+                  </button>
+                ))}
+                {messages.every(message => !message.pinnedAt) && <p className="search-feedback">В этом канале пока нет закреплённых сообщений.</p>}
+              </div>
+            </section>
+          </div>
+        )}
         {showGlobalSearch && (
           <div className="search-modal-backdrop" role="dialog" aria-modal="true" aria-label="Поиск по сообщениям" onMouseDown={event => { if (event.target === event.currentTarget) setShowGlobalSearch(false) }}>
             <section className="search-modal">
