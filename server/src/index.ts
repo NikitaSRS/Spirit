@@ -47,6 +47,8 @@ type Account = {
   color: string
   bio?: string
   customStatus?: string
+  avatarStoredName?: string
+  avatarMimeType?: string
   role: 'admin' | 'member'
 }
 
@@ -333,6 +335,7 @@ function publicAccount(account: Account) {
     color: account.color,
     bio: account.bio || '',
     customStatus: account.customStatus || '',
+    avatarUrl: account.avatarStoredName ? '/api/avatars/' + account.id : '',
     role: account.role
   }
 }
@@ -433,6 +436,7 @@ type OnlineUser = {
   accountId: string
   name: string
   color: string
+  avatarUrl: string
 }
 
 const users = new Map<string, OnlineUser>()
@@ -539,6 +543,64 @@ app.post('/api/login', (req, res) => {
     token: createToken(account.id),
     user: publicAccount(account)
   })
+})
+
+app.post('/api/me/avatar', express.raw({ type: () => true, limit: '5mb' }), async (req, res) => {
+  const account = getRequestAccount(req)
+  if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
+  if (!Buffer.isBuffer(req.body) || req.body.length === 0) return res.status(400).json({ error: 'Выбери изображение для аватара' })
+  if (req.body.length > 5 * 1024 * 1024) return res.status(413).json({ error: 'Аватар не должен превышать 5 МБ' })
+
+  const originalName = String(req.headers['x-file-name'] || 'avatar.png')
+  try {
+    const stored = await saveUploadedFile(originalName, req.body)
+    if (!stored.mimeType.startsWith('image/')) {
+      await deleteStoredFile(stored.storedName)
+      return res.status(400).json({ error: 'Для аватара можно использовать только изображение' })
+    }
+    const previous = account.avatarStoredName
+    account.avatarStoredName = stored.storedName
+    account.avatarMimeType = stored.mimeType
+    saveDatabase()
+    if (previous) {
+      try { await deleteStoredFile(previous) } catch (error) { console.error('Не удалось удалить старый аватар:', error) }
+    }
+    for (const online of users.values()) {
+      if (online.accountId === account.id) online.avatarUrl = '/api/avatars/' + account.id + '?v=' + Date.now()
+    }
+    io.emit('presence', [...new Map([...users.values()].map(user => [user.accountId, user])).values()])
+    res.json({ user: publicAccount(account) })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Не удалось сохранить аватар'
+    const status = ['Файл пустой', 'Максимальный размер файла — 25 МБ', 'Этот тип файла пока не поддерживается', 'Содержимое файла не соответствует его типу'].includes(message) ? 400 : 500
+    res.status(status).json({ error: message })
+  }
+})
+
+app.delete('/api/me/avatar', async (req, res) => {
+  const account = getRequestAccount(req)
+  if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
+  const previous = account.avatarStoredName
+  delete account.avatarStoredName
+  delete account.avatarMimeType
+  saveDatabase()
+  if (previous) {
+    try { await deleteStoredFile(previous) } catch (error) { console.error('Не удалось удалить аватар:', error) }
+  }
+  for (const online of users.values()) if (online.accountId === account.id) online.avatarUrl = ''
+  io.emit('presence', [...new Map([...users.values()].map(user => [user.accountId, user])).values()])
+  res.json({ user: publicAccount(account) })
+})
+
+app.get('/api/avatars/:accountId', (req, res) => {
+  const viewer = getRequestAccount(req)
+  if (!viewer) return res.status(401).json({ error: 'Необходима авторизация' })
+  const account = database.accounts.find(item => item.id === req.params.accountId)
+  if (!account?.avatarStoredName || !account.avatarMimeType) return res.status(404).json({ error: 'Аватар не найден' })
+  res.setHeader('Content-Type', account.avatarMimeType)
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('Cache-Control', 'private, no-cache')
+  res.sendFile(getStoredFilePath(account.avatarStoredName))
 })
 
 app.get('/api/me', (req, res) => {
@@ -901,6 +963,7 @@ app.get('/api/users', (req, res) => {
       id: user.id,
       name: user.name,
       color: user.color,
+      avatarUrl: user.avatarStoredName ? '/api/avatars/' + user.id : '',
       bio: user.bio || '',
       customStatus: user.customStatus || '',
       role: user.role,
@@ -1562,7 +1625,8 @@ io.on('connection', socket => {
     id: socket.id,
     accountId: account.id,
     name: account.name,
-    color: account.color
+    color: account.color,
+    avatarUrl: account.avatarUrl
   }
 
   users.set(socket.id, onlineUser)
