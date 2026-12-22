@@ -2003,3 +2003,55 @@ button:disabled {
   border-radius: var(--radius-control);
 }
 
+
+
+/* Spirit 1.7.1 Vega — dedicated settings sections */
+.settings-modal {
+  width: min(100%, 520px);
+}
+.settings-tabs {
+  display: flex;
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid #342a46;
+  border-radius: 8px;
+  background: #120f1b;
+}
+.settings-tabs button {
+  flex: 1;
+  min-height: 34px;
+  border: 0;
+  border-radius: 5px;
+  color: #a99dbd;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  transition: color .15s ease, background .15s ease;
+}
+.settings-tabs button:hover { color: #eee7ff; background: #ffffff08; }
+.settings-tabs button.active {
+  color: #f3edff;
+  background: #38285a;
+  box-shadow: inset 0 0 0 1px #7655b5;
+}
+.settings-panel-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0 1px 2px;
+}
+.settings-panel-intro b { color: #eee7ff; font-size: 14px; }
+.settings-panel-intro span { color: #9389a5; font-size: 11px; }
+.settings-section-divider {
+  height: 1px;
+  margin: 2px 0;
+  background: #342a46;
+}
+.settings-modal .notification-settings-section {
+  gap: 15px;
+  padding: 16px;
+  border-radius: 7px;
+}
+.settings-modal .profile-modal-actions { margin-top: 0; }
