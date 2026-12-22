@@ -46,6 +46,18 @@ type NotificationSettings = {
   sound: 'soft' | 'chime' | 'pop'
 }
 
+type PrivacySettings = {
+  showOnlineStatus: boolean
+  showCustomStatus: boolean
+  showBio: boolean
+}
+
+const defaultPrivacySettings: PrivacySettings = {
+  showOnlineStatus: true,
+  showCustomStatus: true,
+  showBio: true
+}
+
 const defaultNotificationSettings: NotificationSettings = {
   enabled: true,
   directMessages: true,
@@ -66,6 +78,7 @@ type Account = {
   customStatus?: string
   presenceStatus?: 'online' | 'dnd' | 'away' | 'invisible'
   notificationSettings?: NotificationSettings
+  privacySettings?: PrivacySettings
   channelReadMessageIds?: Record<string, string>
   avatarStoredName?: string
   avatarMimeType?: string
@@ -374,6 +387,10 @@ function publicAccount(account: Account) {
       ...defaultNotificationSettings,
       ...(account.notificationSettings || {})
     },
+    privacySettings: {
+      ...defaultPrivacySettings,
+      ...(account.privacySettings || {})
+    },
     role: account.role
   }
 }
@@ -483,7 +500,10 @@ const users = new Map<string, OnlineUser>()
 function getPublicPresence() {
   return [...new Map(
     [...users.values()]
-      .filter(user => user.presenceStatus !== 'invisible')
+      .filter(user => {
+        const account = database.accounts.find(item => item.id === user.accountId)
+        return user.presenceStatus !== 'invisible' && (account?.privacySettings?.showOnlineStatus ?? true)
+      })
       .map(user => [user.accountId, user])
   ).values()]
 }
@@ -495,7 +515,10 @@ function broadcastPresence() {
 function getOnlineAccountIds() {
   return new Set(
     [...users.values()]
-      .filter(user => user.presenceStatus !== 'invisible')
+      .filter(user => {
+        const account = database.accounts.find(item => item.id === user.accountId)
+        return user.presenceStatus !== 'invisible' && (account?.privacySettings?.showOnlineStatus ?? true)
+      })
       .map(user => user.accountId)
   )
 }
@@ -708,6 +731,26 @@ app.patch('/api/me/notifications', (req, res) => {
 
   saveDatabase()
   res.json({ notificationSettings: account.notificationSettings })
+})
+
+app.patch('/api/me/privacy', (req, res) => {
+  const account = getRequestAccount(req)
+  if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
+  const input = req.body || {}
+  const keys = ['showOnlineStatus', 'showCustomStatus', 'showBio'] as const
+  for (const key of keys) {
+    if (input[key] !== undefined && typeof input[key] !== 'boolean') {
+      return res.status(400).json({ error: 'Некорректная настройка приватности: ' + key })
+    }
+  }
+  account.privacySettings = {
+    ...defaultPrivacySettings,
+    ...(account.privacySettings || {}),
+    ...Object.fromEntries(keys.filter(key => input[key] !== undefined).map(key => [key, input[key]]))
+  }
+  saveDatabase()
+  broadcastPresence()
+  res.json({ privacySettings: account.privacySettings })
 })
 
 app.patch('/api/me', (req, res) => {
@@ -1210,8 +1253,8 @@ app.get('/api/users', (req, res) => {
       serverName: user.name,
       color: user.color,
       avatarUrl: user.avatarStoredName ? '/api/avatars/' + user.id : '',
-      bio: user.bio || '',
-      customStatus: user.customStatus || '',
+      bio: (user.privacySettings?.showBio ?? true) ? (user.bio || '') : '',
+      customStatus: (user.privacySettings?.showCustomStatus ?? true) ? (user.customStatus || '') : '',
       role: user.role,
       online: onlineIds.has(user.id),
       presenceStatus: onlineIds.has(user.id)
