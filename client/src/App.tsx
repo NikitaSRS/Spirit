@@ -261,6 +261,8 @@ export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('server')
 
   const [dmUsers, setDmUsers] = useState<DmUser[]>([])
+  const [dmUsersLoading, setDmUsersLoading] = useState(true)
+  const [dmUsersError, setDmUsersError] = useState('')
   const [activeDmUser, setActiveDmUser] = useState<DmUser | null>(null)
   const [dmMessages, setDmMessages] = useState<DirectMessage[]>([])
   const [dmDraft, setDmDraft] = useState('')
@@ -271,6 +273,10 @@ export default function App() {
 } | null>(null)
 
   const [dmConversations, setDmConversations] = useState<DmConversation[]>([])
+  const [dmConversationsLoading, setDmConversationsLoading] = useState(true)
+  const [dmConversationsError, setDmConversationsError] = useState('')
+  const [channelsLoading, setChannelsLoading] = useState(true)
+  const [channelsError, setChannelsError] = useState('')
   const [dmSearch, setDmSearch] = useState('')
   const [showGlobalSearch, setShowGlobalSearch] = useState(false)
   const [showPinnedMessages, setShowPinnedMessages] = useState(false)
@@ -371,6 +377,8 @@ export default function App() {
     const token = localStorage.getItem('spirit-token')
     if (!token) return
 
+    setChannelsLoading(true)
+    setChannelsError('')
     try {
       const response = await fetch(`${SERVER_URL}/api/channels`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -390,6 +398,9 @@ export default function App() {
       }
     } catch (error) {
       console.error('Ошибка загрузки каналов:', error)
+      setChannelsError(error instanceof Error ? error.message : 'Не удалось загрузить каналы')
+    } finally {
+      setChannelsLoading(false)
     }
   }
 
@@ -397,6 +408,8 @@ export default function App() {
     const token = localStorage.getItem('spirit-token')
     if (!token) return
 
+    setDmUsersLoading(true)
+    setDmUsersError('')
     try {
       const response = await fetch(`${SERVER_URL}/api/users`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -408,6 +421,9 @@ export default function App() {
       setDmUsers(data.users || [])
     } catch (error) {
       console.error('Ошибка загрузки пользователей:', error)
+      setDmUsersError(error instanceof Error ? error.message : 'Не удалось загрузить участников')
+    } finally {
+      setDmUsersLoading(false)
     }
   }
 
@@ -415,6 +431,8 @@ export default function App() {
     const token = localStorage.getItem('spirit-token')
     if (!token) return
 
+    setDmConversationsLoading(true)
+    setDmConversationsError('')
     try {
       const response = await fetch(`${SERVER_URL}/api/dms`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -426,6 +444,9 @@ export default function App() {
       setDmConversations(data.conversations || [])
     } catch (error) {
       console.error('Ошибка загрузки диалогов:', error)
+      setDmConversationsError(error instanceof Error ? error.message : 'Не удалось загрузить диалоги')
+    } finally {
+      setDmConversationsLoading(false)
     }
   }
 
@@ -2105,10 +2126,17 @@ function renderReactions(
                   </div>
                 ))}
 
-                {channels.length === 0 && (
-                  <p style={{ padding: '8px 12px', color: '#8e88a6', fontSize: 12 }}>
-                    Загружаем каналы...
-                  </p>
+                {channelsLoading && channels.length === 0 && (
+                  <div className="sidebar-state"><span className="state-spinner" />Загружаем каналы…</div>
+                )}
+                {!channelsLoading && channelsError && (
+                  <div className="sidebar-state sidebar-state-error">
+                    <span>{channelsError}</span>
+                    <button type="button" onClick={() => void loadChannels()}>Повторить</button>
+                  </div>
+                )}
+                {!channelsLoading && !channelsError && channels.length === 0 && (
+                  <div className="sidebar-state">Пока нет каналов.</div>
                 )}
               </div>
 
@@ -2250,10 +2278,19 @@ function renderReactions(
                     </button>
                   ))}
 
-                  {filteredDmUsers.length === 0 && (
-                    <p style={{ padding: '8px 12px', color: '#8e88a6', fontSize: 12 }}>
-                      Участники не найдены
-                    </p>
+                  {dmUsersLoading && dmUsers.length === 0 && (
+                    <div className="sidebar-state"><span className="state-spinner" />Загружаем участников…</div>
+                  )}
+                  {!dmUsersLoading && dmUsersError && (
+                    <div className="sidebar-state sidebar-state-error">
+                      <span>{dmUsersError}</span>
+                      <button type="button" onClick={() => void loadDmUsers()}>Повторить</button>
+                    </div>
+                  )}
+                  {!dmUsersLoading && !dmUsersError && filteredDmUsers.length === 0 && (
+                    <div className="sidebar-state">
+                      {dmSearch.trim() ? 'Никого не найдено. Попробуй изменить запрос.' : 'Пока нет других участников.'}
+                    </div>
                   )}
                 </>
               ) : (
@@ -2353,10 +2390,17 @@ function renderReactions(
                     )
                   })}
 
-                  {dmConversations.length === 0 && (
-                    <p style={{ padding: '8px 12px', color: '#8e88a6', fontSize: 12 }}>
-                      Пока нет переписок. Нажми «Новое сообщение», чтобы начать.
-                    </p>
+                  {dmConversationsLoading && dmConversations.length === 0 && (
+                    <div className="sidebar-state"><span className="state-spinner" />Загружаем переписки…</div>
+                  )}
+                  {!dmConversationsLoading && dmConversationsError && (
+                    <div className="sidebar-state sidebar-state-error">
+                      <span>{dmConversationsError}</span>
+                      <button type="button" onClick={() => void loadDmConversations()}>Повторить</button>
+                    </div>
+                  )}
+                  {!dmConversationsLoading && !dmConversationsError && dmConversations.length === 0 && (
+                    <div className="sidebar-state">Пока нет переписок. Нажми «Новое сообщение», чтобы начать.</div>
                   )}
                 </>
               )}
