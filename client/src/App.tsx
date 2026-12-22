@@ -1,4 +1,4 @@
-import { DragEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { DragEvent, FormEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { io, Socket } from 'socket.io-client'
 import {
   Hash, Volume2, Plus, Settings, Headphones, Send,
@@ -2561,7 +2561,7 @@ function renderReactions(
               </div>
 
               {messages.map((m, i) => (
-                <React.Fragment key={m.id || i}>
+                <Fragment key={m.id || i}>
                 {m.id === unreadChannelMessageId && (
                   <div className="unread-divider"><span>Новые сообщения</span></div>
                 )}
@@ -2750,7 +2750,7 @@ function renderReactions(
                     )}
                   </div>
                 </article>
-                </React.Fragment>
+                </Fragment>
               ))}
             </>
           )}
