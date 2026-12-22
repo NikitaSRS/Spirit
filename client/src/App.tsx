@@ -263,6 +263,7 @@ export default function App() {
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
   const [showProfileSettings, setShowProfileSettings] = useState(false)
   const [settingsTab, setSettingsTab] = useState<'profile' | 'notifications' | 'privacy' | 'themes' | 'about'>('profile')
+  const [whatsNewSeen, setWhatsNewSeen] = useState(() => localStorage.getItem('spirit-whats-new-seen') === '1.7.10')
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => localStorage.getItem('spirit-theme-mode') === 'light' ? 'light' : 'dark')
   const [themePreset, setThemePreset] = useState<ThemePreset>(() => {
     const saved = localStorage.getItem('spirit-theme-preset')
@@ -2574,6 +2575,7 @@ function renderReactions(
               <button type="button" role="tab" aria-selected={settingsTab === 'privacy'} className={settingsTab === 'privacy' ? 'active' : ''} onClick={() => setSettingsTab('privacy')}>Приватность</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'themes'} className={settingsTab === 'themes' ? 'active' : ''} onClick={() => setSettingsTab('themes')}>Темы</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'about'} className={settingsTab === 'about' ? 'active' : ''} onClick={() => setSettingsTab('about')}>О приложении</button>
+              <button type="button" role="tab" aria-selected={settingsTab === 'whatsNew'} className={`settings-whats-new-tab ${settingsTab === 'whatsNew' ? 'active' : ''}`} onClick={() => setSettingsTab('whatsNew')}>Что нового{!whatsNewSeen && <i aria-label="Есть непрочитанные обновления" />}</button>
             </div>
             {settingsTab === 'profile' ? (
               <>
@@ -2668,6 +2670,82 @@ function renderReactions(
                   <button type="button" className="profile-save-button" onClick={() => setShowProfileSettings(false)}>Готово</button>
                 </div>
               </>
+            ) : settingsTab === 'about' ? (
+              <>
+                <div className="about-app">
+                  <div className="about-app-brand">
+                    <img className="about-app-logo brand-image" src="/spirit-mascot.svg" alt="Маскот Spirit" />
+                    <div><h3>Spirit</h3><span>Твоё место. Твой круг.</span></div>
+                  </div>
+                  <div className="about-app-version">
+                    <span>Версия приложения</span>
+                    <b>1.7.10 Vega</b>
+                    <small>What's New</small>
+                  </div>
+                  <div className="about-app-description">
+                    <b>О Spirit</b>
+                    <p>Spirit — приватное пространство для общения своего сообщества. Здесь можно переписываться в каналах и личных сообщениях, делиться файлами и настраивать своё пространство.</p>
+                  </div>
+                  <div className="about-app-details">
+                    <div><span>Проект</span><b>Spirit</b></div>
+                    <div><span>Назначение</span><b>Приватное сообщество</b></div>
+                    <div><span>Текущий этап</span><b>Vega — интерфейс и визуальная идентичность</b></div>
+                  </div>
+                  <p className="about-app-footer">Создано с ❤️ для своего круга.</p>
+                </div>
+                <div className="profile-modal-actions">
+                  <button type="button" className="profile-save-button" onClick={() => setShowProfileSettings(false)}>Готово</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="whats-new-panel">
+                  <div className="whats-new-heading">
+                    <div><span className="whats-new-eyebrow">SPIRIT UPDATE</span><h3>Что нового?</h3><p>Самое важное, что появилось в Spirit.</p></div>
+                    <span className="whats-new-current">1.7.10 Vega</span>
+                  </div>
+                  <article className="whats-new-release whats-new-release-current">
+                    <div className="whats-new-release-heading"><span>1.7.10 Vega</span><b>Текущая версия</b></div>
+                    <h4>История обновлений</h4>
+                    <p>Теперь все важные изменения Spirit собраны в одном месте. Можно быстро посмотреть, что добавилось в приложении.</p>
+                    <ul><li>Новый раздел «Что нового» в настройках.</li><li>История основных обновлений Spirit.</li><li>Индикатор непросмотренных изменений.</li></ul>
+                  </article>
+                  <article className="whats-new-release">
+                    <div className="whats-new-release-heading"><span>1.7.9 Vega</span><small>Privacy & Visibility</small></div>
+                    <h4>Настройки приватности</h4>
+                    <p>Появились переключатели видимости онлайн-статуса, пользовательского статуса и информации «О себе».</p>
+                  </article>
+                  <article className="whats-new-release">
+                    <div className="whats-new-release-heading"><span>1.7.8 Vega</span><small>Interface Polish</small></div>
+                    <h4>Полировка интерфейса</h4>
+                    <p>Улучшены состояния фокуса и отключённых элементов, полосы прокрутки и поддержка уменьшения анимации.</p>
+                  </article>
+                  <article className="whats-new-release">
+                    <div className="whats-new-release-heading"><span>1.7.7 Vega</span><small>Spirit Identity</small></div>
+                    <h4>Собственный образ Spirit</h4>
+                    <p>У Spirit появился фирменный космический маскот и обновлённый логотип в основных частях приложения.</p>
+                  </article>
+                  <article className="whats-new-release">
+                    <div className="whats-new-release-heading"><span>1.7.6 Vega</span><small>About the App</small></div>
+                    <h4>О приложении</h4>
+                    <p>Добавлена отдельная страница с описанием Spirit, назначением и номером версии.</p>
+                  </article>
+                  <article className="whats-new-release">
+                    <div className="whats-new-release-heading"><span>1.7.5 Vega</span><small>User Cards</small></div>
+                    <h4>Карточки пользователей</h4>
+                    <p>Появились карточки участников, постоянное имя аккаунта и отдельный серверный ник.</p>
+                  </article>
+                  <article className="whats-new-release">
+                    <div className="whats-new-release-heading"><span>1.7.4 Vega</span><small>Themes</small></div>
+                    <h4>Темы оформления</h4>
+                    <p>Добавлены светлая и тёмная темы, готовые цветовые акценты и выбор собственного цвета.</p>
+                  </article>
+                  <div className="whats-new-footer">
+                    <span>{whatsNewSeen ? 'Ты просмотрел историю обновлений.' : 'Есть обновления, которые ещё не отмечены как просмотренные.'}</span>
+                    <button type="button" className="profile-save-button" onClick={() => { localStorage.setItem('spirit-whats-new-seen', '1.7.10'); setWhatsNewSeen(true) }}>{whatsNewSeen ? 'Просмотрено' : 'Отметить как прочитанное'}</button>
+                  </div>
+                </div>
+              </>
             ) : (
               <>
                 <div className="about-app">
@@ -2677,8 +2755,8 @@ function renderReactions(
                   </div>
                   <div className="about-app-version">
                     <span>Версия приложения</span>
-                    <b>1.7.8 Vega</b>
-                    <small>Interface Polish</small>
+                    <b>1.7.10 Vega</b>
+                    <small>What's New</small>
                   </div>
                   <div className="about-app-description">
                     <b>О Spirit</b>
@@ -2687,7 +2765,7 @@ function renderReactions(
                   <div className="about-app-details">
                     <div><span>Проект</span><b>Spirit</b></div>
                     <div><span>Назначение</span><b>Приватное сообщество</b></div>
-                    <div><span>Текущий этап</span><b>Vega — интерфейс и визуальный стиль</b></div>
+                    <div><span>Текущий этап</span><b>Vega — интерфейс и визуальная идентичность</b></div>
                   </div>
                   <p className="about-app-footer">Создано с ❤️ для своего круга.</p>
                 </div>
