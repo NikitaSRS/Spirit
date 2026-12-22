@@ -57,6 +57,7 @@ const defaultNotificationSettings: NotificationSettings = {
 type Account = {
   id: string
   name: string
+  username?: string
   email: string
   passwordHash: string
   salt: string
@@ -177,6 +178,7 @@ function loadDatabase(): Database {
     const accounts: Account[] = (data.accounts || []).map(
       (account: Account) => ({
         ...account,
+        username: account.username || account.name,
         notificationSettings: {
           ...defaultNotificationSettings,
           ...(account.notificationSettings || {})
@@ -361,6 +363,7 @@ function publicAccount(account: Account) {
   return {
     id: account.id,
     name: account.name,
+    username: account.username || account.name,
     email: account.email,
     color: account.color,
     bio: account.bio || '',
@@ -547,6 +550,7 @@ app.post('/api/register', (req, res) => {
   const account: Account = {
     id: randomUUID(),
     name,
+    username: name,
     email,
     salt,
     passwordHash: hashPassword(password, salt),
@@ -742,10 +746,6 @@ app.patch('/api/me', (req, res) => {
     }
   }
   for (const message of database.directMessages) {
-    if (message.fromId === account.id) message.fromName = name
-    if (message.replyTo && authoredMessageIds.has(message.replyTo.messageId)) {
-      message.replyTo.user = name
-    }
   }
 
   for (const online of users.values()) {
@@ -1062,7 +1062,7 @@ app.get('/api/search', (req, res) => {
       return {
         type: 'dm' as const,
         message,
-        user: other ? { id: other.id, name: other.name } : null
+        user: other ? { id: other.id, name: other.username || other.name } : null
       }
     })
 
@@ -1209,7 +1209,8 @@ app.get('/api/users', (req, res) => {
     .filter(user => user.id !== account.id)
     .map(user => ({
       id: user.id,
-      name: user.name,
+      name: user.username || user.name,
+      serverName: user.name,
       color: user.color,
       avatarUrl: user.avatarStoredName ? '/api/avatars/' + user.id : '',
       bio: user.bio || '',
@@ -1643,7 +1644,7 @@ if (replyToMessageId) {
     id: randomUUID(),
     fromId: account.id,
     toId: otherUser.id,
-    fromName: account.name,
+    fromName: account.username || account.name,
     text,
     time: formatTime(),
     createdAt: new Date().toISOString(),
