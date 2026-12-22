@@ -2309,11 +2309,11 @@ function renderReactions(
                 const sender = getProfile(message.fromId)
 
                 return (
-                  <>
+                  <Fragment key={message.id}>
                     {showUnreadDivider && (
                       <div className="unread-divider"><span>Новые сообщения</span></div>
                     )}
-                  <article className="message" key={message.id}>
+                  <article className="message">
                     <AvatarImage
                       url={sender?.avatarUrl}
                       token={localStorage.getItem('spirit-token') || ''}
@@ -2535,7 +2535,7 @@ function renderReactions(
                       )}
                     </div>
                   </article>
-                  </>
+                  </Fragment>
                 )
               })}
             </>
