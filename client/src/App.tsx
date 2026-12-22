@@ -251,7 +251,6 @@ export default function App() {
   const [dmSearch, setDmSearch] = useState('')
   const [showGlobalSearch, setShowGlobalSearch] = useState(false)
   const [globalSearchQuery, setGlobalSearchQuery] = useState('')
-  const [globalSearchScope, setGlobalSearchScope] = useState<'channels'>('channels')
   const [showDmSearch, setShowDmSearch] = useState(false)
   const [dmSearchQuery, setDmSearchQuery] = useState('')
   const [dmSearchResults, setDmSearchResults] = useState<SearchResult[]>([])
