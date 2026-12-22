@@ -2731,24 +2731,8 @@ function renderReactions(
                           </button>
 
                           {openMessageMenu === `dm:${message.id}` && (
-                            <div style={{
-                              position: 'absolute',
-                              left: 0,
-                              top: 30,
-                              zIndex: 30,
-                              minWidth: 175,
-                              padding: 5,
-                              background: '#29243b',
-                              border: '1px solid rgba(255,255,255,0.12)',
-                              borderRadius: 9,
-                              boxShadow: '0 8px 25px rgba(0,0,0,0.35)'
-                            }}>
-                              <div style={{
-                                display: 'flex',
-                                gap: 4,
-                                padding: '5px 7px',
-                                flexWrap: 'wrap'
-                              }}>
+                            <div className="message-context-menu">
+                              <div className="message-reaction-row">
                                 {reactionEmojis.map(emoji => (
                                   <button
                                     key={emoji}
@@ -2758,14 +2742,7 @@ function renderReactions(
                                       toggleDmReaction(message, emoji)
                                       setOpenMessageMenu(null)
                                     }}
-                                    style={{
-                                      border: 'none',
-                                      background: 'rgba(255,255,255,0.05)',
-                                      borderRadius: 6,
-                                      padding: 4,
-                                      cursor: 'pointer',
-                                      fontSize: 17
-                                    }}
+                                    className="message-reaction-button"
                                   >
                                     {emoji}
                                   </button>
@@ -2957,24 +2934,8 @@ function renderReactions(
                         </button>
 
                         {openMessageMenu === `channel:${m.id}` && (
-                          <div style={{
-                            position: 'absolute',
-                            left: 0,
-                            top: 30,
-                            zIndex: 30,
-                            minWidth: 175,
-                            padding: 5,
-                            background: '#29243b',
-                            border: '1px solid rgba(255,255,255,0.12)',
-                            borderRadius: 9,
-                            boxShadow: '0 8px 25px rgba(0,0,0,0.35)'
-                          }}>
-                            <div style={{
-                              display: 'flex',
-                              gap: 4,
-                              padding: '5px 7px',
-                              flexWrap: 'wrap'
-                            }}>
+                          <div className="message-context-menu">
+                            <div className="message-reaction-row">
                               {reactionEmojis.map(emoji => (
                                 <button
                                   key={emoji}
@@ -2984,14 +2945,7 @@ function renderReactions(
                                     toggleChannelReaction(m, emoji)
                                     setOpenMessageMenu(null)
                                   }}
-                                  style={{
-                                    border: 'none',
-                                    background: 'rgba(255,255,255,0.05)',
-                                    borderRadius: 6,
-                                    padding: 4,
-                                    cursor: 'pointer',
-                                    fontSize: 17
-                                  }}
+                                  className="message-reaction-button"
                                 >
                                   {emoji}
                                 </button>
