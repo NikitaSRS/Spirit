@@ -385,9 +385,80 @@ button:disabled {
 
 .profile-name-line {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+.presence-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.presence-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 150px;
+  padding: 1px 0;
+  border: 0;
+  color: #55c6a0;
+  background: transparent;
+  font: inherit;
+  font-size: 10px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.presence-current .avatar-presence-dot,
+.presence-menu .avatar-presence-dot {
+  position: static;
+  display: inline-block;
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  border: 0;
+}
+
+.presence-current.presence-dnd { color: #ef596b; }
+.presence-current.presence-away { color: #e6b653; }
+.presence-current.presence-invisible { color: #aaa3b6; }
+.presence-current:disabled { opacity: .55; cursor: not-allowed; }
+
+.presence-menu {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  bottom: calc(100% + 8px);
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  padding: 5px;
+  border: 1px solid #3b3150;
+  border-radius: 8px;
+  background: #211b2e;
+  box-shadow: 0 8px 24px #0008;
+}
+
+.presence-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 5px;
+  color: #c9c0d8;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.presence-menu button:hover,
+.presence-menu button.active {
+  color: #fff;
+  background: #ffffff10;
 }
 
 .profile-name-line b {
@@ -590,8 +661,8 @@ button:disabled {
 
 .message {
   display: flex;
+  width: 100%;
   gap: 13px;
-  max-width: 900px;
   margin: 0 -12px;
   padding: 12px;
   border-radius: 12px;
