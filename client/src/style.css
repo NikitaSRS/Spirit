@@ -1893,3 +1893,12 @@ button:disabled {
   .search-scope-tabs { flex-wrap: wrap; }
   .search-scope-tabs button { flex: 1; }
 }
+
+
+/* Spirit 1.6 Sun — highlight a message opened from DM search */
+.message.search-result-focused {
+  border-radius: 9px;
+  outline: 2px solid #9670f5;
+  background: rgba(150, 112, 245, 0.12);
+  transition: background 180ms ease, outline-color 180ms ease;
+}
