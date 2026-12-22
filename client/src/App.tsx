@@ -2150,7 +2150,7 @@ function renderReactions(
         </button>
 
         <div className="sidebar-scroll">
-          {viewMode === 'server' ? (
+          {viewMode !== 'dms' ? (
             <>
               <div className="section-label">
                 ТВОИ КАНАЛЫ
