@@ -813,6 +813,7 @@ export default function App() {
     s.on('message', (item: ChatMessage) => {
       if (viewModeRef.current === 'server' && item.channel === activeChannelRef.current) {
         setMessages(prev => [...prev, item].slice(-150))
+        s.emit('channel:read', { channel: item.channel, messageId: item.id })
       } else if (item.authorId !== myId && notificationSettingsRef.current.enabled && notificationSettingsRef.current.channelMessages) {
         setDmNotification({ fromName: `#${item.channel || 'канал'} · ${item.user}`, text: item.text })
         playNotificationSound()
