@@ -757,7 +757,14 @@ export default function App() {
       setUsers(list)
       setDmUsers(prev => prev.map(user => {
         const onlineUser = list.find(item => item.accountId === user.id)
-        return onlineUser ? { ...user, name: onlineUser.name, avatarUrl: onlineUser.avatarUrl || user.avatarUrl } : user
+        return {
+          ...user,
+          online: Boolean(onlineUser),
+          ...(onlineUser ? {
+            name: onlineUser.name,
+            avatarUrl: onlineUser.avatarUrl || user.avatarUrl
+          } : {})
+        }
       }))
       setDmConversations(prev => prev.map(conversation => {
         const onlineUser = list.find(item => item.accountId === conversation.user.id)
