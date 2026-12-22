@@ -2746,33 +2746,6 @@ function renderReactions(
                   </div>
                 </div>
               </>
-            ) : (
-              <>
-                <div className="about-app">
-                  <div className="about-app-brand">
-                    <img className="about-app-logo brand-image" src="/spirit-mascot.svg" alt="Маскот Spirit" />
-                    <div><h3>Spirit</h3><span>Твоё место. Твой круг.</span></div>
-                  </div>
-                  <div className="about-app-version">
-                    <span>Версия приложения</span>
-                    <b>1.7.10 Vega</b>
-                    <small>What's New</small>
-                  </div>
-                  <div className="about-app-description">
-                    <b>О Spirit</b>
-                    <p>Spirit — приватное пространство для общения своего сообщества. Здесь можно переписываться в каналах и личных сообщениях, делиться файлами и настраивать своё пространство.</p>
-                  </div>
-                  <div className="about-app-details">
-                    <div><span>Проект</span><b>Spirit</b></div>
-                    <div><span>Назначение</span><b>Приватное сообщество</b></div>
-                    <div><span>Текущий этап</span><b>Vega — интерфейс и визуальная идентичность</b></div>
-                  </div>
-                  <p className="about-app-footer">Создано с ❤️ для своего круга.</p>
-                </div>
-                <div className="profile-modal-actions">
-                  <button type="button" className="profile-save-button" onClick={() => setShowProfileSettings(false)}>Готово</button>
-                </div>
-              </>
             )}
           </form>
         </div>
