@@ -2201,12 +2201,14 @@ button:disabled {
 .message-context-menu {
   position: absolute;
   z-index: 40;
-  top: 28px;
+  top: auto;
   right: 0;
+  bottom: calc(100% + 8px);
   display: flex;
   flex-direction: column;
-  min-width: 190px;
-  max-width: min(240px, calc(100vw - 32px));
+  width: 232px;
+  min-width: 232px;
+  max-width: calc(100vw - 32px);
   padding: 5px;
   border: 1px solid #403451;
   border-radius: 7px;
@@ -2216,9 +2218,10 @@ button:disabled {
 
 .message-reaction-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  padding: 5px 6px 7px;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 5px 2px 7px;
   border-bottom: 1px solid #ffffff0d;
   margin-bottom: 4px;
 }
@@ -2264,6 +2267,11 @@ button:disabled {
 
 @media (max-width: 600px) {
   .message-context-menu {
-    min-width: 176px;
+    width: min(232px, calc(100vw - 32px));
+    min-width: 0;
+  }
+
+  .message-reaction-button {
+    flex: 0 0 30px;
   }
 }
