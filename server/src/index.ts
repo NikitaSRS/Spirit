@@ -745,9 +745,6 @@ app.patch('/api/me', (req, res) => {
       message.replyTo.user = name
     }
   }
-  for (const message of database.directMessages) {
-  }
-
   for (const online of users.values()) {
     if (online.accountId === account.id) online.name = name
   }
