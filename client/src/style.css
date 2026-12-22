@@ -1663,3 +1663,45 @@ button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+
+/* Spirit 1.5.3 — presence colors and offline members */
+.avatar-presence-dot.online,
+.member-section-dot.online {
+  background: #55c6a0;
+}
+
+.avatar-presence-dot.dnd {
+  background: #ef596b;
+}
+
+.avatar-presence-dot.away {
+  background: #e6b653;
+}
+
+.avatar-presence-dot.invisible,
+.avatar-presence-dot.offline,
+.member-section-dot.offline {
+  background: #777185;
+}
+
+.member-section-dot {
+  display: inline-block;
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 7px currentColor;
+}
+
+.offline-section {
+  margin-top: 20px;
+}
+
+.offline-member {
+  opacity: 0.72;
+}
+
+.offline-member:hover {
+  opacity: 1;
+}
