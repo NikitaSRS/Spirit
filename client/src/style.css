@@ -3763,3 +3763,32 @@ a {
   white-space: nowrap;
   padding-inline: 11px;
 }
+
+
+/* 1.7.12 Vega — wider settings dialog; keep all tabs visible */
+.settings-modal {
+  width: min(94vw, 820px);
+  max-width: 820px;
+}
+.settings-tabs {
+  overflow: visible;
+  flex-wrap: wrap;
+}
+.settings-tabs button {
+  flex: 1 1 auto;
+  min-width: max-content;
+  white-space: nowrap;
+  padding-inline: 12px;
+}
+@media (max-width: 600px) {
+  .settings-modal {
+    width: min(96vw, 820px);
+  }
+  .settings-tabs {
+    gap: 4px;
+  }
+  .settings-tabs button {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+  }
+}
