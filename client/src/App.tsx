@@ -272,8 +272,24 @@ export default function App() {
 
   const messagesContainerRef = useRef<HTMLElement | null>(null)
   const unreadDividerRef = useRef<HTMLDivElement | null>(null)
+  const lastScrollContentKeyRef = useRef('')
 
   useEffect(() => {
+    const visibleMessages = viewMode === 'dms' ? dmMessages : messages
+    const scrollContentKey = [
+      viewMode,
+      activeChannel,
+      activeDmUser?.id || '',
+      unreadChannelMessageId || '',
+      visibleMessages.map(message => message.id).join(',')
+    ].join(':')
+
+    // Обновление реакций, текста или других полей сообщения не должно
+    // перемещать пользователя по истории. Реагируем только на смену
+    // контекста просмотра, границы непрочитанного или состава сообщений.
+    if (lastScrollContentKeyRef.current === scrollContentKey) return
+    lastScrollContentKeyRef.current = scrollContentKey
+
     const container = messagesContainerRef.current
     if (!container) return
     const divider = unreadDividerRef.current
