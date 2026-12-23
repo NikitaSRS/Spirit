@@ -2,7 +2,7 @@ import { DragEvent, FormEvent, Fragment, useEffect, useMemo, useRef, useState } 
 import { io, Socket } from 'socket.io-client'
 import {
   Hash, Volume2, Plus, Settings, Headphones, Send,
-  Smile, Paperclip, Users, Search, ChevronDown, Radio,
+  Smile, Users, Search, ChevronDown, Radio,
   MessageCircle, Sparkles, CircleHelp, LogOut, Trash2,
   UserPlus, X
 } from 'lucide-react'
@@ -185,6 +185,10 @@ const SERVER_URL =
 const palette = ['#9c82ff', '#55c6b0', '#f0a36d', '#e879a9', '#70a5f5']
 const reactionEmojis = ['❤️', '😂', '👍', '🔥', '🎉', '👀']
 const composerEmojis = ['😀', '😃', '😄', '😁', '😆', '😅', '🤣', '😂', '🙂', '😉', '😊', '😍', '🥰', '😘', '😎', '🤔', '🥳', '😭', '😱', '😴', '🙄', '😤', '🤝', '🙏', '👏', '👍', '👎', '❤️', '💜', '💖', '🔥', '✨', '🎉', '🎂', '👀', '💯', '🚀', '🌟', '🐱', '🐸', '🍕', '☕']
+const isEmojiOnly = (value: string) => {
+  const text = value.trim()
+  return text.length > 0 && /^(?:\\p{Extended_Pictographic}|\\p{Regional_Indicator}|\\uFE0F|\\u200D|\\u20E3|[\\u{1F3FB}-\\u{1F3FF}]|\\s)+$/u.test(text)
+}
 
 const messageActionStyle: React.CSSProperties = {
   display: 'block',
@@ -3101,7 +3105,7 @@ function renderReactions(
                         </div>
                       ) : (
                         <>
-                          {message.text && <p>{message.text}</p>}
+                          {message.text && <p className={isEmojiOnly(message.text) ? 'message-emoji-only' : undefined}>{message.text}</p>}
                           {renderAttachments(message.attachments)}
                           {message.editedAt && (
                             <small style={{ color: '#8e88a6', fontSize: 10 }}>
@@ -3306,7 +3310,7 @@ function renderReactions(
                       </div>
                     ) : (
                       <>
-                        {m.text && <p>{m.text}</p>}
+                        {m.text && <p className={isEmojiOnly(m.text) ? 'message-emoji-only' : undefined}>{m.text}</p>}
                         {renderAttachments(m.attachments)}
                         {m.editedAt && (
                           <small style={{ color: '#8e88a6', fontSize: 10 }}>
@@ -3494,10 +3498,6 @@ function renderReactions(
                   maxLength={2000}
                 />
 
-                <button type="button" className="icon-button composer-tool" title="Прикрепить файл" disabled={uploadingFiles} onClick={() => fileInputRef.current?.click()}>
-                  <Paperclip size={18} />
-                </button>
-
                 <button type="button" className={`icon-button composer-tool ${showEmojiPicker ? 'active' : ''}`} title="Выбрать эмодзи" aria-label="Выбрать эмодзи" aria-expanded={showEmojiPicker} onClick={() => setShowEmojiPicker(value => !value)}>
                   <Smile size={19} />
                 </button>
@@ -3567,10 +3567,6 @@ function renderReactions(
                   onChange={e => setDraft(e.target.value)}
                   placeholder={`Написать в #${channelName}...`}
                 />
-
-                <button type="button" className="icon-button composer-tool" title="Прикрепить файл" disabled={uploadingFiles} onClick={() => fileInputRef.current?.click()}>
-                  <Paperclip size={18} />
-                </button>
 
                 <button type="button" className={`icon-button composer-tool ${showEmojiPicker ? 'active' : ''}`} title="Выбрать эмодзи" aria-label="Выбрать эмодзи" aria-expanded={showEmojiPicker} onClick={() => setShowEmojiPicker(value => !value)}>
                   <Smile size={19} />
