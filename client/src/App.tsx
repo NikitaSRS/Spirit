@@ -1666,6 +1666,7 @@ export default function App() {
         const url = `${SERVER_URL}${file.url}`
         const token = localStorage.getItem('spirit-token') || ''
         const isImage = file.mimeType.startsWith('image/')
+        const isSticker = file.originalName.startsWith('sticker-')
         return isImage ? (
           file.mimeType === 'image/gif' ? (
             <div key={file.id} className="message-gif-wrap">
@@ -1680,9 +1681,9 @@ export default function App() {
               </button>
             </div>
           ) : (
-            <div key={file.id} className="message-gif-wrap">
+            <div key={file.id} className={`message-gif-wrap ${isSticker ? "message-sticker-wrap" : ""}`}>
               <button type="button" onClick={() => setImageViewer({ images, index: images.findIndex(image => image.id === file.id) })}
-                aria-label={`Открыть изображение ${file.originalName}`} className="message-gif-attachment"
+                aria-label={isSticker ? "Открыть стикер" : `Открыть изображение ${file.originalName}`} className="message-gif-attachment"
                 style={{ display: 'block', width: 'fit-content', maxWidth: '100%', padding: 0, border: 0, borderRadius: 0, background: 'transparent', cursor: 'zoom-in', textAlign: 'left' }}>
                 <AttachmentImage url={url} token={token} alt={file.originalName} large />
               </button>
@@ -1864,7 +1865,7 @@ async function sendChannelSticker(sticker: ChannelSticker) {
     const blob = await imageResponse.blob()
     const uploadResponse = await fetch(SERVER_URL + '/api/uploads', {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + token, 'Content-Type': sticker.attachment.mimeType, 'X-File-Name': encodeURIComponent(sticker.attachment.originalName), 'X-Spirit-Target-Type': targetType, 'X-Spirit-Target-Id': targetId },
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': sticker.attachment.mimeType, 'X-File-Name': encodeURIComponent('sticker-' + sticker.attachment.originalName), 'X-Spirit-Target-Type': targetType, 'X-Spirit-Target-Id': targetId },
       body: blob
     })
     const uploadData = await uploadResponse.json()
@@ -3792,7 +3793,7 @@ function renderReactions(
                 <div className="sticker-picker-actions"><span>Общая коллекция канала. Добавлять и удалять могут все участники.</span><button type="button" onClick={() => stickerInputRef.current?.click()} disabled={stickerUploading}>{stickerUploading ? 'Загрузка…' : '+ Добавить'}</button></div>
                 {stickersLoading ? <div className="gif-empty">Загружаю стикеры…</div> : channelStickers.length ? <div className="sticker-picker-grid">{channelStickers.map(sticker => <div className="sticker-picker-item" key={sticker.id}>
                   <button type="button" className="sticker-send" title={'Отправить ' + sticker.name} onClick={() => void sendChannelSticker(sticker)}><AttachmentImage url={SERVER_URL + sticker.attachment.url} token={localStorage.getItem('spirit-token') || ''} alt={sticker.name} /></button>
-                  <span>{sticker.name}</span><button type="button" className="sticker-delete" title="Удалить стикер" aria-label={'Удалить ' + sticker.name} onClick={() => void deleteChannelSticker(sticker)}>×</button>
+                  <button type="button" className="sticker-delete" title="Удалить стикер" aria-label={'Удалить ' + sticker.name} onClick={() => void deleteChannelSticker(sticker)}>×</button>
                 </div>)}</div> : <div className="gif-empty">В этом канале пока нет стикеров. Добавь первый!</div>}
               </div>}
               {showGifPicker && <div className="gif-picker" role="dialog" aria-label="GIF и личная коллекция">
@@ -3902,7 +3903,7 @@ function renderReactions(
                 <div className="sticker-picker-actions"><span>Общая коллекция канала. Добавлять и удалять могут все участники.</span><button type="button" onClick={() => stickerInputRef.current?.click()} disabled={stickerUploading}>{stickerUploading ? 'Загрузка…' : '+ Добавить'}</button></div>
                 {stickersLoading ? <div className="gif-empty">Загружаю стикеры…</div> : channelStickers.length ? <div className="sticker-picker-grid">{channelStickers.map(sticker => <div className="sticker-picker-item" key={sticker.id}>
                   <button type="button" className="sticker-send" title={'Отправить ' + sticker.name} onClick={() => void sendChannelSticker(sticker)}><AttachmentImage url={SERVER_URL + sticker.attachment.url} token={localStorage.getItem('spirit-token') || ''} alt={sticker.name} /></button>
-                  <span>{sticker.name}</span><button type="button" className="sticker-delete" title="Удалить стикер" aria-label={'Удалить ' + sticker.name} onClick={() => void deleteChannelSticker(sticker)}>×</button>
+                  <button type="button" className="sticker-delete" title="Удалить стикер" aria-label={'Удалить ' + sticker.name} onClick={() => void deleteChannelSticker(sticker)}>×</button>
                 </div>)}</div> : <div className="gif-empty">В этом канале пока нет стикеров. Добавь первый!</div>}
               </div>}
               {showGifPicker && <div className="gif-picker" role="dialog" aria-label="GIF и личная коллекция">
