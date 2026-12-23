@@ -277,7 +277,7 @@ export default function App() {
   const [avatarUploading, setAvatarUploading] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
   const [showProfileSettings, setShowProfileSettings] = useState(false)
-  const [settingsTab, setSettingsTab] = useState<'profile' | 'notifications' | 'privacy' | 'themes' | 'appearance' | 'about'>('profile')
+  const [settingsTab, setSettingsTab] = useState<'profile' | 'notifications' | 'privacy' | 'themes' | 'appearance' | 'keybinds' | 'about'>('profile')
   const [appearanceSettings, setAppearanceSettings] = useState<AppearanceSettings>(defaultAppearanceSettings)
   const [appearanceSaving, setAppearanceSaving] = useState(false)
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => localStorage.getItem('spirit-theme-mode') === 'light' ? 'light' : 'dark')
@@ -420,6 +420,31 @@ export default function App() {
     window.setTimeout(() => element.classList.remove('search-result-focused'), 2400)
   }, [messages, pendingChannelSearchId, loadedChannel, activeChannel, viewMode])
 
+  useEffect(() => {
+    function handleAppShortcuts(event: KeyboardEvent) {
+      if (event.isComposing || event.altKey) return
+      const modifier = event.ctrlKey || event.metaKey
+      const key = event.key.toLowerCase()
+      const target = event.target as HTMLElement | null
+      const isTyping = Boolean(target?.closest('input, textarea, select, [contenteditable="true"]'))
+      if (event.key === 'Escape') {
+        if (showGlobalSearch || showDmSearch || showProfileSettings || showPinnedMessages || showAttachmentHistory || showNewMessage) {
+          event.preventDefault()
+          setShowGlobalSearch(false); setShowDmSearch(false); setShowProfileSettings(false)
+          setShowPinnedMessages(false); setShowAttachmentHistory(false); setShowNewMessage(false)
+        }
+        return
+      }
+      if (!modifier || isTyping) return
+      if (key === 'k' && !event.shiftKey) { event.preventDefault(); setShowGlobalSearch(true) }
+      else if (key === 'm' && event.shiftKey) { event.preventDefault(); setShowNewMessage(true) }
+      else if (key === '1' && !event.shiftKey) { event.preventDefault(); openServer() }
+      else if (key === '2' && !event.shiftKey) { event.preventDefault(); openDmSection() }
+      else if (key === ',' && !event.shiftKey) { event.preventDefault(); openGeneralSettings() }
+    }
+    window.addEventListener('keydown', handleAppShortcuts)
+    return () => window.removeEventListener('keydown', handleAppShortcuts)
+  }, [showGlobalSearch, showDmSearch, showProfileSettings, showPinnedMessages, showAttachmentHistory, showNewMessage])
   useEffect(() => {
     if (!imageViewer) return
     function handleKeyDown(event: KeyboardEvent) {
@@ -2615,6 +2640,7 @@ function renderReactions(
               <button type="button" role="tab" aria-selected={settingsTab === 'privacy'} className={settingsTab === 'privacy' ? 'active' : ''} onClick={() => setSettingsTab('privacy')}>Приватность</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'themes'} className={settingsTab === 'themes' ? 'active' : ''} onClick={() => setSettingsTab('themes')}>Темы</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'appearance'} className={settingsTab === 'appearance' ? 'active' : ''} onClick={() => setSettingsTab('appearance')}>Интерфейс</button>
+              <button type="button" role="tab" aria-selected={settingsTab === 'keybinds'} className={settingsTab === 'keybinds' ? 'active' : ''} onClick={() => setSettingsTab('keybinds')}>Клавиши</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'about'} className={settingsTab === 'about' ? 'active' : ''} onClick={() => setSettingsTab('about')}>О приложении</button>
             </div>
             {settingsTab === 'profile' ? (
@@ -2778,7 +2804,20 @@ function renderReactions(
                   <button type="button" className="profile-save-button" onClick={() => setShowProfileSettings(false)}>Готово</button>
                 </div>
               </>
-            ) : null}
+            ) : settingsTab === 'keybinds' ? (
+              <div className="keybind-settings">
+                <div className="settings-panel-intro"><b>Горячие клавиши</b><span>На Mac используй Command, на Windows и Linux — Ctrl.</span></div>
+                <div className="keybind-list">
+                  <div><span>Открыть поиск</span><kbd>Ctrl / ⌘ + K</kbd></div>
+                  <div><span>Новое личное сообщение</span><kbd>Ctrl / ⌘ + Shift + M</kbd></div>
+                  <div><span>Открыть каналы</span><kbd>Ctrl / ⌘ + 1</kbd></div>
+                  <div><span>Открыть личные сообщения</span><kbd>Ctrl / ⌘ + 2</kbd></div>
+                  <div><span>Открыть настройки</span><kbd>Ctrl / ⌘ + ,</kbd></div>
+                  <div><span>Закрыть активное окно</span><kbd>Esc</kbd></div>
+                </div>
+                <p className="keybind-note">Сочетания не срабатывают, пока курсор находится в поле ввода текста.</p>
+              </div>
+) : null}
           </form>
         </div>
       )}
