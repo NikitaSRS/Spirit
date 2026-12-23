@@ -3694,7 +3694,7 @@ function renderReactions(
                   </form>
                   <div className="gif-picker-grid">{gifResults.map(gif => <div className="gif-search-item" key={gif.id}>
                     <button type="button" className="gif-search-send" title="Отправить GIF" onClick={() => void selectGif(gif)} disabled={uploadingFiles}><img src={gif.previewUrl} alt={gif.title} loading="lazy" /></button>
-                    <button type="button" className="gif-search-save" title="Сохранить в избранное" aria-label="Сохранить GIF в избранное" onClick={() => void toggleSearchGifFavorite(gif)} disabled={uploadingFiles || savingGiphyIds.includes(gif.id)}>{savedGifs.some(item => item.originalName === 'giphy-' + gif.id + '.gif') ? '★' : <BookmarkPlus size={15} />}</button>
+                    <button type="button" className={`gif-search-save ${savedGifs.some(item => item.originalName === 'giphy-' + gif.id + '.gif') ? 'is-saved' : ''}`} title={savedGifs.some(item => item.originalName === 'giphy-' + gif.id + '.gif') ? "Убрать из избранного" : "Сохранить в избранное"} aria-label={savedGifs.some(item => item.originalName === 'giphy-' + gif.id + '.gif') ? "Убрать GIF из избранного" : "Сохранить GIF в избранное"} onClick={() => void toggleSearchGifFavorite(gif)} disabled={uploadingFiles || savingGiphyIds.includes(gif.id)}>{savedGifs.some(item => item.originalName === 'giphy-' + gif.id + '.gif') ? '★' : <BookmarkPlus size={15} />}</button>
                   </div>)}</div>
                   {!gifLoading && gifQuery.trim().length >= 2 && gifResults.length === 0 && <div className="gif-empty">Ничего не найдено. Попробуй другой запрос.</div>}
                   <div className="gif-attribution">Powered by GIPHY</div>
