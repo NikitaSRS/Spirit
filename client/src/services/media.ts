@@ -45,3 +45,15 @@ export async function uploadMediaAttachment(
   if (!response.ok) throw new Error(data.error || 'Не удалось загрузить вложение')
   return data.attachment as MessageAttachment
 }
+
+export async function fetchMediaBlob(
+  serverUrl: string,
+  token: string,
+  path: string
+): Promise<Blob> {
+  const response = await fetch(serverUrl + path, {
+    headers: { Authorization: 'Bearer ' + token }
+  })
+  if (!response.ok) throw new Error('Не удалось загрузить вложение')
+  return response.blob()
+}
