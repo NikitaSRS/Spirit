@@ -422,7 +422,7 @@ export default function App() {
 
   useEffect(() => {
     function handleAppShortcuts(event: KeyboardEvent) {
-      if (event.isComposing || event.altKey) return
+      if (event.isComposing) return
       const modifier = event.ctrlKey || event.metaKey
       const key = event.key.toLowerCase()
       const target = event.target as HTMLElement | null
@@ -435,12 +435,12 @@ export default function App() {
         }
         return
       }
-      if (!modifier || isTyping) return
-      if (key === 'k' && !event.shiftKey) { event.preventDefault(); setShowGlobalSearch(true) }
-      else if (key === 'm' && event.shiftKey) { event.preventDefault(); setShowNewMessage(true) }
-      else if (key === '1' && !event.shiftKey) { event.preventDefault(); openServer() }
-      else if (key === '2' && !event.shiftKey) { event.preventDefault(); openDmSection() }
-      else if (key === ',' && !event.shiftKey) { event.preventDefault(); openGeneralSettings() }
+      if (!modifier || !event.altKey || isTyping) return
+      if (key === 'k') { event.preventDefault(); setShowGlobalSearch(true) }
+      else if (key === 'm') { event.preventDefault(); setShowNewMessage(true) }
+      else if (key === '1') { event.preventDefault(); openServer() }
+      else if (key === '2') { event.preventDefault(); openDmSection() }
+      else if (key === 's') { event.preventDefault(); openGeneralSettings() }
     }
     window.addEventListener('keydown', handleAppShortcuts)
     return () => window.removeEventListener('keydown', handleAppShortcuts)
@@ -2808,11 +2808,11 @@ function renderReactions(
               <div className="keybind-settings">
                 <div className="settings-panel-intro"><b>Горячие клавиши</b><span>На Mac используй Command, на Windows и Linux — Ctrl.</span></div>
                 <div className="keybind-list">
-                  <div><span>Открыть поиск</span><kbd>Ctrl / ⌘ + K</kbd></div>
-                  <div><span>Новое личное сообщение</span><kbd>Ctrl / ⌘ + Shift + M</kbd></div>
-                  <div><span>Открыть каналы</span><kbd>Ctrl / ⌘ + 1</kbd></div>
-                  <div><span>Открыть личные сообщения</span><kbd>Ctrl / ⌘ + 2</kbd></div>
-                  <div><span>Открыть настройки</span><kbd>Ctrl / ⌘ + ,</kbd></div>
+                  <div><span>Открыть поиск</span><kbd>Ctrl / ⌘ + Alt + K</kbd></div>
+                  <div><span>Новое личное сообщение</span><kbd>Ctrl / ⌘ + Alt + M</kbd></div>
+                  <div><span>Открыть каналы</span><kbd>Ctrl / ⌘ + Alt + 1</kbd></div>
+                  <div><span>Открыть личные сообщения</span><kbd>Ctrl / ⌘ + Alt + 2</kbd></div>
+                  <div><span>Открыть настройки</span><kbd>Ctrl / ⌘ + Alt + S</kbd></div>
                   <div><span>Закрыть активное окно</span><kbd>Esc</kbd></div>
                 </div>
                 <p className="keybind-note">Сочетания не срабатывают, пока курсор находится в поле ввода текста.</p>
