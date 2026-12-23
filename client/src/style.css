@@ -3856,3 +3856,8 @@ a {
   overflow-wrap: normal;
   white-space: pre-wrap;
 }
+
+/* Keep emoji-only sizing above the account text-size preference. */
+.app-shell[data-text-size] .message-body p.message-emoji-only {
+  font-size: 34px;
+}
