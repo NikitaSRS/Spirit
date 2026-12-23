@@ -1687,7 +1687,9 @@ async function searchGifs() {
   if (query.length < 2) return
   setGifLoading(true)
   try {
-    const response = await fetch(`${SERVER_URL}/api/gifs/search?q=${encodeURIComponent(query)}`)
+    const token = localStorage.getItem('spirit-token')
+    if (!token) return
+    const response = await fetch(`${SERVER_URL}/api/gifs/search?q=${encodeURIComponent(query)}`, { headers: { Authorization: 'Bearer ' + token } })
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || 'Не удалось найти GIF')
     setGifResults(Array.isArray(data.gifs) ? data.gifs : [])
