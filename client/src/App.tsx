@@ -408,6 +408,10 @@ export default function App() {
   const [replyTo, setReplyTo] = useState<MessageReply | null>(null)
   const [pendingFiles, setPendingFiles] = useState<MessageAttachment[]>([])
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
+  const [showGifPicker, setShowGifPicker] = useState(false)
+  const [gifQuery, setGifQuery] = useState('')
+  const [gifResults, setGifResults] = useState<Array<{ id: string; title: string; previewUrl: string; originalUrl: string }>>([])
+  const [gifLoading, setGifLoading] = useState(false)
   const composerInputRef = useRef<HTMLInputElement | null>(null)
   const [imageViewer, setImageViewer] = useState<{ images: MessageAttachment[]; index: number } | null>(null)
   const [uploadingFiles, setUploadingFiles] = useState(false)
@@ -1677,6 +1681,58 @@ export default function App() {
   // =================================
   // ОТПРАВКА СООБЩЕНИЙ
   // =================================
+
+async function searchGifs() {
+  const query = gifQuery.trim()
+  if (query.length < 2) return
+  setGifLoading(true)
+  try {
+    const response = await fetch(`${SERVER_URL}/api/gifs/search?q=${encodeURIComponent(query)}`)
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || 'Не удалось найти GIF')
+    setGifResults(Array.isArray(data.gifs) ? data.gifs : [])
+  } catch (error) {
+    window.alert(error instanceof Error ? error.message : 'Ошибка поиска GIF')
+  } finally {
+    setGifLoading(false)
+  }
+}
+
+async function selectGif(gif: { title: string; originalUrl: string }) {
+  const token = localStorage.getItem('spirit-token')
+  const targetType = isDmOpen ? 'dm' : 'channel'
+  const targetId = isDmOpen ? activeDmUser?.id : activeChannel
+  if (!token || !targetId) return
+  setUploadingFiles(true)
+  try {
+    const gifResponse = await fetch(gif.originalUrl)
+    if (!gifResponse.ok) throw new Error('Не удалось загрузить GIF из GIPHY')
+    const blob = await gifResponse.blob()
+    if (blob.size > 25 * 1024 * 1024) throw new Error('GIF превышает лимит 25 МБ')
+    const uploadResponse = await fetch(SERVER_URL + '/api/uploads', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'image/gif',
+        'X-File-Name': encodeURIComponent('giphy-' + Date.now() + '.gif'),
+        'X-Spirit-Target-Type': targetType,
+        'X-Spirit-Target-Id': targetId
+      },
+      body: blob
+    })
+    const uploadData = await uploadResponse.json()
+    if (!uploadResponse.ok) throw new Error(uploadData.error || 'Не удалось сохранить GIF')
+    setPendingFiles(current => [...current, uploadData.attachment])
+    setShowGifPicker(false)
+    setGifResults([])
+    setGifQuery('')
+    composerInputRef.current?.focus()
+  } catch (error) {
+    window.alert(error instanceof Error ? error.message : 'Ошибка добавления GIF')
+  } finally {
+    setUploadingFiles(false)
+  }
+}
 
 function send(e: FormEvent) {
   e.preventDefault()
@@ -3490,6 +3546,16 @@ function renderReactions(
                   {composerEmojis.map((emoji, index) => <button type="button" key={emoji + index} onMouseDown={event => event.preventDefault()} onClick={() => { if (isDmOpen) setDmDraft(value => value + emoji); else setDraft(value => value + emoji); setShowEmojiPicker(false); composerInputRef.current?.focus() }} aria-label={`Добавить эмодзи ${emoji}`}>{emoji}</button>)}
                 </div>
               </div>}
+              {showGifPicker && <div className="gif-picker" role="dialog" aria-label="Поиск GIF">
+                <div className="gif-picker-heading"><b>GIF от GIPHY</b><button type="button" onClick={() => setShowGifPicker(false)} aria-label="Закрыть GIF">×</button></div>
+                <form className="gif-search" onSubmit={event => { event.preventDefault(); void searchGifs() }}>
+                  <input value={gifQuery} onChange={event => setGifQuery(event.target.value)} placeholder="Найти GIF..." maxLength={100} />
+                  <button type="submit" disabled={gifLoading || gifQuery.trim().length < 2}>{gifLoading ? '...' : 'Найти'}</button>
+                </form>
+                <div className="gif-picker-grid">{gifResults.map(gif => <button type="button" key={gif.id} title={gif.title} onClick={() => void selectGif(gif)}><img src={gif.previewUrl} alt={gif.title} loading="lazy" /></button>)}</div>
+                {!gifLoading && gifQuery.trim().length >= 2 && gifResults.length === 0 && <div className="gif-empty">Введи запрос и нажми «Найти».</div>}
+                <div className="gif-attribution">Powered by GIPHY</div>
+              </div>}
               <form className="composer" onSubmit={sendDm}>
                 <button type="button" className="composer-plus" title="Прикрепить файл" disabled={uploadingFiles} onClick={() => fileInputRef.current?.click()}>
                   <Plus size={20} />
@@ -3506,6 +3572,7 @@ function renderReactions(
                 <button type="button" className={`icon-button composer-tool ${showEmojiPicker ? 'active' : ''}`} title="Выбрать эмодзи" aria-label="Выбрать эмодзи" aria-expanded={showEmojiPicker} onClick={() => setShowEmojiPicker(value => !value)}>
                   <Smile size={19} />
                 </button>
+                <button type="button" className={`icon-button composer-tool ${showGifPicker ? 'active' : ''}`} title="Найти GIF" aria-label="Найти GIF" aria-expanded={showGifPicker} onClick={() => { setShowGifPicker(value => !value); setShowEmojiPicker(false) }}>GIF</button>
 
                 <button
                   className="send-button"
@@ -3562,6 +3629,16 @@ function renderReactions(
                   {composerEmojis.map((emoji, index) => <button type="button" key={emoji + index} onMouseDown={event => event.preventDefault()} onClick={() => { if (isDmOpen) setDmDraft(value => value + emoji); else setDraft(value => value + emoji); setShowEmojiPicker(false); composerInputRef.current?.focus() }} aria-label={`Добавить эмодзи ${emoji}`}>{emoji}</button>)}
                 </div>
               </div>}
+              {showGifPicker && <div className="gif-picker" role="dialog" aria-label="Поиск GIF">
+                <div className="gif-picker-heading"><b>GIF от GIPHY</b><button type="button" onClick={() => setShowGifPicker(false)} aria-label="Закрыть GIF">×</button></div>
+                <form className="gif-search" onSubmit={event => { event.preventDefault(); void searchGifs() }}>
+                  <input value={gifQuery} onChange={event => setGifQuery(event.target.value)} placeholder="Найти GIF..." maxLength={100} />
+                  <button type="submit" disabled={gifLoading || gifQuery.trim().length < 2}>{gifLoading ? '...' : 'Найти'}</button>
+                </form>
+                <div className="gif-picker-grid">{gifResults.map(gif => <button type="button" key={gif.id} title={gif.title} onClick={() => void selectGif(gif)}><img src={gif.previewUrl} alt={gif.title} loading="lazy" /></button>)}</div>
+                {!gifLoading && gifQuery.trim().length >= 2 && gifResults.length === 0 && <div className="gif-empty">Введи запрос и нажми «Найти».</div>}
+                <div className="gif-attribution">Powered by GIPHY</div>
+              </div>}
               <form className="composer" onSubmit={send}>
                 <button type="button" className="composer-plus" title="Прикрепить файл" disabled={uploadingFiles} onClick={() => fileInputRef.current?.click()}>
                   <Plus size={20} />
@@ -3577,6 +3654,7 @@ function renderReactions(
                 <button type="button" className={`icon-button composer-tool ${showEmojiPicker ? 'active' : ''}`} title="Выбрать эмодзи" aria-label="Выбрать эмодзи" aria-expanded={showEmojiPicker} onClick={() => setShowEmojiPicker(value => !value)}>
                   <Smile size={19} />
                 </button>
+                <button type="button" className={`icon-button composer-tool ${showGifPicker ? 'active' : ''}`} title="Найти GIF" aria-label="Найти GIF" aria-expanded={showGifPicker} onClick={() => { setShowGifPicker(value => !value); setShowEmojiPicker(false) }}>GIF</button>
 
                 <button
                   className="send-button"
