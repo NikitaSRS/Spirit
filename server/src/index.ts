@@ -570,6 +570,8 @@ function getOnlineAccountIds() {
 
 // GIPHY: ключ хранится только на сервере; клиент получает только публичные данные GIF.
 app.get('/api/gifs/search', async (req, res) => {
+  const account = getRequestAccount(req)
+  if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
   const apiKey = process.env.GIPHY_API_KEY
   if (!apiKey) return res.status(503).json({ error: 'GIPHY_API_KEY не настроен на сервере' })
   const query = String(req.query.q || '').trim().slice(0, 100)
