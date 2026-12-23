@@ -1668,9 +1668,9 @@ export default function App() {
                 style={{ display: 'block', width: 'min(420px, 100%)', maxWidth: '100%', padding: 0, border: 0, borderRadius: 0, background: 'transparent', cursor: 'zoom-in', textAlign: 'left' }}>
                 <AttachmentImage url={url} token={token} alt="GIF" large />
               </button>
-              <button type="button" className="message-gif-save" onClick={() => void saveGifAttachment(file.id)}
-                disabled={savingGifIds.includes(file.id)} title="Сохранить в мои GIF" aria-label="Сохранить GIF">
-                {savingGifIds.includes(file.id) ? '…' : <BookmarkPlus size={15} />}
+              <button type="button" className={`message-gif-save ${savedGifs.some(gif => gif.id === file.id) ? 'is-saved' : ''}`} onClick={() => void toggleMessageGifFavorite(file.id)}
+                disabled={savingGifIds.includes(file.id)} title={savedGifs.some(gif => gif.id === file.id) ? "Убрать из избранного" : "Сохранить в мои GIF"} aria-label={savedGifs.some(gif => gif.id === file.id) ? "Убрать GIF из избранного" : "Сохранить GIF"}>
+                {savingGifIds.includes(file.id) ? '…' : savedGifs.some(gif => gif.id === file.id) ? '★' : <BookmarkPlus size={15} />}
               </button>
             </div>
           ) : (
@@ -1750,6 +1750,39 @@ async function saveGifAttachment(attachmentId: string) {
     await loadSavedGifs()
   } catch (error) {
     window.alert(error instanceof Error ? error.message : 'Ошибка сохранения GIF')
+  } finally {
+    setSavingGifIds(current => current.filter(id => id !== attachmentId))
+  }
+}
+
+async function toggleMessageGifFavorite(attachmentId: string) {
+  if (savingGifIds.includes(attachmentId)) return
+  const token = localStorage.getItem('spirit-token')
+  if (!token) return
+  setSavingGifIds(current => [...current, attachmentId])
+  try {
+    const response = await fetch(SERVER_URL + '/api/me/saved-gifs', { headers: { Authorization: 'Bearer ' + token } })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || 'Не удалось проверить избранное')
+    const isSaved = Array.isArray(data.gifs) && data.gifs.some((gif: SavedGif) => gif.id === attachmentId)
+    setSavedGifs(Array.isArray(data.gifs) ? data.gifs : [])
+    if (isSaved) {
+      const removeResponse = await fetch(`${SERVER_URL}/api/me/saved-gifs/${encodeURIComponent(attachmentId)}`, {
+        method: 'DELETE', headers: { Authorization: 'Bearer ' + token }
+      })
+      const removeData = await removeResponse.json()
+      if (!removeResponse.ok) throw new Error(removeData.error || 'Не удалось убрать GIF из избранного')
+      setSavedGifs(current => current.filter(gif => gif.id !== attachmentId))
+    } else {
+      const saveResponse = await fetch(`${SERVER_URL}/api/me/saved-gifs/${encodeURIComponent(attachmentId)}`, {
+        method: 'POST', headers: { Authorization: 'Bearer ' + token }
+      })
+      const saveData = await saveResponse.json()
+      if (!saveResponse.ok) throw new Error(saveData.error || 'Не удалось сохранить GIF')
+      await loadSavedGifs()
+    }
+  } catch (error) {
+    window.alert(error instanceof Error ? error.message : 'Ошибка изменения избранного')
   } finally {
     setSavingGifIds(current => current.filter(id => id !== attachmentId))
   }
