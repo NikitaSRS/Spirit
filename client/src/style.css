@@ -4031,3 +4031,52 @@ a {
 @media (hover: none) {
   .message-gif-save { opacity: 1; }
 }
+
+
+/* Spirit 1.7.13 — мгновенная отправка и избранное GIF */
+.gif-search-item {
+  position: relative;
+  min-width: 0;
+  height: 112px;
+  overflow: hidden;
+  border: 1px solid rgba(174,145,255,.16);
+  border-radius: 7px;
+  background: rgba(255,255,255,.04);
+}
+.gif-picker-grid .gif-search-send {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.gif-picker-grid .gif-search-send img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gif-search-save {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: #fff;
+  background: rgba(24,18,38,.82);
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 7px;
+  cursor: pointer;
+}
+.gif-search-save:disabled,
+.gif-search-send:disabled { opacity: .6; cursor: wait; }
+.saved-gif-item { overflow: hidden; border-radius: 7px; }
+@media (max-width: 560px) {
+  .gif-search-item { height: 92px; }
+}
