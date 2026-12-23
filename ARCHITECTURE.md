@@ -8,6 +8,14 @@
 - `server/src/index.ts` — около 2 434 строк: конфигурация, типы и модели данных, чтение/запись JSON, авторизация, HTTP API, Socket.IO и realtime-логика.
 - `server/src/fileStorage.ts` уже выделен отдельно и остаётся самостоятельным модулем хранения файлов.
 
+## Текущий прогресс
+
+- `client/src/types.ts` содержит общие клиентские типы и настройки.
+- `client/src/utils/message.ts` и `client/src/utils/notifications.ts` содержат независимые вспомогательные функции.
+- `client/src/services/api.ts` и `client/src/services/media.ts` содержат часть HTTP-операций.
+- `client/src/components/AvatarImage.tsx` и `client/src/components/AttachmentImage.tsx` содержат переиспользуемые компоненты изображений.
+- Корневой `client/src/App.tsx` после этих переносов всё ещё содержит основную логику приложения; перенос продолжается небольшими шагами.
+
 ## Целевая структура клиента
 
 ```text
