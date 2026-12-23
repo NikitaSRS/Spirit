@@ -1656,13 +1656,18 @@ export default function App() {
         const isImage = file.mimeType.startsWith('image/')
         return isImage ? (
           <button key={file.id} type="button" onClick={() => setImageViewer({ images, index: images.findIndex(image => image.id === file.id) })}
-            aria-label={`Открыть изображение ${file.originalName}`}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 5, maxWidth: 220,
-              padding: 8, border: '1px solid rgba(156,130,255,0.28)', borderRadius: 8,
-              background: 'rgba(156,130,255,0.07)', color: '#c9bcff', cursor: 'zoom-in', textAlign: 'left', fontSize: 12 }}>
-            <AttachmentImage url={url} token={token} alt={file.originalName} />
-            <span style={{ overflowWrap: 'anywhere' }}>{file.originalName}</span>
-            <small style={{ color: '#9187aa' }}>{(file.size / 1024 / 1024).toFixed(2)} МБ · просмотр</small>
+            aria-label={file.mimeType === 'image/gif' ? 'Открыть GIF' : `Открыть изображение ${file.originalName}`}
+            className={file.mimeType === 'image/gif' ? 'message-gif-attachment' : undefined}
+            style={file.mimeType === 'image/gif'
+              ? { display: 'block', width: 'min(420px, 100%)', maxWidth: '100%', padding: 0, border: 0, borderRadius: 0, background: 'transparent', cursor: 'zoom-in', textAlign: 'left' }
+              : { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 5, maxWidth: 220,
+                  padding: 8, border: '1px solid rgba(156,130,255,0.28)', borderRadius: 8,
+                  background: 'rgba(156,130,255,0.07)', color: '#c9bcff', cursor: 'zoom-in', textAlign: 'left', fontSize: 12 }}>
+            <AttachmentImage url={url} token={token} alt={file.mimeType === 'image/gif' ? 'GIF' : file.originalName} large={file.mimeType === 'image/gif'} />
+            {file.mimeType !== 'image/gif' && <>
+              <span style={{ overflowWrap: 'anywhere' }}>{file.originalName}</span>
+              <small style={{ color: '#9187aa' }}>{(file.size / 1024 / 1024).toFixed(2)} МБ · просмотр</small>
+            </>}
           </button>
         ) : (
           <button key={file.id} type="button" onClick={() => void downloadAttachment(file)}
