@@ -3947,3 +3947,87 @@ a {
   .gif-picker { right: 8px; bottom: 70px; width: min(360px, calc(100vw - 16px)); }
   .gif-picker-grid button { height: 92px; }
 }
+
+
+/* Spirit 1.7.13 — личная коллекция GIF */
+.gif-library-tabs {
+  display: flex;
+  gap: 6px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid rgba(174,145,255,.16);
+}
+.gif-library-tabs button {
+  flex: 1;
+  padding: 7px 10px;
+  color: #a99dbf;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 11px;
+}
+.gif-library-tabs button.active {
+  color: #e6dcff;
+  background: rgba(156,130,255,.16);
+  border-color: rgba(174,145,255,.24);
+}
+.message-gif-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  max-width: 100%;
+}
+.message-gif-save {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: white;
+  background: rgba(24,18,38,.78);
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 8px;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity .15s ease, background .15s ease;
+}
+.message-gif-wrap:hover .message-gif-save,
+.message-gif-save:focus-visible { opacity: 1; }
+.message-gif-save:disabled { opacity: .7; cursor: wait; }
+.saved-gif-item {
+  position: relative;
+  min-width: 0;
+  height: 112px;
+}
+.saved-gif-item > button:first-child {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.saved-gif-item > button:first-child img {
+  width: 100%;
+  height: 100%;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+}
+.saved-gif-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  color: white;
+  background: rgba(24,18,38,.82);
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 6px;
+  cursor: pointer;
+}
+@media (hover: none) {
+  .message-gif-save { opacity: 1; }
+}
