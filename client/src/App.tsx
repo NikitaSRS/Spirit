@@ -2760,7 +2760,7 @@ function renderReactions(
                   </div>
                   <div className="about-app-version">
                     <span>Версия приложения</span>
-                    <b>1.7.10 Vega</b>
+                    <b>1.7.11 Vega</b>
                     <small>What's New</small>
                   </div>
                   <div className="about-app-description">
@@ -2862,7 +2862,7 @@ function renderReactions(
               <div className="whats-new-home-hero">
                 <img src="/spirit-mascot.svg" alt="Маскот Spirit" />
                 <div><span className="whats-new-eyebrow">WELCOME TO SPIRIT</span><h1>Что нового?</h1><p>Добро пожаловать в своё пространство. Здесь собраны последние обновления и важные изменения.</p></div>
-                <span className="whats-new-current">1.7.10 Vega</span>
+                <span className="whats-new-current">1.7.11 Vega</span>
               </div>
               <article className="whats-new-release whats-new-release-current"><div className="whats-new-release-heading"><span>1.7.10 Vega</span><b>Текущая версия</b></div><h2>История обновлений — теперь на главной</h2><p>Все важные изменения Spirit собраны в одном месте, чтобы ты всегда знал, что нового появилось в приложении.</p><ul><li>Отдельная стартовая страница обновлений.</li><li>История основных обновлений Spirit.</li><li>Быстрый доступ к истории обновлений с логотипа Spirit.</li></ul></article>
               <div className="whats-new-home-grid">
