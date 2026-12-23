@@ -1,6 +1,3 @@
-import fs from 'node:fs'
-import path from 'node:path'
-
 function loadLocalEnv() {
   const candidates = [path.resolve(process.cwd(), '.env'), path.resolve(process.cwd(), 'server', '.env')]
   const envPath = candidates.find(candidate => fs.existsSync(candidate))
