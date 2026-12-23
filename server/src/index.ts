@@ -116,6 +116,7 @@ type Account = {
   notificationSettings?: NotificationSettings
   privacySettings?: PrivacySettings
   appearanceSettings?: AppearanceSettings
+  savedGifIds?: string[]
   channelReadMessageIds?: Record<string, string>
   avatarStoredName?: string
   avatarMimeType?: string
@@ -320,7 +321,8 @@ async function removeUnusedAttachments(attachmentIds: string[]) {
   const uniqueIds = [...new Set(attachmentIds)]
   const stillReferenced = new Set([
     ...database.messages.flatMap(message => (message.attachments || []).map(file => file.id)),
-    ...database.directMessages.flatMap(message => (message.attachments || []).map(file => file.id))
+    ...database.directMessages.flatMap(message => (message.attachments || []).map(file => file.id)),
+    ...database.accounts.flatMap(account => account.savedGifIds || [])
   ])
   const removable = database.attachments.filter(item =>
     uniqueIds.includes(item.id) && !stillReferenced.has(item.id)
@@ -600,6 +602,54 @@ app.get('/api/gifs/search', async (req, res) => {
     res.status(502).json({ error: 'Не удалось выполнить поиск GIF' })
   }
 })
+ 
+// Личная коллекция GIF: сохраняем ссылки на уже загруженные вложения.
+function canAccountAccessAttachment(accountId: string, attachment: Attachment) {
+  return attachment.ownerId === accountId ||
+    (attachment.targetType === 'dm' && database.directMessages.some(message =>
+      (message.fromId === accountId || message.toId === accountId) &&
+      (message.attachments || []).some(file => file.id === attachment.id)
+    )) ||
+    (attachment.targetType === 'channel' && database.channels.some(channel => channel.id === attachment.targetId))
+}
+
+app.get('/api/me/saved-gifs', (req, res) => {
+  const account = getRequestAccount(req)
+  if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
+  const savedIds = account.savedGifIds || []
+  const gifs = savedIds.map(id => database.attachments.find(item => item.id === id))
+    .filter((item): item is Attachment => Boolean(item && item.mimeType === 'image/gif'))
+    .map(item => ({
+      id: item.id,
+      originalName: item.originalName,
+      mimeType: item.mimeType,
+      size: item.size,
+      url: `/api/attachments/${item.id}`
+    }))
+  res.json({ gifs })
+})
+
+app.post('/api/me/saved-gifs/:attachmentId', (req, res) => {
+  const account = getRequestAccount(req)
+  if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
+  const attachment = database.attachments.find(item => item.id === req.params.attachmentId)
+  if (!attachment || attachment.mimeType !== 'image/gif') return res.status(404).json({ error: 'GIF не найден' })
+  if (!canAccountAccessAttachment(account.id, attachment)) return res.status(403).json({ error: 'Нет доступа к этому GIF' })
+  const saved = new Set(account.savedGifIds || [])
+  saved.add(attachment.id)
+  account.savedGifIds = [...saved].slice(-200)
+  saveDatabase()
+  res.json({ savedGifIds: account.savedGifIds })
+})
+
+app.delete('/api/me/saved-gifs/:attachmentId', (req, res) => {
+  const account = getRequestAccount(req)
+  if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
+  account.savedGifIds = (account.savedGifIds || []).filter(id => id !== req.params.attachmentId)
+  saveDatabase()
+  res.json({ savedGifIds: account.savedGifIds })
+})
+
 
 app.get('/health', (_req, res) => {
   res.json({
@@ -1050,6 +1100,7 @@ app.get('/api/attachments/:attachmentId', (req, res) => {
 
   const canAccess =
     attachment.ownerId === account.id ||
+    (account.savedGifIds || []).includes(attachment.id) ||
     (
       attachment.targetType === 'dm' &&
       database.directMessages.some(message =>
