@@ -424,7 +424,8 @@ export default function App() {
     function handleAppShortcuts(event: KeyboardEvent) {
       if (event.isComposing) return
       const modifier = event.ctrlKey || event.metaKey
-      const key = event.key.toLowerCase()
+      // Use physical key codes so keyboard layouts / AltGr do not change the shortcut.
+      const key = event.code
       const target = event.target as HTMLElement | null
       const isTyping = Boolean(target?.closest('input, textarea, select, [contenteditable="true"]'))
       if (event.key === 'Escape') {
@@ -436,14 +437,22 @@ export default function App() {
         return
       }
       if (!modifier || !event.altKey || isTyping) return
-      if (key === 'k') { event.preventDefault(); setShowGlobalSearch(true) }
-      else if (key === 'm') { event.preventDefault(); setShowNewMessage(true) }
-      else if (key === '1') { event.preventDefault(); openServer() }
-      else if (key === '2') { event.preventDefault(); openDmSection() }
-      else if (key === 's') { event.preventDefault(); openGeneralSettings() }
+      const shortcuts: Record<string, () => void> = {
+        KeyK: () => setShowGlobalSearch(true),
+        KeyM: () => setShowNewMessage(true),
+        Digit1: openServer,
+        Digit2: openDmSection,
+        KeyS: openGeneralSettings
+      }
+      const action = shortcuts[key]
+      if (!action) return
+      event.preventDefault()
+      event.stopPropagation()
+      action()
     }
-    window.addEventListener('keydown', handleAppShortcuts)
-    return () => window.removeEventListener('keydown', handleAppShortcuts)
+    // Capture phase lets Spirit handle shortcuts before browser-level listeners.
+    window.addEventListener('keydown', handleAppShortcuts, true)
+    return () => window.removeEventListener('keydown', handleAppShortcuts, true)
   }, [showGlobalSearch, showDmSearch, showProfileSettings, showPinnedMessages, showAttachmentHistory, showNewMessage, name, bio, customStatus])
   useEffect(() => {
     if (!imageViewer) return
