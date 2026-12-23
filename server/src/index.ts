@@ -3,7 +3,7 @@ function loadLocalEnv() {
   const envPath = candidates.find(candidate => fs.existsSync(candidate))
   if (!envPath) return
   const contents = fs.readFileSync(envPath, 'utf8')
-  for (const line of contents.split(/\\r?\\n/)) {
+  for (const line of contents.split(/\r?\n/)) {
     const trimmed = line.trim()
     if (!trimmed || trimmed.startsWith('#')) continue
     const separator = trimmed.indexOf('=')
