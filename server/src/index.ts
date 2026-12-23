@@ -186,12 +186,15 @@ type MessageAttachment = {
   url: string
 }
 
+type ChannelSticker = { id: string; channelId: string; attachmentId: string; name: string; createdBy: string; createdAt: string }
+
 type Database = {
   accounts: Account[]
   messages: ChatMessage[]
   channels: Channel[]
   directMessages: DirectMessage[]
   attachments: Attachment[]
+  stickers: ChannelSticker[]
 }
 
 const defaultChannels: Channel[] = [
@@ -219,7 +222,8 @@ function loadDatabase(): Database {
       messages: [],
       channels: defaultChannels,
       directMessages: [],
-      attachments: []
+      attachments: [],
+      stickers: []
     }
   }
 
@@ -298,7 +302,8 @@ function loadDatabase(): Database {
       messages,
       channels,
       directMessages,
-      attachments: Array.isArray(data.attachments) ? data.attachments : []
+      attachments: Array.isArray(data.attachments) ? data.attachments : [],
+      stickers: Array.isArray(data.stickers) ? data.stickers : []
     }
   } catch {
     return {
@@ -306,7 +311,8 @@ function loadDatabase(): Database {
       messages: [],
       channels: defaultChannels,
       directMessages: [],
-      attachments: []
+      attachments: [],
+      stickers: []
     }
   }
 }
@@ -1145,6 +1151,77 @@ app.get('/api/attachments/:attachmentId', (req, res) => {
       error: 'Некорректный путь к файлу'
     })
   }
+})
+
+// ================================
+// SPIRIT 1.7.13 — СТИКЕРЫ КАНАЛОВ
+// ================================
+
+app.get('/api/channels/:channelId/stickers', (req, res) => {
+  const account = getRequestAccount(req)
+  if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
+  const channelId = req.params.channelId
+  if (!database.channels.some(channel => channel.id === channelId)) {
+    return res.status(404).json({ error: 'Канал не найден' })
+  }
+  const stickers = database.stickers
+    .filter(sticker => sticker.channelId === channelId)
+    .map(sticker => {
+      const attachment = database.attachments.find(item => item.id === sticker.attachmentId)
+      return attachment ? {
+        id: sticker.id, channelId, name: sticker.name,
+        createdBy: sticker.createdBy, createdAt: sticker.createdAt,
+        attachment: { id: attachment.id, originalName: attachment.originalName,
+          mimeType: attachment.mimeType, size: attachment.size,
+          url: '/api/attachments/' + attachment.id }
+      } : null
+    }).filter(Boolean)
+  res.json({ stickers })
+})
+
+app.post('/api/channels/:channelId/stickers', (req, res) => {
+  const account = getRequestAccount(req)
+  if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
+  const channelId = req.params.channelId
+  if (!database.channels.some(channel => channel.id === channelId)) {
+    return res.status(404).json({ error: 'Канал не найден' })
+  }
+  const attachmentId = String(req.body?.attachmentId || '')
+  const name = String(req.body?.name || '').trim().slice(0, 40)
+  const attachment = database.attachments.find(item =>
+    item.id === attachmentId && item.ownerId === account.id &&
+    item.targetType === 'channel' && item.targetId === channelId
+  )
+  if (!attachment || !['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(attachment.mimeType) || attachment.size > 5 * 1024 * 1024) {
+    return res.status(400).json({ error: 'Стикер должен быть PNG, JPG, WebP или GIF до 5 МБ' })
+  }
+  if (database.stickers.filter(item => item.channelId === channelId).length >= 100) {
+    return res.status(400).json({ error: 'В канале уже достигнут лимит в 100 стикеров' })
+  }
+  if (database.stickers.some(item => item.channelId === channelId && item.attachmentId === attachmentId)) {
+    return res.status(409).json({ error: 'Этот стикер уже добавлен' })
+  }
+  const sticker: ChannelSticker = {
+    id: randomUUID(), channelId, attachmentId,
+    name: name || path.parse(attachment.originalName).name.slice(0, 40),
+    createdBy: account.id, createdAt: new Date().toISOString()
+  }
+  database.stickers.push(sticker)
+  saveDatabase()
+  res.status(201).json({ sticker })
+})
+
+app.delete('/api/channels/:channelId/stickers/:stickerId', async (req, res) => {
+  const account = getRequestAccount(req)
+  if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
+  const index = database.stickers.findIndex(item =>
+    item.id === req.params.stickerId && item.channelId === req.params.channelId
+  )
+  if (index < 0) return res.status(404).json({ error: 'Стикер не найден' })
+  const [sticker] = database.stickers.splice(index, 1)
+  saveDatabase()
+  await removeUnusedAttachments([sticker.attachmentId])
+  res.json({ success: true })
 })
 
 // ================================
