@@ -10,7 +10,7 @@ import {
 import { isEmojiOnly } from './utils/message.js'
 import { playNotificationSound } from './utils/notifications.js'
 import { apiGet } from './services/api.js'
-import { searchGifsRequest, uploadMediaAttachment } from './services/media.js'
+import { searchGifsRequest, uploadMediaAttachment, fetchMediaBlob } from './services/media.js'
 import { type NotificationSettings, type PrivacySettings, type AppearanceSettings, type KeybindAction, type KeybindSettings, defaultKeybindSettings, formatKeybind, defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type ThemeMode, type ThemePreset, themePresets, type UserRole, type ViewMode, type MessageAttachment, type SavedGif, type ChannelSticker, type Reaction, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type ChannelHistory, type DmUser, type DirectMessage, type DmConversation, type AttachmentHistoryItem, type SearchResult } from './types.js'
 
 const SERVER_URL =
@@ -1438,20 +1438,14 @@ export default function App() {
     try {
       const uploaded: MessageAttachment[] = []
       for (const file of selected) {
-        const response = await fetch(`${SERVER_URL}/api/uploads`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': file.type || 'application/octet-stream',
-            'X-Spirit-Target-Type': targetType,
-            'X-Spirit-Target-Id': targetId,
-            'X-File-Name': encodeURIComponent(file.name)
-          },
-          body: file
-        })
-        const data = await response.json()
-        if (!response.ok) throw new Error(data.error || `Не удалось загрузить ${file.name}`)
-        uploaded.push(data.attachment)
+        try {
+          const attachment = await uploadMediaAttachment(
+            SERVER_URL, token, file, targetType, targetId, file.name, file.type || 'application/octet-stream'
+          )
+          uploaded.push(attachment)
+        } catch (error) {
+          throw new Error(error instanceof Error ? error.message : `Не удалось загрузить ${file.name}`)
+        }
       }
       setPendingFiles(prev => [...prev, ...uploaded])
     } catch (error) {
@@ -1465,11 +1459,7 @@ export default function App() {
   async function downloadAttachment(file: MessageAttachment) {
     const token = localStorage.getItem('spirit-token') || ''
     try {
-      const response = await fetch(`${SERVER_URL}${file.url}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      if (!response.ok) throw new Error('Не удалось скачать файл')
-      const blob = await response.blob()
+      const blob = await fetchMediaBlob(SERVER_URL, token, file.url)
       const objectUrl = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = objectUrl
@@ -1693,17 +1683,12 @@ async function sendChannelSticker(sticker: ChannelSticker) {
   setUploadingFiles(true)
   try {
     if (!isDmOpen && (!socket || !connected)) throw new Error('Нет соединения с сервером')
-    const imageResponse = await fetch(SERVER_URL + sticker.attachment.url, { headers: { Authorization: 'Bearer ' + token } })
-    if (!imageResponse.ok) throw new Error('Не удалось получить стикер')
-    const blob = await imageResponse.blob()
-    const uploadResponse = await fetch(SERVER_URL + '/api/uploads', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + token, 'Content-Type': sticker.attachment.mimeType, 'X-File-Name': encodeURIComponent('sticker-' + sticker.attachment.originalName), 'X-Spirit-Target-Type': targetType, 'X-Spirit-Target-Id': targetId },
-      body: blob
-    })
-    const uploadData = await uploadResponse.json()
-    if (!uploadResponse.ok) throw new Error(uploadData.error || 'Не удалось подготовить стикер к отправке')
-    await sendUploadedGif(uploadData.attachment as MessageAttachment, targetType, targetId)
+    const blob = await fetchMediaBlob(SERVER_URL, token, sticker.attachment.url)
+    const attachment = await uploadMediaAttachment(
+      SERVER_URL, token, blob, targetType, targetId,
+      'sticker-' + sticker.attachment.originalName, sticker.attachment.mimeType
+    )
+    await sendUploadedGif(attachment, targetType, targetId)
     setShowStickerPicker(false)
   } catch (error) { window.alert(error instanceof Error ? error.message : 'Ошибка отправки стикера') }
   finally { setUploadingFiles(false) }
