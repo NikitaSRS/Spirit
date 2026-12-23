@@ -268,32 +268,43 @@ export default function App() {
 
   const messagesContainerRef = useRef<HTMLElement | null>(null)
   const unreadDividerRef = useRef<HTMLDivElement | null>(null)
-  const lastScrollContentKeyRef = useRef('')
+  const lastScrollContextRef = useRef('')
+  const lastVisibleMessageIdsRef = useRef<string[]>([])
 
   useEffect(() => {
     const visibleMessages = viewMode === 'dms' ? dmMessages : messages
-    const scrollContentKey = [
+    const visibleMessageIds = visibleMessages.map(message => message.id)
+    const scrollContext = [
       viewMode,
       activeChannel,
       activeDmUser?.id || '',
-      unreadChannelMessageId || '',
-      visibleMessages.map(message => message.id).join(',')
+      unreadChannelMessageId || ''
     ].join(':')
 
-    // Обновление реакций, текста или других полей сообщения не должно
-    // перемещать пользователя по истории. Реагируем только на смену
-    // контекста просмотра, границы непрочитанного или состава сообщений.
-    if (lastScrollContentKeyRef.current === scrollContentKey) return
-    lastScrollContentKeyRef.current = scrollContentKey
+    const contextChanged = lastScrollContextRef.current !== scrollContext
+    const previousIds = lastVisibleMessageIdsRef.current
+    const hasNewMessage = visibleMessageIds.some(id => !previousIds.includes(id)) &&
+      visibleMessageIds.length > previousIds.length
+
+    lastScrollContextRef.current = scrollContext
+    lastVisibleMessageIdsRef.current = visibleMessageIds
 
     const container = messagesContainerRef.current
     if (!container) return
-    const divider = unreadDividerRef.current
-    if (divider) {
-      const containerRect = container.getBoundingClientRect()
-      const dividerRect = divider.getBoundingClientRect()
-      container.scrollTop += dividerRect.top - containerRect.top
-    } else {
+
+    // При входе в чат показываем границу непрочитанного.
+    // При появлении нового сообщения остаёмся внизу, а не прыгаем
+    // обратно к старой границе непрочитанного.
+    if (contextChanged) {
+      const divider = unreadDividerRef.current
+      if (divider) {
+        const containerRect = container.getBoundingClientRect()
+        const dividerRect = divider.getBoundingClientRect()
+        container.scrollTop += dividerRect.top - containerRect.top
+      } else {
+        container.scrollTop = container.scrollHeight
+      }
+    } else if (hasNewMessage) {
       container.scrollTop = container.scrollHeight
     }
   }, [messages, dmMessages, unreadChannelMessageId, viewMode, activeChannel, activeDmUser?.id])
