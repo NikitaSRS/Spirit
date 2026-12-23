@@ -1853,27 +1853,28 @@ async function deleteChannelSticker(sticker: ChannelSticker) {
 
 async function sendChannelSticker(sticker: ChannelSticker) {
   const token = localStorage.getItem('spirit-token')
-  if (!token) return
+  const targetType = isDmOpen ? 'dm' : 'channel'
+  const targetId = isDmOpen ? activeDmUser?.id : activeChannel
+  if (!token || !targetId) return
   setUploadingFiles(true)
   try {
-    if (!isDmOpen) {
-      if (!socket || !connected) throw new Error('Нет соединения с сервером')
-      if (sticker.channelId !== activeChannel) throw new Error('Стикер относится к другому каналу')
-      socket.emit('chat:send', { text: '', channel: activeChannel, replyToMessageId: null, attachmentIds: [sticker.attachment.id] })
-    } else {
-      if (!activeDmUser) throw new Error('Личный чат не выбран')
-      const imageResponse = await fetch(SERVER_URL + sticker.attachment.url, { headers: { Authorization: 'Bearer ' + token } })
-      if (!imageResponse.ok) throw new Error('Не удалось получить стикер')
-      const blob = await imageResponse.blob()
-      const uploadResponse = await fetch(SERVER_URL + '/api/uploads', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': sticker.attachment.mimeType, 'X-File-Name': encodeURIComponent(sticker.attachment.originalName), 'X-Spirit-Target-Type': 'dm', 'X-Spirit-Target-Id': activeDmUser.id }, body: blob })
-      const uploadData = await uploadResponse.json()
-      if (!uploadResponse.ok) throw new Error(uploadData.error || 'Не удалось подготовить стикер для личного сообщения')
-      await sendUploadedGif(uploadData.attachment as MessageAttachment, 'dm', activeDmUser.id)
-    }
+    if (!isDmOpen && (!socket || !connected)) throw new Error('Нет соединения с сервером')
+    const imageResponse = await fetch(SERVER_URL + sticker.attachment.url, { headers: { Authorization: 'Bearer ' + token } })
+    if (!imageResponse.ok) throw new Error('Не удалось получить стикер')
+    const blob = await imageResponse.blob()
+    const uploadResponse = await fetch(SERVER_URL + '/api/uploads', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': sticker.attachment.mimeType, 'X-File-Name': encodeURIComponent(sticker.attachment.originalName), 'X-Spirit-Target-Type': targetType, 'X-Spirit-Target-Id': targetId },
+      body: blob
+    })
+    const uploadData = await uploadResponse.json()
+    if (!uploadResponse.ok) throw new Error(uploadData.error || 'Не удалось подготовить стикер к отправке')
+    await sendUploadedGif(uploadData.attachment as MessageAttachment, targetType, targetId)
     setShowStickerPicker(false)
   } catch (error) { window.alert(error instanceof Error ? error.message : 'Ошибка отправки стикера') }
   finally { setUploadingFiles(false) }
 }
+
 async function sendUploadedGif(attachment: MessageAttachment, targetType: 'channel' | 'dm', targetId: string) {
   const token = localStorage.getItem('spirit-token')
   if (!token) throw new Error('Необходима авторизация')
