@@ -3821,3 +3821,26 @@ a {
   .keybind-row { align-items: flex-start; flex-direction: column; gap: 7px; }
   .keybind-edit, .keybind-recording { width: 100%; }
 }
+
+
+/* 1.7.13 Vega — emoji picker */
+.composer-wrap { position: relative; }
+.emoji-picker {
+  position: absolute;
+  z-index: 35;
+  right: 54px;
+  bottom: 76px;
+  width: min(320px, calc(100vw - 32px));
+  padding: 12px;
+  border: 1px solid var(--border, #403452);
+  border-radius: 13px;
+  background: var(--panel, #211b2c);
+  box-shadow: 0 16px 44px rgba(0,0,0,.38);
+}
+.emoji-picker-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; color: var(--text, #f5f0ff); font-size: 12px; }
+.emoji-picker-heading button { width: 25px; height: 25px; border: 0; border-radius: 6px; color: var(--muted, #aaa0bd); background: transparent; cursor: pointer; font-size: 19px; }
+.emoji-picker-heading button:hover { color: var(--text, #fff); background: var(--accent-soft, rgba(156,130,255,.14)); }
+.emoji-picker-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-height: 220px; overflow-y: auto; }
+.emoji-picker-grid button { display: grid; place-items: center; aspect-ratio: 1; min-width: 0; border: 0; border-radius: 7px; color: inherit; background: transparent; cursor: pointer; font-size: 21px; }
+.emoji-picker-grid button:hover { background: var(--accent-soft, rgba(156,130,255,.16)); transform: scale(1.08); }
+@media (max-width: 520px) { .emoji-picker { right: 8px; bottom: 68px; } }
