@@ -10,6 +10,7 @@ import {
 import { isEmojiOnly } from './utils/message.js'
 import { playNotificationSound } from './utils/notifications.js'
 import { apiGet } from './services/api.js'
+import { searchGifsRequest } from './services/media.js'
 import { type NotificationSettings, type PrivacySettings, type AppearanceSettings, type KeybindAction, type KeybindSettings, defaultKeybindSettings, formatKeybind, defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type ThemeMode, type ThemePreset, themePresets, type UserRole, type ViewMode, type MessageAttachment, type SavedGif, type ChannelSticker, type Reaction, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type ChannelHistory, type DmUser, type DirectMessage, type DmConversation, type AttachmentHistoryItem, type SearchResult } from './types.js'
 
 const SERVER_URL =
@@ -1538,10 +1539,8 @@ async function searchGifs() {
   try {
     const token = localStorage.getItem('spirit-token')
     if (!token) return
-    const response = await fetch(`${SERVER_URL}/api/gifs/search?q=${encodeURIComponent(query)}`, { headers: { Authorization: 'Bearer ' + token } })
-    const data = await response.json()
-    if (!response.ok) throw new Error(data.error || 'Не удалось найти GIF')
-    setGifResults(Array.isArray(data.gifs) ? data.gifs : [])
+    const gifs = await searchGifsRequest(SERVER_URL, token, query)
+    setGifResults(gifs)
   } catch (error) {
     window.alert(error instanceof Error ? error.message : 'Ошибка поиска GIF')
   } finally {
