@@ -3730,3 +3730,14 @@ a {
 .app-shell[data-text-size="large"] .message-body p {
   font-size: 16px;
 }
+
+
+/* 1.7.12 — Keyboard shortcut reference */
+.keybind-settings { display: flex; flex-direction: column; gap: 16px; }
+.keybind-list { display: flex; flex-direction: column; gap: 7px; }
+.keybind-list > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; color: var(--text); background: var(--surface-soft, rgba(255,255,255,0.025)); }
+.keybind-list kbd { flex: 0 0 auto; padding: 4px 8px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 6px; color: var(--purple-light); background: var(--surface, rgba(0,0,0,0.12)); font: 600 11px/1.3 inherit; white-space: nowrap; }
+.keybind-note { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+@media (max-width: 520px) {
+  .keybind-list > div { align-items: flex-start; flex-direction: column; gap: 6px; }
+}
