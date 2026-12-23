@@ -789,7 +789,8 @@ app.patch('/api/me/appearance', (req, res) => {
   } as const
 
   for (const key of Object.keys(enumValues) as Array<keyof typeof enumValues>) {
-    if (input[key] !== undefined && !enumValues[key].includes(input[key])) {
+    const allowedValues: readonly string[] = enumValues[key]
+    if (input[key] !== undefined && !allowedValues.includes(String(input[key]))) {
       return res.status(400).json({ error: 'Некорректное значение настройки: ' + key })
     }
   }
