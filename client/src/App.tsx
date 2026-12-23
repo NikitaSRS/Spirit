@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 
 import { isEmojiOnly } from './utils/message.js'
+import { playNotificationSound } from './utils/notifications.js'
 import { type NotificationSettings, type PrivacySettings, type AppearanceSettings, type KeybindAction, type KeybindSettings, defaultKeybindSettings, formatKeybind, defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type ThemeMode, type ThemePreset, themePresets, type UserRole, type ViewMode, type MessageAttachment, type SavedGif, type ChannelSticker, type Reaction, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type ChannelHistory, type DmUser, type DirectMessage, type DmConversation, type AttachmentHistoryItem, type SearchResult } from './types.js'
 
 const SERVER_URL =
@@ -84,39 +85,6 @@ export default function App() {
   const presenceStatusRef = useRef(presenceStatus)
   presenceStatusRef.current = presenceStatus
 
-  function playNotificationSound() {
-    const settings = notificationSettingsRef.current
-    if (!settings.enabled || !settings.soundEnabled) return
-    const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!AudioContextClass) return
-    try {
-      const context = new AudioContextClass()
-      const now = context.currentTime
-      const patterns: Record<NotificationSettings['sound'], number[]> = {
-        soft: [520],
-        chime: [660, 880],
-        pop: [760, 420]
-      }
-      const frequencies = patterns[settings.sound]
-      frequencies.forEach((frequency, index) => {
-        const oscillator = context.createOscillator()
-        const gain = context.createGain()
-        const start = now + index * 0.12
-        oscillator.type = settings.sound === 'pop' ? 'triangle' : 'sine'
-        oscillator.frequency.setValueAtTime(frequency, start)
-        gain.gain.setValueAtTime(0.0001, start)
-        gain.gain.exponentialRampToValueAtTime(0.12, start + 0.015)
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.18)
-        oscillator.connect(gain)
-        gain.connect(context.destination)
-        oscillator.start(start)
-        oscillator.stop(start + 0.2)
-      })
-      window.setTimeout(() => { void context.close() }, frequencies.length * 140 + 500)
-    } catch (error) {
-      console.warn('Не удалось воспроизвести звук уведомления:', error)
-    }
-  }
   const [avatarUrl, setAvatarUrl] = useState('')
   const [avatarUploading, setAvatarUploading] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
@@ -1146,7 +1114,7 @@ export default function App() {
         s.emit('channel:read', { channel: item.channel, messageId: item.id })
       } else if (item.authorId !== myId && presenceStatusRef.current !== 'dnd' && notificationSettingsRef.current.enabled && notificationSettingsRef.current.channelMessages) {
         setDmNotification({ fromName: `#${item.channel || 'канал'} · ${item.user}`, text: item.text })
-        playNotificationSound()
+        playNotificationSound(notificationSettingsRef.current)
       }
     })
 
