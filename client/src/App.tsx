@@ -30,6 +30,18 @@ type AppearanceSettings = {
   sidebarWidth: 'narrow' | 'standard' | 'wide'
 }
 
+type KeybindAction = 'search' | 'newDm' | 'channels' | 'dms' | 'settings'
+type KeybindSettings = Record<KeybindAction, string>
+
+const defaultKeybindSettings: KeybindSettings = {
+  search: 'KeyK', newDm: 'KeyM', channels: 'Digit1', dms: 'Digit2', settings: 'KeyS'
+}
+
+function formatKeybind(code: string) {
+  const key = code.startsWith('Key') ? code.slice(3) : code.startsWith('Digit') ? code.slice(5) : code
+  return 'Ctrl / ⌘ + Alt + ' + key
+}
+
 const defaultAppearanceSettings: AppearanceSettings = {
   density: 'comfortable', textSize: 'medium', showAvatars: true,
   showTimestamps: true, groupMessages: false, sidebarWidth: 'standard'
@@ -364,6 +376,17 @@ export default function App() {
   const [globalSearchLoading, setGlobalSearchLoading] = useState(false)
   const [globalSearchError, setGlobalSearchError] = useState('')
   const [showNewMessage, setShowNewMessage] = useState(false)
+  const [keybinds, setKeybinds] = useState<KeybindSettings>(() => {
+    try {
+      const saved = localStorage.getItem('spirit-keybinds')
+      return saved ? { ...defaultKeybindSettings, ...JSON.parse(saved) } : defaultKeybindSettings
+    } catch { return defaultKeybindSettings }
+  })
+  const [recordingShortcut, setRecordingShortcut] = useState<KeybindAction | null>(null)
+
+  useEffect(() => {
+    localStorage.setItem('spirit-keybinds', JSON.stringify(keybinds))
+  }, [keybinds])
 
   const [isOtherTyping, setIsOtherTyping] = useState(false)
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -423,8 +446,29 @@ export default function App() {
   useEffect(() => {
     function handleAppShortcuts(event: KeyboardEvent) {
       if (event.isComposing) return
+      if (recordingShortcut) {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          setRecordingShortcut(null)
+          return
+        }
+        if (!(event.ctrlKey || event.metaKey) || !event.altKey) return
+        const code = event.code
+        if (!/^(Key[A-Z]|Digit[0-9]|F[1-9][0-2]?)$/.test(code)) return
+        const alreadyUsed = Object.entries(keybinds).some(([action, value]) => action !== recordingShortcut && value === code)
+        if (alreadyUsed) {
+          event.preventDefault()
+          event.stopPropagation()
+          window.alert('Это сочетание уже назначено другой команде Spirit. Выбери другое.')
+          return
+        }
+        event.preventDefault()
+        event.stopPropagation()
+        setKeybinds(current => ({ ...current, [recordingShortcut]: code }))
+        setRecordingShortcut(null)
+        return
+      }
       const modifier = event.ctrlKey || event.metaKey
-      // Use physical key codes so keyboard layouts / AltGr do not change the shortcut.
       const key = event.code
       const target = event.target as HTMLElement | null
       const isTyping = Boolean(target?.closest('input, textarea, select, [contenteditable="true"]'))
@@ -438,11 +482,11 @@ export default function App() {
       }
       if (!modifier || !event.altKey || isTyping) return
       const shortcuts: Record<string, () => void> = {
-        KeyK: () => setShowGlobalSearch(true),
-        KeyM: () => setShowNewMessage(true),
-        Digit1: openServer,
-        Digit2: openDmSection,
-        KeyS: openGeneralSettings
+        [keybinds.search]: () => setShowGlobalSearch(true),
+        [keybinds.newDm]: () => setShowNewMessage(true),
+        [keybinds.channels]: openServer,
+        [keybinds.dms]: openDmSection,
+        [keybinds.settings]: openGeneralSettings
       }
       const action = shortcuts[key]
       if (!action) return
@@ -450,10 +494,9 @@ export default function App() {
       event.stopPropagation()
       action()
     }
-    // Capture phase lets Spirit handle shortcuts before browser-level listeners.
     window.addEventListener('keydown', handleAppShortcuts, true)
     return () => window.removeEventListener('keydown', handleAppShortcuts, true)
-  }, [showGlobalSearch, showDmSearch, showProfileSettings, showPinnedMessages, showAttachmentHistory, showNewMessage, name, bio, customStatus])
+  }, [showGlobalSearch, showDmSearch, showProfileSettings, showPinnedMessages, showAttachmentHistory, showNewMessage, name, bio, customStatus, keybinds, recordingShortcut])
   useEffect(() => {
     if (!imageViewer) return
     function handleKeyDown(event: KeyboardEvent) {
@@ -2817,14 +2860,18 @@ function renderReactions(
               <div className="keybind-settings">
                 <div className="settings-panel-intro"><b>Горячие клавиши</b><span>На Mac используй Command, на Windows и Linux — Ctrl.</span></div>
                 <div className="keybind-list">
-                  <div><span>Открыть поиск</span><kbd>Ctrl / ⌘ + Alt + K</kbd></div>
-                  <div><span>Новое личное сообщение</span><kbd>Ctrl / ⌘ + Alt + M</kbd></div>
-                  <div><span>Открыть каналы</span><kbd>Ctrl / ⌘ + Alt + 1</kbd></div>
-                  <div><span>Открыть личные сообщения</span><kbd>Ctrl / ⌘ + Alt + 2</kbd></div>
-                  <div><span>Открыть настройки</span><kbd>Ctrl / ⌘ + Alt + S</kbd></div>
-                  <div><span>Закрыть активное окно</span><kbd>Esc</kbd></div>
+                  {([['search', 'Открыть поиск'], ['newDm', 'Новое личное сообщение'], ['channels', 'Открыть каналы'], ['dms', 'Открыть личные сообщения'], ['settings', 'Открыть настройки']] as [KeybindAction, string][]).map(([action, label]) => (
+                    <div className="keybind-row" key={action}>
+                      <span>{label}</span>
+                      <button type="button" className={recordingShortcut === action ? 'keybind-recording' : 'keybind-edit'} onClick={() => setRecordingShortcut(action)}>{recordingShortcut === action ? 'Нажми Ctrl / ⌘ + Alt + клавишу…' : formatKeybind(keybinds[action])}</button>
+                    </div>
+                  ))}
+                  <div className="keybind-row"><span>Закрыть активное окно</span><kbd>Esc</kbd></div>
                 </div>
-                <p className="keybind-note">Сочетания не срабатывают, пока курсор находится в поле ввода текста.</p>
+                <p className="keybind-note">Нажми на сочетание, чтобы изменить его. Для команд Spirit используется Ctrl / ⌘ + Alt. Сочетания не срабатывают во время ввода текста.</p>
+                <div className="profile-modal-actions keybind-actions">
+                  <button type="button" className="profile-cancel-button" onClick={() => { setKeybinds(defaultKeybindSettings); setRecordingShortcut(null) }}>Сбросить по умолчанию</button>
+                </div>
               </div>
 ) : null}
           </form>
