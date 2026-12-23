@@ -1652,10 +1652,12 @@ async function addChannelSticker(file: File) {
   if (file.size > 5 * 1024 * 1024) { window.alert('Размер стикера не должен превышать 5 МБ.'); return }
   setStickerUploading(true)
   try {
-    const uploadResponse = await fetch(SERVER_URL + '/api/uploads', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name), 'X-Spirit-Target-Type': 'channel', 'X-Spirit-Target-Id': activeChannel }, body: file })
-    const uploadData = await uploadResponse.json()
-    if (!uploadResponse.ok) throw new Error(uploadData.error || 'Не удалось загрузить изображение')
-    const response = await fetch(SERVER_URL + '/api/channels/' + encodeURIComponent(activeChannel) + '/stickers', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ attachmentId: uploadData.attachment.id, name: file.name.replace(/\.[^.]+$/, '').slice(0, 40) }) })
+    const attachment = await uploadMediaAttachment(SERVER_URL, token, file, 'channel', activeChannel, file.name, file.type)
+    const response = await fetch(SERVER_URL + '/api/channels/' + encodeURIComponent(activeChannel) + '/stickers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ attachmentId: attachment.id, name: file.name.replace(/\.[^.]+$/, '').slice(0, 40) })
+    })
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || 'Не удалось добавить стикер')
     await loadChannelStickers(activeChannel)
