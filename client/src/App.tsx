@@ -1674,15 +1674,13 @@ export default function App() {
               </button>
             </div>
           ) : (
-            <button key={file.id} type="button" onClick={() => setImageViewer({ images, index: images.findIndex(image => image.id === file.id) })}
-              aria-label={`Открыть изображение ${file.originalName}`}
-              style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 5, maxWidth: 220,
-                padding: 8, border: '1px solid rgba(156,130,255,0.28)', borderRadius: 8,
-                background: 'rgba(156,130,255,0.07)', color: '#c9bcff', cursor: 'zoom-in', textAlign: 'left', fontSize: 12 }}>
-              <AttachmentImage url={url} token={token} alt={file.originalName} />
-              <span style={{ overflowWrap: 'anywhere' }}>{file.originalName}</span>
-              <small style={{ color: '#9187aa' }}>{(file.size / 1024 / 1024).toFixed(2)} МБ · просмотр</small>
-            </button>
+            <div key={file.id} className="message-gif-wrap">
+              <button type="button" onClick={() => setImageViewer({ images, index: images.findIndex(image => image.id === file.id) })}
+                aria-label={`Открыть изображение ${file.originalName}`} className="message-gif-attachment"
+                style={{ display: 'block', width: 'min(420px, 100%)', maxWidth: '100%', padding: 0, border: 0, borderRadius: 0, background: 'transparent', cursor: 'zoom-in', textAlign: 'left' }}>
+                <AttachmentImage url={url} token={token} alt={file.originalName} large />
+              </button>
+            </div>
           )
         ) : (
           <button key={file.id} type="button" onClick={() => void downloadAttachment(file)}
