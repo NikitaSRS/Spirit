@@ -49,7 +49,7 @@ function AvatarImage({ url, token, fallback, className = 'avatar', style }: { ur
   return src ? <img className={className} src={src} alt="" style={style} /> : <div className={className} style={style}>{fallback.slice(0, 1).toUpperCase()}</div>
 }
 
-function AttachmentImage({ url, token, alt, large = false }: { url: string; token: string; alt: string; large?: boolean }) {
+function AttachmentImage({ url, token, alt, large = false, onLoad }: { url: string; token: string; alt: string; large?: boolean; onLoad?: () => void }) {
   const [src, setSrc] = useState('')
   useEffect(() => {
     let objectUrl = ''
@@ -60,7 +60,7 @@ function AttachmentImage({ url, token, alt, large = false }: { url: string; toke
       .catch(() => undefined)
     return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
   }, [url, token])
-  return src ? <img src={src} alt={alt} style={large ? { display: 'block', maxWidth: '100%', maxHeight: '78vh', width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: 8 } : { maxWidth: 200, maxHeight: 150, objectFit: 'contain', borderRadius: 5 }} /> : <span style={{ fontSize: 22 }}>🖼️</span>
+  return src ? <img src={src} alt={alt} onLoad={onLoad} style={large ? { display: 'block', maxWidth: '100%', maxHeight: '78vh', width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: 8 } : { maxWidth: 200, maxHeight: 150, objectFit: 'contain', borderRadius: 5 }} /> : <span style={{ fontSize: 22 }}>🖼️</span>
 }
 
 export default function App() {
@@ -1483,6 +1483,14 @@ export default function App() {
     }
   }
 
+  function scrollToLatestAttachment(attachmentId: string) {
+    const visibleMessages = viewMode === 'dms' ? dmMessages : messages
+    const latestMessage = visibleMessages[visibleMessages.length - 1]
+    if (!latestMessage?.attachments?.some(file => file.id === attachmentId)) return
+    const container = messagesContainerRef.current
+    if (container) container.scrollTop = container.scrollHeight
+  }
+
   function renderAttachments(attachments: MessageAttachment[] | undefined) {
     if (!attachments?.length) return null
     const images = attachments.filter(file => file.mimeType.startsWith('image/'))
@@ -1498,7 +1506,7 @@ export default function App() {
               <button type="button" onClick={() => setImageViewer({ images, index: images.findIndex(image => image.id === file.id) })}
                 aria-label="Открыть GIF" className="message-gif-attachment"
                 style={{ display: 'block', width: 'min(420px, 100%)', maxWidth: '100%', padding: 0, border: 0, borderRadius: 0, background: 'transparent', cursor: 'zoom-in', textAlign: 'left' }}>
-                <AttachmentImage url={url} token={token} alt="GIF" large />
+                <AttachmentImage url={url} token={token} alt="GIF" large onLoad={() => scrollToLatestAttachment(file.id)} />
               </button>
               <button type="button" className={`message-gif-save ${savedGifs.some(gif => gif.id === file.id) ? 'is-saved' : ''}`} onClick={() => void toggleMessageGifFavorite(file.id)}
                 disabled={savingGifIds.includes(file.id)} title={savedGifs.some(gif => gif.id === file.id) ? "Убрать из избранного" : "Сохранить в мои GIF"} aria-label={savedGifs.some(gif => gif.id === file.id) ? "Убрать GIF из избранного" : "Сохранить GIF"}>
