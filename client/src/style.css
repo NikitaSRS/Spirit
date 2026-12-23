@@ -3625,3 +3625,94 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ========================================
+   1.7.11 — PERSONAL INTERFACE CUSTOMIZATION
+======================================== */
+
+.sidebar {
+  flex-basis: var(--sidebar-width, 260px);
+}
+
+.app-shell[data-text-size="small"] .message-body {
+  font-size: 12px;
+}
+
+.app-shell[data-text-size="medium"] .message-body {
+  font-size: 14px;
+}
+
+.app-shell[data-text-size="large"] .message-body {
+  font-size: 16px;
+}
+
+.app-shell[data-show-avatars="false"] .message-avatar {
+  display: none;
+}
+
+.app-shell[data-show-timestamps="false"] .message-meta time {
+  display: none;
+}
+
+.app-shell[data-density="compact"] .message {
+  margin-bottom: 5px;
+}
+
+.app-shell[data-density="compact"] .message-body {
+  line-height: 1.35;
+}
+
+.app-shell[data-density="compact"] .channel,
+.app-shell[data-density="compact"] .dm-item {
+  min-height: 30px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.app-shell .message-grouped {
+  margin-top: -3px;
+}
+
+.app-shell .message-grouped .message-avatar {
+  visibility: hidden;
+}
+
+.app-shell .message-grouped .message-meta b {
+  display: none;
+}
+
+.app-shell .message-grouped .message-meta {
+  min-height: 0;
+  margin-bottom: 2px;
+}
+
+.appearance-settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+  padding: 4px 0;
+}
+
+.appearance-setting-group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.appearance-setting-group > b {
+  color: var(--text);
+  font-size: 12px;
+}
+
+.appearance-setting-group > small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    flex-basis: min(var(--sidebar-width, 260px), 38vw);
+  }
+}
