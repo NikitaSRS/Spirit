@@ -169,6 +169,7 @@ export default function App() {
   const [dmUsersLoading, setDmUsersLoading] = useState(true)
   const [dmUsersError, setDmUsersError] = useState('')
   const [activeDmUser, setActiveDmUser] = useState<DmUser | null>(null)
+  const [loadedDmUserId, setLoadedDmUserId] = useState<string | null>(null)
   const [selectedUserCard, setSelectedUserCard] = useState<DmUser | null>(null)
   const [dmMessages, setDmMessages] = useState<DirectMessage[]>([])
   const [dmDraft, setDmDraft] = useState('')
@@ -276,6 +277,7 @@ export default function App() {
     // именно выбранного канала. Иначе пустой список успевает отправить
     // прокрутку вниз раньше, чем появится разделитель непрочитанного.
     if (viewMode === 'server' && loadedChannel !== activeChannel) return
+    if (viewMode === 'dms' && activeDmUser && loadedDmUserId !== activeDmUser.id) return
 
     const visibleMessages = viewMode === 'dms' ? dmMessages : messages
     const visibleMessageIds = visibleMessages.map(message => message.id)
@@ -314,7 +316,7 @@ export default function App() {
     } else if (hasNewMessage) {
       container.scrollTop = container.scrollHeight
     }
-  }, [messages, dmMessages, unreadChannelMessageId, viewMode, activeChannel, activeDmUser?.id, loadedChannel])
+  }, [messages, dmMessages, unreadChannelMessageId, viewMode, activeChannel, activeDmUser?.id, loadedChannel, loadedDmUserId])
 
   useEffect(() => {
     if (!pendingChannelSearchId || viewMode !== 'server' || loadedChannel !== activeChannel) return
@@ -725,6 +727,7 @@ export default function App() {
     setDmSearch('')
     setActiveDmUser(user)
     activeDmUserRef.current = user
+    setLoadedDmUserId(null)
     setDmMessages([])
     setDmDraft('')
     cancelEdit()
@@ -743,6 +746,7 @@ export default function App() {
       if (activeDmUserRef.current?.id !== user.id) return
 
       setDmMessages(data.messages || [])
+      setLoadedDmUserId(user.id)
 
       await fetch(
         `${SERVER_URL}/api/dms/${encodeURIComponent(user.id)}/read`,
