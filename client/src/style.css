@@ -3861,3 +3861,89 @@ a {
 .app-shell[data-text-size] .message-body p.message-emoji-only {
   font-size: 34px;
 }
+
+
+/* Spirit 1.7.13 — GIPHY picker */
+.gif-picker {
+  position: absolute;
+  z-index: 45;
+  bottom: 76px;
+  right: 16px;
+  width: min(390px, calc(100vw - 32px));
+  max-height: min(480px, 65vh);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  overflow: hidden;
+  color: var(--text-primary, #eee8ff);
+  background: var(--panel, #211b32);
+  border: 1px solid rgba(174, 145, 255, .25);
+  border-radius: 12px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, .38);
+}
+.gif-picker-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #c9b8ff;
+  font-size: 13px;
+}
+.gif-picker-heading button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+.gif-search {
+  display: flex;
+  gap: 7px;
+}
+.gif-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  color: inherit;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(174,145,255,.2);
+  border-radius: 7px;
+}
+.gif-search button {
+  padding: 7px 12px;
+  color: white;
+  background: #7956cf;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.gif-search button:disabled { opacity: .55; cursor: default; }
+.gif-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.gif-picker-grid button {
+  min-width: 0;
+  height: 112px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(174,145,255,.16);
+  border-radius: 7px;
+  background: rgba(255,255,255,.04);
+  cursor: pointer;
+}
+.gif-picker-grid img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gif-empty { padding: 18px 8px; color: #a99dbf; font-size: 12px; text-align: center; }
+.gif-attribution { color: #9285a8; font-size: 10px; text-align: right; }
+@media (max-width: 560px) {
+  .gif-picker { right: 8px; bottom: 70px; width: min(360px, calc(100vw - 16px)); }
+  .gif-picker-grid button { height: 92px; }
+}
