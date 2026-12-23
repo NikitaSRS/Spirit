@@ -10,7 +10,7 @@ import {
 import { isEmojiOnly } from './utils/message.js'
 import { playNotificationSound } from './utils/notifications.js'
 import { apiGet } from './services/api.js'
-import { searchGifsRequest } from './services/media.js'
+import { searchGifsRequest, uploadMediaAttachment } from './services/media.js'
 import { type NotificationSettings, type PrivacySettings, type AppearanceSettings, type KeybindAction, type KeybindSettings, defaultKeybindSettings, formatKeybind, defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type ThemeMode, type ThemePreset, themePresets, type UserRole, type ViewMode, type MessageAttachment, type SavedGif, type ChannelSticker, type Reaction, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type ChannelHistory, type DmUser, type DirectMessage, type DmConversation, type AttachmentHistoryItem, type SearchResult } from './types.js'
 
 const SERVER_URL =
@@ -1725,20 +1725,7 @@ async function sendUploadedGif(attachment: MessageAttachment, targetType: 'chann
 
 async function uploadGifBlob(blob: Blob, token: string, targetType: 'channel' | 'dm', targetId: string, filename: string) {
   if (blob.size > 25 * 1024 * 1024) throw new Error('GIF превышает лимит 25 МБ')
-  const uploadResponse = await fetch(SERVER_URL + '/api/uploads', {
-    method: 'POST',
-    headers: {
-      Authorization: 'Bearer ' + token,
-      'Content-Type': 'image/gif',
-      'X-File-Name': encodeURIComponent(filename),
-      'X-Spirit-Target-Type': targetType,
-      'X-Spirit-Target-Id': targetId
-    },
-    body: blob
-  })
-  const uploadData = await uploadResponse.json()
-  if (!uploadResponse.ok) throw new Error(uploadData.error || 'Не удалось сохранить GIF')
-  return uploadData.attachment as MessageAttachment
+  return uploadMediaAttachment(SERVER_URL, token, blob, targetType, targetId, filename, 'image/gif')
 }
 
 async function toggleSearchGifFavorite(gif: { id: string; title: string; originalUrl: string }) {
