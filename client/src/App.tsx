@@ -184,6 +184,7 @@ const SERVER_URL =
 
 const palette = ['#9c82ff', '#55c6b0', '#f0a36d', '#e879a9', '#70a5f5']
 const reactionEmojis = ['❤️', '😂', '👍', '🔥', '🎉', '👀']
+const composerEmojis = ['😀', '😃', '😄', '😁', '😆', '😅', '🤣', '😂', '🙂', '😉', '😊', '😍', '🥰', '😘', '😎', '🤔', '🥳', '😭', '😱', '😴', '🙄', '😤', '🤝', '🙏', '👏', '👍', '👎', '❤️', '💜', '💖', '🔥', '✨', '🎉', '🎂', '👀', '💯', '🚀', '🌟', '🐱', '🐸', '🍕', '☕']
 
 const messageActionStyle: React.CSSProperties = {
   display: 'block',
@@ -402,6 +403,7 @@ export default function App() {
   const [editDraft, setEditDraft] = useState('')
   const [replyTo, setReplyTo] = useState<MessageReply | null>(null)
   const [pendingFiles, setPendingFiles] = useState<MessageAttachment[]>([])
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const [imageViewer, setImageViewer] = useState<{ images: MessageAttachment[]; index: number } | null>(null)
   const [uploadingFiles, setUploadingFiles] = useState(false)
   const [isDragActive, setIsDragActive] = useState(false)
@@ -480,7 +482,7 @@ export default function App() {
         if (showGlobalSearch || showDmSearch || showProfileSettings || showPinnedMessages || showAttachmentHistory || showNewMessage) {
           event.preventDefault()
           setShowGlobalSearch(false); setShowDmSearch(false); setShowProfileSettings(false)
-          setShowPinnedMessages(false); setShowAttachmentHistory(false); setShowNewMessage(false)
+          setShowPinnedMessages(false); setShowAttachmentHistory(false); setShowNewMessage(false); setShowEmojiPicker(false)
         }
         return
       }
@@ -3474,6 +3476,12 @@ function renderReactions(
                 </div>
               )}
 
+              {showEmojiPicker && <div className="emoji-picker" role="dialog" aria-label="Выбор эмодзи">
+                <div className="emoji-picker-heading"><b>Эмодзи</b><button type="button" onClick={() => setShowEmojiPicker(false)} aria-label="Закрыть выбор эмодзи">×</button></div>
+                <div className="emoji-picker-grid">
+                  {composerEmojis.map((emoji, index) => <button type="button" key={emoji + index} onClick={() => { if (isDmOpen) setDmDraft(value => value + emoji); else setDraft(value => value + emoji); setShowEmojiPicker(false) }} aria-label={`Добавить эмодзи ${emoji}`}>{emoji}</button>)}
+                </div>
+              </div>}
               <form className="composer" onSubmit={sendDm}>
                 <button type="button" className="composer-plus" title="Прикрепить файл" disabled={uploadingFiles} onClick={() => fileInputRef.current?.click()}>
                   <Plus size={20} />
@@ -3490,7 +3498,7 @@ function renderReactions(
                   <Paperclip size={18} />
                 </button>
 
-                <button type="button" className="icon-button composer-tool" title="Реакции (скоро)">
+                <button type="button" className={`icon-button composer-tool ${showEmojiPicker ? 'active' : ''}`} title="Выбрать эмодзи" aria-label="Выбрать эмодзи" aria-expanded={showEmojiPicker} onClick={() => setShowEmojiPicker(value => !value)}>
                   <Smile size={19} />
                 </button>
 
@@ -3543,6 +3551,12 @@ function renderReactions(
                 </div>
               )}
 
+              {showEmojiPicker && <div className="emoji-picker" role="dialog" aria-label="Выбор эмодзи">
+                <div className="emoji-picker-heading"><b>Эмодзи</b><button type="button" onClick={() => setShowEmojiPicker(false)} aria-label="Закрыть выбор эмодзи">×</button></div>
+                <div className="emoji-picker-grid">
+                  {composerEmojis.map((emoji, index) => <button type="button" key={emoji + index} onClick={() => { if (isDmOpen) setDmDraft(value => value + emoji); else setDraft(value => value + emoji); setShowEmojiPicker(false) }} aria-label={`Добавить эмодзи ${emoji}`}>{emoji}</button>)}
+                </div>
+              </div>}
               <form className="composer" onSubmit={send}>
                 <button type="button" className="composer-plus" title="Прикрепить файл" disabled={uploadingFiles} onClick={() => fileInputRef.current?.click()}>
                   <Plus size={20} />
@@ -3558,7 +3572,7 @@ function renderReactions(
                   <Paperclip size={18} />
                 </button>
 
-                <button type="button" className="icon-button composer-tool" title="Реакции (скоро)">
+                <button type="button" className={`icon-button composer-tool ${showEmojiPicker ? 'active' : ''}`} title="Выбрать эмодзи" aria-label="Выбрать эмодзи" aria-expanded={showEmojiPicker} onClick={() => setShowEmojiPicker(value => !value)}>
                   <Smile size={19} />
                 </button>
 
