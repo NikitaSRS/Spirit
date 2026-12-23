@@ -3741,3 +3741,25 @@ a {
 @media (max-width: 520px) {
   .keybind-list > div { align-items: flex-start; flex-direction: column; gap: 6px; }
 }
+
+
+/* 1.7.12 Vega — make the settings tabs usable on narrow screens */
+.settings-modal {
+  max-height: min(88dvh, 820px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.settings-tabs {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex: 0 0 auto;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.settings-tabs button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding-inline: 11px;
+}
