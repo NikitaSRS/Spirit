@@ -7,6 +7,7 @@ import {
   UserPlus, X, Paperclip, BookmarkPlus
 } from 'lucide-react'
 
+import { isEmojiOnly } from './utils/message.js'
 import { type NotificationSettings, type PrivacySettings, type AppearanceSettings, type KeybindAction, type KeybindSettings, defaultKeybindSettings, formatKeybind, defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type ThemeMode, type ThemePreset, themePresets, type UserRole, type ViewMode, type MessageAttachment, type SavedGif, type ChannelSticker, type Reaction, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type ChannelHistory, type DmUser, type DirectMessage, type DmConversation, type AttachmentHistoryItem, type SearchResult } from './types.js'
 
 const SERVER_URL =
@@ -16,11 +17,6 @@ const SERVER_URL =
 const palette = ['#9c82ff', '#55c6b0', '#f0a36d', '#e879a9', '#70a5f5']
 const reactionEmojis = ['❤️', '😂', '👍', '🔥', '🎉', '👀']
 const composerEmojis = ['😀', '😃', '😄', '😁', '😆', '😅', '🤣', '😂', '🙂', '😉', '😊', '😍', '🥰', '😘', '😎', '🤔', '🥳', '😭', '😱', '😴', '🙄', '😤', '🤝', '🙏', '👏', '👍', '👎', '❤️', '💜', '💖', '🔥', '✨', '🎉', '🎂', '👀', '💯', '🚀', '🌟', '🐱', '🐸', '🍕', '☕']
-const isEmojiOnly = (value: string) => {
-  const text = value.trim()
-  return text.length > 0 && /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|\uFE0F|\u200D|\u20E3|[\u{1F3FB}-\u{1F3FF}]|\s)+$/u.test(text)
-}
-
 const messageActionStyle: React.CSSProperties = {
   display: 'block',
   width: '100%',
