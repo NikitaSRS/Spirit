@@ -479,7 +479,7 @@ export default function App() {
       const target = event.target as HTMLElement | null
       const isTyping = Boolean(target?.closest('input, textarea, select, [contenteditable="true"]'))
       if (event.key === 'Escape') {
-        if (showGlobalSearch || showDmSearch || showProfileSettings || showPinnedMessages || showAttachmentHistory || showNewMessage) {
+        if (showGlobalSearch || showDmSearch || showProfileSettings || showPinnedMessages || showAttachmentHistory || showNewMessage || showEmojiPicker) {
           event.preventDefault()
           setShowGlobalSearch(false); setShowDmSearch(false); setShowProfileSettings(false)
           setShowPinnedMessages(false); setShowAttachmentHistory(false); setShowNewMessage(false); setShowEmojiPicker(false)
