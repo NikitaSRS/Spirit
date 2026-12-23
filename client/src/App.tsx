@@ -4,7 +4,7 @@ import {
   Hash, Volume2, Plus, Settings, Headphones, Send,
   Smile, Users, Search, ChevronDown, Radio,
   MessageCircle, Sparkles, CircleHelp, LogOut, Trash2,
-  UserPlus, X
+  UserPlus, X, Paperclip
 } from 'lucide-react'
 
 type NotificationSettings = {
