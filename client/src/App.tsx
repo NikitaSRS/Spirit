@@ -1,5 +1,7 @@
 import { DragEvent, FormEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { io, Socket } from 'socket.io-client'
+import AvatarImage from './components/AvatarImage.js'
+import AttachmentImage from './components/AttachmentImage.js'
 import {
   Hash, Volume2, Plus, Settings, Headphones, Send,
   Smile, Users, Search, ChevronDown, Radio,
@@ -32,35 +34,6 @@ const messageActionStyle: React.CSSProperties = {
   fontSize: 11,
   lineHeight: 1.35,
   textAlign: 'left'
-}
-
-function AvatarImage({ url, token, fallback, className = 'avatar', style }: { url?: string; token: string; fallback: string; className?: string; style?: React.CSSProperties }) {
-  const [src, setSrc] = useState('')
-  useEffect(() => {
-    let objectUrl = ''
-    let active = true
-    if (!url) { setSrc(''); return }
-    fetch(SERVER_URL + url, { headers: { Authorization: 'Bearer ' + token } })
-      .then(response => { if (!response.ok) throw new Error(''); return response.blob() })
-      .then(blob => { objectUrl = URL.createObjectURL(blob); if (active) setSrc(objectUrl) })
-      .catch(() => { if (active) setSrc('') })
-    return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
-  }, [url, token])
-  return src ? <img className={className} src={src} alt="" style={style} /> : <div className={className} style={style}>{fallback.slice(0, 1).toUpperCase()}</div>
-}
-
-function AttachmentImage({ url, token, alt, large = false, onLoad }: { url: string; token: string; alt: string; large?: boolean; onLoad?: () => void }) {
-  const [src, setSrc] = useState('')
-  useEffect(() => {
-    let objectUrl = ''
-    let active = true
-    fetch(url, { headers: { Authorization: `Bearer ${token}` } })
-      .then(response => { if (!response.ok) throw new Error(''); return response.blob() })
-      .then(blob => { objectUrl = URL.createObjectURL(blob); if (active) setSrc(objectUrl) })
-      .catch(() => undefined)
-    return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
-  }, [url, token])
-  return src ? <img src={src} alt={alt} onLoad={onLoad} style={large ? { display: 'block', maxWidth: '100%', maxHeight: '78vh', width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: 8 } : { maxWidth: 200, maxHeight: 150, objectFit: 'contain', borderRadius: 5 }} /> : <span style={{ fontSize: 22 }}>🖼️</span>
 }
 
 export default function App() {
@@ -2579,7 +2552,7 @@ function renderReactions(
                       style={{ width: '100%' }}
                     >
                       <span style={{ position: 'relative', display: 'inline-flex' }}>
-                        <AvatarImage url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar dm-list-avatar" />
+                        <AvatarImage serverUrl={SERVER_URL} url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar dm-list-avatar" />
                         <i className="avatar-presence-dot" style={{ background: user.online ? '#55c6b0' : '#777185' }} />
                       </span>
 
@@ -2633,7 +2606,7 @@ function renderReactions(
                         style={{ width: '100%', alignItems: 'center' }}
                       >
                         <span style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
-                          <AvatarImage
+                          <AvatarImage serverUrl={SERVER_URL}
                             url={user.avatarUrl}
                             token={localStorage.getItem('spirit-token') || ''}
                             fallback={user.name}
@@ -2736,7 +2709,7 @@ function renderReactions(
         </div>
 
         <div className="profile-bar">
-          <AvatarImage url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} />
+          <AvatarImage serverUrl={SERVER_URL} url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} />
 
           <div className="profile-copy">
             <div className="profile-name-line">
@@ -2792,7 +2765,7 @@ function renderReactions(
         <div className="user-card-backdrop" role="dialog" aria-modal="true" aria-label="Карточка пользователя" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedUserCard(null) }}>
           <section className="user-card-modal">
             <button type="button" className="icon-button user-card-close" onClick={() => setSelectedUserCard(null)} aria-label="Закрыть">×</button>
-            <AvatarImage url={selectedUserCard.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={selectedUserCard.name} className="avatar user-card-avatar" />
+            <AvatarImage serverUrl={SERVER_URL} url={selectedUserCard.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={selectedUserCard.name} className="avatar user-card-avatar" />
             <h2>{selectedUserCard.serverName || selectedUserCard.name}</h2>
             <p className="user-card-username">Имя аккаунта: {selectedUserCard.name}</p>
             <div className="user-card-presence"><i className={`avatar-presence-dot ${selectedUserCard.presenceStatus || (selectedUserCard.online ? 'online' : 'invisible')}`} />{selectedUserCard.presenceStatus === 'dnd' ? 'Не беспокоить' : selectedUserCard.presenceStatus === 'away' ? 'Отошёл' : selectedUserCard.online ? 'В сети' : 'Не в сети'}</div>
@@ -2823,7 +2796,7 @@ function renderReactions(
             {settingsTab === 'profile' ? (
               <>
                 <div className="profile-avatar-editor">
-                  <AvatarImage url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar profile-avatar-preview" />
+                  <AvatarImage serverUrl={SERVER_URL} url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar profile-avatar-preview" />
                   <div className="profile-avatar-actions">
                     <b>Аватар профиля</b><small>PNG, JPG, GIF или WebP · до 5 МБ</small>
                     <div>
@@ -3101,7 +3074,7 @@ function renderReactions(
           ) : isDmOpen ? (
             <>
               <div className="channel-intro">
-                <AvatarImage
+                <AvatarImage serverUrl={SERVER_URL}
                 url={activeDmUser?.avatarUrl}
                 token={localStorage.getItem('spirit-token') || ''}
                 fallback={activeDmUser?.name || '?'}
@@ -3133,7 +3106,7 @@ function renderReactions(
                       <div className="unread-divider" ref={unreadDividerRef}><span>Новые сообщения</span></div>
                     )}
                   <article className={`message ${isGroupedMessage ? "message-grouped" : ""}`} data-message-id={message.id}>
-                    <AvatarImage
+                    <AvatarImage serverUrl={SERVER_URL}
                       url={sender?.avatarUrl}
                       token={localStorage.getItem('spirit-token') || ''}
                       fallback={sender?.name || message.fromName}
@@ -3371,7 +3344,7 @@ function renderReactions(
                   data-message-id={m.id}
                   key={m.id || i}
                 >
-                  <AvatarImage
+                  <AvatarImage serverUrl={SERVER_URL}
                     url={getProfile(m.authorId)?.avatarUrl}
                     token={localStorage.getItem('spirit-token') || ''}
                     fallback={getProfile(m.authorId)?.serverName || getProfile(m.authorId)?.name || m.user}
@@ -3958,7 +3931,7 @@ function renderReactions(
           {presenceStatus !== 'invisible' && (
             <div className="member" style={{ cursor: 'default' }}>
               <div style={{ position: 'relative' }}>
-                <AvatarImage url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar small-avatar" />
+                <AvatarImage serverUrl={SERVER_URL} url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar small-avatar" />
                 <i className={`avatar-presence-dot ${presenceStatus}`} />
               </div>
               <span className="member-copy">
@@ -3976,7 +3949,7 @@ function renderReactions(
               style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}
               title={`Открыть карточку ${user.serverName || user.name}`}>
               <div style={{ position: 'relative' }}>
-                <AvatarImage url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar small-avatar" />
+                <AvatarImage serverUrl={SERVER_URL} url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar small-avatar" />
                 <i className={`avatar-presence-dot ${user.presenceStatus || 'online'}`} />
               </div>
               <span className="member-copy">
@@ -4006,7 +3979,7 @@ function renderReactions(
           {presenceStatus === 'invisible' && (
             <div className="member offline-member" style={{ cursor: 'default' }}>
               <div style={{ position: 'relative' }}>
-                <AvatarImage url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar small-avatar" />
+                <AvatarImage serverUrl={SERVER_URL} url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar small-avatar" />
                 <i className="avatar-presence-dot offline" />
               </div>
               <span className="member-copy">
@@ -4024,7 +3997,7 @@ function renderReactions(
               style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}
               title={`Открыть карточку ${user.serverName || user.name}`}>
               <div style={{ position: 'relative' }}>
-                <AvatarImage url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar small-avatar" />
+                <AvatarImage serverUrl={SERVER_URL} url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar small-avatar" />
                 <i className="avatar-presence-dot offline" />
               </div>
               <span className="member-copy">
