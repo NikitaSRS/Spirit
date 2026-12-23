@@ -3716,3 +3716,17 @@ a {
     flex-basis: min(var(--sidebar-width, 260px), 38vw);
   }
 }
+
+
+/* Ensure the text-size preference overrides the base paragraph and mobile rules. */
+.app-shell[data-text-size="small"] .message-body p {
+  font-size: 12px;
+}
+
+.app-shell[data-text-size="medium"] .message-body p {
+  font-size: 14px;
+}
+
+.app-shell[data-text-size="large"] .message-body p {
+  font-size: 16px;
+}
