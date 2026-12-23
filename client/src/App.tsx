@@ -388,6 +388,10 @@ export default function App() {
     localStorage.setItem('spirit-keybinds', JSON.stringify(keybinds))
   }, [keybinds])
 
+  useEffect(() => {
+    if (!showProfileSettings) setRecordingShortcut(null)
+  }, [showProfileSettings])
+
   const [isOtherTyping, setIsOtherTyping] = useState(false)
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const typingTargetRef = useRef<string | null>(null)
@@ -2868,7 +2872,7 @@ function renderReactions(
                   ))}
                   <div className="keybind-row"><span>Закрыть активное окно</span><kbd>Esc</kbd></div>
                 </div>
-                <p className="keybind-note">Нажми на сочетание, чтобы изменить его. Для команд Spirit используется Ctrl / ⌘ + Alt. Сочетания не срабатывают во время ввода текста.</p>
+                <p className="keybind-note">Нажми на сочетание, чтобы изменить его. Для команд Spirit используется Ctrl / ⌘ + Alt. Настройки сохраняются в этом браузере. Сочетания не срабатывают во время ввода текста.</p>
                 <div className="profile-modal-actions keybind-actions">
                   <button type="button" className="profile-cancel-button" onClick={() => { setKeybinds(defaultKeybindSettings); setRecordingShortcut(null) }}>Сбросить по умолчанию</button>
                 </div>
