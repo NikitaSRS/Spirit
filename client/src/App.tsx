@@ -408,6 +408,7 @@ export default function App() {
   const [replyTo, setReplyTo] = useState<MessageReply | null>(null)
   const [pendingFiles, setPendingFiles] = useState<MessageAttachment[]>([])
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
+  const composerInputRef = useRef<HTMLInputElement | null>(null)
   const [imageViewer, setImageViewer] = useState<{ images: MessageAttachment[]; index: number } | null>(null)
   const [uploadingFiles, setUploadingFiles] = useState(false)
   const [isDragActive, setIsDragActive] = useState(false)
@@ -3483,7 +3484,7 @@ function renderReactions(
               {showEmojiPicker && <div className="emoji-picker" role="dialog" aria-label="Выбор эмодзи">
                 <div className="emoji-picker-heading"><b>Эмодзи</b><button type="button" onClick={() => setShowEmojiPicker(false)} aria-label="Закрыть выбор эмодзи">×</button></div>
                 <div className="emoji-picker-grid">
-                  {composerEmojis.map((emoji, index) => <button type="button" key={emoji + index} onClick={() => { if (isDmOpen) setDmDraft(value => value + emoji); else setDraft(value => value + emoji); setShowEmojiPicker(false) }} aria-label={`Добавить эмодзи ${emoji}`}>{emoji}</button>)}
+                  {composerEmojis.map((emoji, index) => <button type="button" key={emoji + index} onMouseDown={event => event.preventDefault()} onClick={() => { if (isDmOpen) setDmDraft(value => value + emoji); else setDraft(value => value + emoji); setShowEmojiPicker(false); composerInputRef.current?.focus() }} aria-label={`Добавить эмодзи ${emoji}`}>{emoji}</button>)}
                 </div>
               </div>}
               <form className="composer" onSubmit={sendDm}>
@@ -3492,6 +3493,7 @@ function renderReactions(
                 </button>
 
                 <input
+                  ref={composerInputRef}
                   value={dmDraft}
                   onChange={e => handleDmDraftChange(e.target.value)}
                   placeholder={`Написать ${activeDmUser?.name}...`}
@@ -3554,7 +3556,7 @@ function renderReactions(
               {showEmojiPicker && <div className="emoji-picker" role="dialog" aria-label="Выбор эмодзи">
                 <div className="emoji-picker-heading"><b>Эмодзи</b><button type="button" onClick={() => setShowEmojiPicker(false)} aria-label="Закрыть выбор эмодзи">×</button></div>
                 <div className="emoji-picker-grid">
-                  {composerEmojis.map((emoji, index) => <button type="button" key={emoji + index} onClick={() => { if (isDmOpen) setDmDraft(value => value + emoji); else setDraft(value => value + emoji); setShowEmojiPicker(false) }} aria-label={`Добавить эмодзи ${emoji}`}>{emoji}</button>)}
+                  {composerEmojis.map((emoji, index) => <button type="button" key={emoji + index} onMouseDown={event => event.preventDefault()} onClick={() => { if (isDmOpen) setDmDraft(value => value + emoji); else setDraft(value => value + emoji); setShowEmojiPicker(false); composerInputRef.current?.focus() }} aria-label={`Добавить эмодзи ${emoji}`}>{emoji}</button>)}
                 </div>
               </div>}
               <form className="composer" onSubmit={send}>
@@ -3563,6 +3565,7 @@ function renderReactions(
                 </button>
 
                 <input
+                  ref={composerInputRef}
                   value={draft}
                   onChange={e => setDraft(e.target.value)}
                   placeholder={`Написать в #${channelName}...`}
