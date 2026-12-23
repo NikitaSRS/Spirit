@@ -304,9 +304,10 @@ export default function App() {
     if (contextChanged) {
       const divider = unreadDividerRef.current
       if (divider) {
-        const containerRect = container.getBoundingClientRect()
-        const dividerRect = divider.getBoundingClientRect()
-        container.scrollTop += dividerRect.top - containerRect.top
+        // Прокручиваем ближайший scroll-контейнер непосредственно к
+        // разделителю. Ручная разница getBoundingClientRect могла давать
+        // неверную позицию при изменении высоты/раскладки сообщений.
+        divider.scrollIntoView({ block: 'start', behavior: 'auto' })
       } else {
         container.scrollTop = container.scrollHeight
       }
