@@ -9,6 +9,7 @@ import {
 
 import { isEmojiOnly } from './utils/message.js'
 import { playNotificationSound } from './utils/notifications.js'
+import { apiGet } from './services/api.js'
 import { type NotificationSettings, type PrivacySettings, type AppearanceSettings, type KeybindAction, type KeybindSettings, defaultKeybindSettings, formatKeybind, defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type ThemeMode, type ThemePreset, themePresets, type UserRole, type ViewMode, type MessageAttachment, type SavedGif, type ChannelSticker, type Reaction, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type ChannelHistory, type DmUser, type DirectMessage, type DmConversation, type AttachmentHistoryItem, type SearchResult } from './types.js'
 
 const SERVER_URL =
@@ -375,9 +376,7 @@ export default function App() {
     setChannelsLoading(true)
     setChannelsError('')
     try {
-      const response = await fetch(`${SERVER_URL}/api/channels`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
+      const response = await apiGet(SERVER_URL, '/api/channels', token)
 
       if (!response.ok) throw new Error('Не удалось загрузить каналы')
 
@@ -406,9 +405,7 @@ export default function App() {
     setDmUsersLoading(true)
     setDmUsersError('')
     try {
-      const response = await fetch(`${SERVER_URL}/api/users`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
+      const response = await apiGet(SERVER_URL, '/api/users', token)
 
       if (!response.ok) throw new Error('Не удалось загрузить пользователей')
 
@@ -429,9 +426,7 @@ export default function App() {
     setDmConversationsLoading(true)
     setDmConversationsError('')
     try {
-      const response = await fetch(`${SERVER_URL}/api/dms`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
+      const response = await apiGet(SERVER_URL, '/api/dms', token)
 
       if (!response.ok) throw new Error('Не удалось загрузить диалоги')
 
@@ -450,9 +445,7 @@ export default function App() {
     if (!token) return
 
     try {
-      const response = await fetch(`${SERVER_URL}/api/dms/unread`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
+      const response = await apiGet(SERVER_URL, '/api/dms/unread', token)
 
       if (!response.ok) return
 
