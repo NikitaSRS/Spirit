@@ -1769,6 +1769,48 @@ async function removeSavedGif(attachmentId: string) {
   }
 }
 
+async function sendUploadedGif(attachment: MessageAttachment, targetType: 'channel' | 'dm', targetId: string) {
+  const token = localStorage.getItem('spirit-token')
+  if (!token) throw new Error('Необходима авторизация')
+  if (targetType === 'dm') {
+    const recipient = activeDmUser
+    if (!recipient || recipient.id !== targetId) throw new Error('Личный чат уже изменился. Выбери GIF ещё раз.')
+    const response = await fetch(`${SERVER_URL}/api/dms/${encodeURIComponent(targetId)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ text: '', replyToMessageId: null, attachmentIds: [attachment.id] })
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || 'Не удалось отправить GIF')
+    addDmMessage(data.message)
+    refreshDmData()
+  } else {
+    if (!socket || !connected) throw new Error('Нет соединения с сервером')
+    socket.emit('chat:send', { text: '', channel: targetId, replyToMessageId: null, attachmentIds: [attachment.id] })
+  }
+  setShowGifPicker(false)
+  setGifResults([])
+  setGifQuery('')
+}
+
+async function uploadGifBlob(blob: Blob, token: string, targetType: 'channel' | 'dm', targetId: string, filename: string) {
+  if (blob.size > 25 * 1024 * 1024) throw new Error('GIF превышает лимит 25 МБ')
+  const uploadResponse = await fetch(SERVER_URL + '/api/uploads', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + token,
+      'Content-Type': 'image/gif',
+      'X-File-Name': encodeURIComponent(filename),
+      'X-Spirit-Target-Type': targetType,
+      'X-Spirit-Target-Id': targetId
+    },
+    body: blob
+  })
+  const uploadData = await uploadResponse.json()
+  if (!uploadResponse.ok) throw new Error(uploadData.error || 'Не удалось сохранить GIF')
+  return uploadData.attachment as MessageAttachment
+}
+
 async function selectSavedGif(gif: SavedGif) {
   const token = localStorage.getItem('spirit-token')
   const targetType = isDmOpen ? 'dm' : 'channel'
@@ -1779,30 +1821,16 @@ async function selectSavedGif(gif: SavedGif) {
     const gifResponse = await fetch(SERVER_URL + gif.url, { headers: { Authorization: 'Bearer ' + token } })
     if (!gifResponse.ok) throw new Error('Не удалось получить сохранённый GIF')
     const blob = await gifResponse.blob()
-    const uploadResponse = await fetch(SERVER_URL + '/api/uploads', {
-      method: 'POST',
-      headers: {
-        Authorization: 'Bearer ' + token,
-        'Content-Type': 'image/gif',
-        'X-File-Name': encodeURIComponent('saved-gif-' + Date.now() + '.gif'),
-        'X-Spirit-Target-Type': targetType,
-        'X-Spirit-Target-Id': targetId
-      },
-      body: blob
-    })
-    const uploadData = await uploadResponse.json()
-    if (!uploadResponse.ok) throw new Error(uploadData.error || 'Не удалось подготовить GIF к отправке')
-    setPendingFiles(current => [...current, uploadData.attachment])
-    setShowGifPicker(false)
-    composerInputRef.current?.focus()
+    const attachment = await uploadGifBlob(blob, token, targetType, targetId, 'saved-gif-' + Date.now() + '.gif')
+    await sendUploadedGif(attachment, targetType, targetId)
   } catch (error) {
-    window.alert(error instanceof Error ? error.message : 'Ошибка добавления GIF')
+    window.alert(error instanceof Error ? error.message : 'Ошибка отправки GIF')
   } finally {
     setUploadingFiles(false)
   }
 }
 
-async function selectGif(gif: { title: string; originalUrl: string }) {
+async function selectGif(gif: { title: string; originalUrl: string }, saveOnly = false) {
   const token = localStorage.getItem('spirit-token')
   const targetType = isDmOpen ? 'dm' : 'channel'
   const targetId = isDmOpen ? activeDmUser?.id : activeChannel
@@ -1812,25 +1840,13 @@ async function selectGif(gif: { title: string; originalUrl: string }) {
     const gifResponse = await fetch(gif.originalUrl)
     if (!gifResponse.ok) throw new Error('Не удалось загрузить GIF из GIPHY')
     const blob = await gifResponse.blob()
-    if (blob.size > 25 * 1024 * 1024) throw new Error('GIF превышает лимит 25 МБ')
-    const uploadResponse = await fetch(SERVER_URL + '/api/uploads', {
-      method: 'POST',
-      headers: {
-        Authorization: 'Bearer ' + token,
-        'Content-Type': 'image/gif',
-        'X-File-Name': encodeURIComponent('giphy-' + Date.now() + '.gif'),
-        'X-Spirit-Target-Type': targetType,
-        'X-Spirit-Target-Id': targetId
-      },
-      body: blob
-    })
-    const uploadData = await uploadResponse.json()
-    if (!uploadResponse.ok) throw new Error(uploadData.error || 'Не удалось сохранить GIF')
-    setPendingFiles(current => [...current, uploadData.attachment])
-    setShowGifPicker(false)
-    setGifResults([])
-    setGifQuery('')
-    composerInputRef.current?.focus()
+    const attachment = await uploadGifBlob(blob, token, targetType, targetId, 'giphy-' + Date.now() + '.gif')
+    if (saveOnly) {
+      await saveGifAttachment(attachment.id)
+      setGifTab('saved')
+    } else {
+      await sendUploadedGif(attachment, targetType, targetId)
+    }
   } catch (error) {
     window.alert(error instanceof Error ? error.message : 'Ошибка добавления GIF')
   } finally {
@@ -3661,7 +3677,10 @@ function renderReactions(
                     <input value={gifQuery} onChange={event => setGifQuery(event.target.value)} placeholder="Найти GIF..." maxLength={100} />
                     <button type="submit" disabled={gifLoading || gifQuery.trim().length < 2}>{gifLoading ? '...' : 'Найти'}</button>
                   </form>
-                  <div className="gif-picker-grid">{gifResults.map(gif => <button type="button" key={gif.id} title={gif.title} onClick={() => void selectGif(gif)}><img src={gif.previewUrl} alt={gif.title} loading="lazy" /></button>)}</div>
+                  <div className="gif-picker-grid">{gifResults.map(gif => <div className="gif-search-item" key={gif.id}>
+                    <button type="button" className="gif-search-send" title="Отправить GIF" onClick={() => void selectGif(gif)} disabled={uploadingFiles}><img src={gif.previewUrl} alt={gif.title} loading="lazy" /></button>
+                    <button type="button" className="gif-search-save" title="Сохранить в избранное" aria-label="Сохранить GIF в избранное" onClick={() => void selectGif(gif, true)} disabled={uploadingFiles}><BookmarkPlus size={15} /></button>
+                  </div>)}</div>
                   {!gifLoading && gifQuery.trim().length >= 2 && gifResults.length === 0 && <div className="gif-empty">Ничего не найдено. Попробуй другой запрос.</div>}
                   <div className="gif-attribution">Powered by GIPHY</div>
                 </> : <>
@@ -3759,7 +3778,10 @@ function renderReactions(
                     <input value={gifQuery} onChange={event => setGifQuery(event.target.value)} placeholder="Найти GIF..." maxLength={100} />
                     <button type="submit" disabled={gifLoading || gifQuery.trim().length < 2}>{gifLoading ? '...' : 'Найти'}</button>
                   </form>
-                  <div className="gif-picker-grid">{gifResults.map(gif => <button type="button" key={gif.id} title={gif.title} onClick={() => void selectGif(gif)}><img src={gif.previewUrl} alt={gif.title} loading="lazy" /></button>)}</div>
+                  <div className="gif-picker-grid">{gifResults.map(gif => <div className="gif-search-item" key={gif.id}>
+                    <button type="button" className="gif-search-send" title="Отправить GIF" onClick={() => void selectGif(gif)} disabled={uploadingFiles}><img src={gif.previewUrl} alt={gif.title} loading="lazy" /></button>
+                    <button type="button" className="gif-search-save" title="Сохранить в избранное" aria-label="Сохранить GIF в избранное" onClick={() => void selectGif(gif, true)} disabled={uploadingFiles}><BookmarkPlus size={15} /></button>
+                  </div>)}</div>
                   {!gifLoading && gifQuery.trim().length >= 2 && gifResults.length === 0 && <div className="gif-empty">Ничего не найдено. Попробуй другой запрос.</div>}
                   <div className="gif-attribution">Powered by GIPHY</div>
                 </> : <>
