@@ -3844,3 +3844,15 @@ a {
 .emoji-picker-grid button { display: grid; place-items: center; aspect-ratio: 1; min-width: 0; border: 0; border-radius: 7px; color: inherit; background: transparent; cursor: pointer; font-size: 21px; }
 .emoji-picker-grid button:hover { background: var(--accent-soft, rgba(156,130,255,.16)); transform: scale(1.08); }
 @media (max-width: 520px) { .emoji-picker { right: 8px; bottom: 68px; } }
+
+
+/* 1.7.13 Vega — standalone emoji messages */
+.message-body p.message-emoji-only {
+  margin: 3px 0 1px;
+  color: var(--text, #eee9ff);
+  font-size: 34px;
+  line-height: 1.35;
+  letter-spacing: 1px;
+  overflow-wrap: normal;
+  white-space: pre-wrap;
+}
