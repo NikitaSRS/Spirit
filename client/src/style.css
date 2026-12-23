@@ -4080,3 +4080,10 @@ a {
 @media (max-width: 560px) {
   .gif-search-item { height: 92px; }
 }
+
+
+.gif-search-save.is-saved {
+  color: #f3c969;
+  background: rgba(32, 24, 12, 0.92);
+  border-color: rgba(243, 201, 105, 0.7);
+}
