@@ -417,6 +417,7 @@ export default function App() {
   const [savedGifs, setSavedGifs] = useState<SavedGif[]>([])
   const [savedGifsLoading, setSavedGifsLoading] = useState(false)
   const [savingGifIds, setSavingGifIds] = useState<string[]>([])
+  const [savingGiphyIds, setSavingGiphyIds] = useState<string[]>([])
   const composerInputRef = useRef<HTMLInputElement | null>(null)
   const [imageViewer, setImageViewer] = useState<{ images: MessageAttachment[]; index: number } | null>(null)
   const [uploadingFiles, setUploadingFiles] = useState(false)
@@ -1811,6 +1812,21 @@ async function uploadGifBlob(blob: Blob, token: string, targetType: 'channel' | 
   return uploadData.attachment as MessageAttachment
 }
 
+async function toggleSearchGifFavorite(gif: { id: string; title: string; originalUrl: string }) {
+  if (savingGiphyIds.includes(gif.id)) return
+  setSavingGiphyIds(current => [...current, gif.id])
+  try {
+    const existing = savedGifs.find(item => item.originalName === 'giphy-' + gif.id + '.gif')
+    if (existing) {
+      await removeSavedGif(existing.id)
+    } else {
+      await selectGif(gif, true)
+    }
+  } finally {
+    setSavingGiphyIds(current => current.filter(id => id !== gif.id))
+  }
+}
+
 async function selectSavedGif(gif: SavedGif) {
   const token = localStorage.getItem('spirit-token')
   const targetType = isDmOpen ? 'dm' : 'channel'
@@ -1830,7 +1846,7 @@ async function selectSavedGif(gif: SavedGif) {
   }
 }
 
-async function selectGif(gif: { title: string; originalUrl: string }, saveOnly = false) {
+async function selectGif(gif: { id: string; title: string; originalUrl: string }, saveOnly = false) {
   const token = localStorage.getItem('spirit-token')
   const targetType = isDmOpen ? 'dm' : 'channel'
   const targetId = isDmOpen ? activeDmUser?.id : activeChannel
@@ -1840,10 +1856,9 @@ async function selectGif(gif: { title: string; originalUrl: string }, saveOnly =
     const gifResponse = await fetch(gif.originalUrl)
     if (!gifResponse.ok) throw new Error('Не удалось загрузить GIF из GIPHY')
     const blob = await gifResponse.blob()
-    const attachment = await uploadGifBlob(blob, token, targetType, targetId, 'giphy-' + Date.now() + '.gif')
+    const attachment = await uploadGifBlob(blob, token, targetType, targetId, 'giphy-' + gif.id + '.gif')
     if (saveOnly) {
       await saveGifAttachment(attachment.id)
-      setGifTab('saved')
     } else {
       await sendUploadedGif(attachment, targetType, targetId)
     }
@@ -3679,7 +3694,7 @@ function renderReactions(
                   </form>
                   <div className="gif-picker-grid">{gifResults.map(gif => <div className="gif-search-item" key={gif.id}>
                     <button type="button" className="gif-search-send" title="Отправить GIF" onClick={() => void selectGif(gif)} disabled={uploadingFiles}><img src={gif.previewUrl} alt={gif.title} loading="lazy" /></button>
-                    <button type="button" className="gif-search-save" title="Сохранить в избранное" aria-label="Сохранить GIF в избранное" onClick={() => void selectGif(gif, true)} disabled={uploadingFiles}><BookmarkPlus size={15} /></button>
+                    <button type="button" className="gif-search-save" title="Сохранить в избранное" aria-label="Сохранить GIF в избранное" onClick={() => void toggleSearchGifFavorite(gif)} disabled={uploadingFiles || savingGiphyIds.includes(gif.id)}>{savedGifs.some(item => item.originalName === 'giphy-' + gif.id + '.gif') ? '★' : <BookmarkPlus size={15} />}</button>
                   </div>)}</div>
                   {!gifLoading && gifQuery.trim().length >= 2 && gifResults.length === 0 && <div className="gif-empty">Ничего не найдено. Попробуй другой запрос.</div>}
                   <div className="gif-attribution">Powered by GIPHY</div>
