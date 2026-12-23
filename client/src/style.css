@@ -3792,3 +3792,32 @@ a {
     min-width: 0;
   }
 }
+
+
+/* 1.7.12 Vega — customizable keyboard shortcuts */
+.keybind-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.keybind-edit,
+.keybind-recording {
+  border: 1px solid var(--border, rgba(180, 160, 220, .2));
+  border-radius: 8px;
+  background: var(--surface-2, rgba(255,255,255,.04));
+  color: var(--text, #eee);
+  padding: 8px 11px;
+  min-width: 175px;
+  text-align: center;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.keybind-edit:hover { border-color: var(--purple); background: var(--accent-soft); }
+.keybind-recording { border-color: var(--purple); color: var(--purple-light); background: var(--accent-soft); }
+.keybind-actions { justify-content: flex-start; }
+@media (max-width: 520px) {
+  .keybind-row { align-items: flex-start; flex-direction: column; gap: 7px; }
+  .keybind-edit, .keybind-recording { width: 100%; }
+}
