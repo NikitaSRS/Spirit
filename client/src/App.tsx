@@ -934,6 +934,26 @@ export default function App() {
     }
   }
 
+  async function saveAppearanceSettings() {
+    const token = localStorage.getItem('spirit-token')
+    if (!token) return
+    setAppearanceSaving(true)
+    setProfileError('')
+    try {
+      const response = await fetch(`${SERVER_URL}/api/me/appearance`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(appearanceSettings)
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Не удалось сохранить настройки интерфейса')
+      setAppearanceSettings({ ...defaultAppearanceSettings, ...data.appearanceSettings })
+    } catch (error) {
+      setProfileError(error instanceof Error ? error.message : 'Ошибка сохранения настроек интерфейса')
+    } finally {
+      setAppearanceSaving(false)
+    }
+  }
   async function saveProfile(e: FormEvent) {
     e.preventDefault()
     setProfileError('')
@@ -2688,6 +2708,47 @@ function renderReactions(
                 </div>
                 <div className="profile-modal-actions">
                   <button type="button" className="profile-save-button" onClick={() => setShowProfileSettings(false)}>Готово</button>
+                </div>
+              </>
+            ) : settingsTab === 'appearance' ? (
+              <>
+                <div className="settings-panel-intro"><b>Персонализация интерфейса</b><span>Эти параметры сохраняются в аккаунте и применяются только к твоему интерфейсу.</span></div>
+                <div className="appearance-settings-section">
+                  <div className="appearance-setting-group">
+                    <b>Плотность интерфейса</b>
+                    <div className="theme-choice-row">
+                      <button type="button" className={appearanceSettings.density === 'comfortable' ? 'active' : ''} onClick={() => setAppearanceSettings(current => ({ ...current, density: 'comfortable' }))}>Обычная</button>
+                      <button type="button" className={appearanceSettings.density === 'compact' ? 'active' : ''} onClick={() => setAppearanceSettings(current => ({ ...current, density: 'compact' }))}>Компактная</button>
+                    </div>
+                    <small>Компактный режим уменьшает расстояния между сообщениями и элементами списков.</small>
+                  </div>
+                  <div className="appearance-setting-group">
+                    <b>Размер текста</b>
+                    <div className="theme-choice-row">
+                      <button type="button" className={appearanceSettings.textSize === 'small' ? 'active' : ''} onClick={() => setAppearanceSettings(current => ({ ...current, textSize: 'small' }))}>Маленький</button>
+                      <button type="button" className={appearanceSettings.textSize === 'medium' ? 'active' : ''} onClick={() => setAppearanceSettings(current => ({ ...current, textSize: 'medium' }))}>Обычный</button>
+                      <button type="button" className={appearanceSettings.textSize === 'large' ? 'active' : ''} onClick={() => setAppearanceSettings(current => ({ ...current, textSize: 'large' }))}>Крупный</button>
+                    </div>
+                  </div>
+                  <div className="appearance-setting-group">
+                    <b>Отображение сообщений</b>
+                    <label className="notification-setting"><input type="checkbox" checked={appearanceSettings.showAvatars} onChange={event => setAppearanceSettings(current => ({ ...current, showAvatars: event.target.checked }))} /><span><b>Показывать аватары</b><small>Скрыть аватары рядом с сообщениями, если хочется больше места.</small></span></label>
+                    <label className="notification-setting"><input type="checkbox" checked={appearanceSettings.showTimestamps} onChange={event => setAppearanceSettings(current => ({ ...current, showTimestamps: event.target.checked }))} /><span><b>Показывать время сообщений</b><small>Включить или скрыть время рядом с именем автора.</small></span></label>
+                    <label className="notification-setting"><input type="checkbox" checked={appearanceSettings.groupMessages} onChange={event => setAppearanceSettings(current => ({ ...current, groupMessages: event.target.checked }))} /><span><b>Группировать сообщения</b><small>Убирать повторный аватар и имя у следующих подряд сообщений одного автора.</small></span></label>
+                  </div>
+                  <div className="appearance-setting-group">
+                    <b>Ширина боковой панели</b>
+                    <div className="theme-choice-row">
+                      <button type="button" className={appearanceSettings.sidebarWidth === 'narrow' ? 'active' : ''} onClick={() => setAppearanceSettings(current => ({ ...current, sidebarWidth: 'narrow' }))}>Узкая</button>
+                      <button type="button" className={appearanceSettings.sidebarWidth === 'standard' ? 'active' : ''} onClick={() => setAppearanceSettings(current => ({ ...current, sidebarWidth: 'standard' }))}>Обычная</button>
+                      <button type="button" className={appearanceSettings.sidebarWidth === 'wide' ? 'active' : ''} onClick={() => setAppearanceSettings(current => ({ ...current, sidebarWidth: 'wide' }))}>Широкая</button>
+                    </div>
+                  </div>
+                </div>
+                {profileError && <p className="profile-form-error">{profileError}</p>}
+                <div className="profile-modal-actions">
+                  <button type="button" className="profile-cancel-button" onClick={() => setAppearanceSettings(defaultAppearanceSettings)}>Сбросить</button>
+                  <button type="button" className="profile-save-button" onClick={() => void saveAppearanceSettings()} disabled={appearanceSaving}>{appearanceSaving ? 'Сохранение…' : 'Сохранить настройки'}</button>
                 </div>
               </>
             ) : settingsTab === 'about' ? (
