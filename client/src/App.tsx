@@ -502,7 +502,7 @@ export default function App() {
     }
     window.addEventListener('keydown', handleAppShortcuts, true)
     return () => window.removeEventListener('keydown', handleAppShortcuts, true)
-  }, [showGlobalSearch, showDmSearch, showProfileSettings, showPinnedMessages, showAttachmentHistory, showNewMessage, name, bio, customStatus, keybinds, recordingShortcut])
+  }, [showGlobalSearch, showDmSearch, showProfileSettings, showPinnedMessages, showAttachmentHistory, showNewMessage, showEmojiPicker, name, bio, customStatus, keybinds, recordingShortcut])
   useEffect(() => {
     if (!imageViewer) return
     function handleKeyDown(event: KeyboardEvent) {
