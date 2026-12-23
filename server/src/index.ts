@@ -52,6 +52,24 @@ type PrivacySettings = {
   showBio: boolean
 }
 
+type AppearanceSettings = {
+  density: 'comfortable' | 'compact'
+  textSize: 'small' | 'medium' | 'large'
+  showAvatars: boolean
+  showTimestamps: boolean
+  groupMessages: boolean
+  sidebarWidth: 'narrow' | 'standard' | 'wide'
+}
+
+const defaultAppearanceSettings: AppearanceSettings = {
+  density: 'comfortable',
+  textSize: 'medium',
+  showAvatars: true,
+  showTimestamps: true,
+  groupMessages: false,
+  sidebarWidth: 'standard'
+}
+
 const defaultPrivacySettings: PrivacySettings = {
   showOnlineStatus: true,
   showCustomStatus: true,
@@ -79,6 +97,7 @@ type Account = {
   presenceStatus?: 'online' | 'dnd' | 'away' | 'invisible'
   notificationSettings?: NotificationSettings
   privacySettings?: PrivacySettings
+  appearanceSettings?: AppearanceSettings
   channelReadMessageIds?: Record<string, string>
   avatarStoredName?: string
   avatarMimeType?: string
@@ -390,6 +409,10 @@ function publicAccount(account: Account) {
     privacySettings: {
       ...defaultPrivacySettings,
       ...(account.privacySettings || {})
+    },
+    appearanceSettings: {
+      ...defaultAppearanceSettings,
+      ...(account.appearanceSettings || {})
     },
     role: account.role
   }
@@ -751,6 +774,41 @@ app.patch('/api/me/privacy', (req, res) => {
   saveDatabase()
   broadcastPresence()
   res.json({ privacySettings: account.privacySettings })
+})
+
+app.patch('/api/me/appearance', (req, res) => {
+  const account = getRequestAccount(req)
+  if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
+
+  const input = req.body || {}
+  const current = { ...defaultAppearanceSettings, ...(account.appearanceSettings || {}) }
+  const enumValues = {
+    density: ['comfortable', 'compact'],
+    textSize: ['small', 'medium', 'large'],
+    sidebarWidth: ['narrow', 'standard', 'wide']
+  } as const
+
+  for (const key of Object.keys(enumValues) as Array<keyof typeof enumValues>) {
+    if (input[key] !== undefined && !enumValues[key].includes(input[key])) {
+      return res.status(400).json({ error: 'Некорректное значение настройки: ' + key })
+    }
+  }
+  for (const key of ['showAvatars', 'showTimestamps', 'groupMessages'] as const) {
+    if (input[key] !== undefined && typeof input[key] !== 'boolean') {
+      return res.status(400).json({ error: 'Некорректное значение настройки: ' + key })
+    }
+  }
+
+  account.appearanceSettings = {
+    ...current,
+    ...Object.fromEntries(
+      [...Object.keys(enumValues), 'showAvatars', 'showTimestamps', 'groupMessages']
+        .filter(key => input[key] !== undefined)
+        .map(key => [key, input[key]])
+    )
+  } as AppearanceSettings
+  saveDatabase()
+  res.json({ appearanceSettings: account.appearanceSettings })
 })
 
 app.patch('/api/me', (req, res) => {
