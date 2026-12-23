@@ -1453,6 +1453,9 @@ export default function App() {
     } finally {
       setUploadingFiles(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
+      // После закрытия системного диалога фокус остаётся на скрытом input[type=file].
+      // Возвращаем его в поле сообщения, чтобы Enter снова отправлял текст/вложения.
+      window.requestAnimationFrame(() => composerInputRef.current?.focus())
     }
   }
 
@@ -1478,7 +1481,16 @@ export default function App() {
     const latestMessage = visibleMessages[visibleMessages.length - 1]
     if (!latestMessage?.attachments?.some(file => file.id === attachmentId)) return
     const container = messagesContainerRef.current
-    if (container) container.scrollTop = container.scrollHeight
+    if (!container) return
+    // Изображение меняет высоту сообщения только после загрузки blob.
+    // Два кадра дают React и браузеру завершить пересчёт layout.
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (messagesContainerRef.current === container) {
+          container.scrollTop = container.scrollHeight
+        }
+      })
+    })
   }
 
   function renderAttachments(attachments: MessageAttachment[] | undefined) {
@@ -1508,7 +1520,7 @@ export default function App() {
               <button type="button" onClick={() => setImageViewer({ images, index: images.findIndex(image => image.id === file.id) })}
                 aria-label={isSticker ? "Открыть стикер" : `Открыть изображение ${file.originalName}`} className="message-gif-attachment"
                 style={{ display: 'block', width: 'fit-content', maxWidth: '100%', padding: 0, border: 0, borderRadius: 0, background: 'transparent', cursor: 'zoom-in', textAlign: 'left' }}>
-                <AttachmentImage url={url} token={token} alt={file.originalName} large />
+                <AttachmentImage url={url} token={token} alt={file.originalName} large onLoad={() => scrollToLatestAttachment(file.id)} />
               </button>
             </div>
           )
