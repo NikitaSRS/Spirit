@@ -444,7 +444,7 @@ export default function App() {
     }
     window.addEventListener('keydown', handleAppShortcuts)
     return () => window.removeEventListener('keydown', handleAppShortcuts)
-  }, [showGlobalSearch, showDmSearch, showProfileSettings, showPinnedMessages, showAttachmentHistory, showNewMessage])
+  }, [showGlobalSearch, showDmSearch, showProfileSettings, showPinnedMessages, showAttachmentHistory, showNewMessage, name, bio, customStatus])
   useEffect(() => {
     if (!imageViewer) return
     function handleKeyDown(event: KeyboardEvent) {
