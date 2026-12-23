@@ -231,7 +231,7 @@ function AttachmentImage({ url, token, alt, large = false }: { url: string; toke
       .catch(() => undefined)
     return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
   }, [url, token])
-  return src ? <img src={src} alt={alt} style={large ? { display: 'block', maxWidth: 'min(88vw, 1100px)', maxHeight: '78vh', width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: 8 } : { maxWidth: 200, maxHeight: 150, objectFit: 'contain', borderRadius: 5 }} /> : <span style={{ fontSize: 22 }}>🖼️</span>
+  return src ? <img src={src} alt={alt} style={large ? { display: 'block', maxWidth: '100%', maxHeight: '78vh', width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: 8 } : { maxWidth: 200, maxHeight: 150, objectFit: 'contain', borderRadius: 5 }} /> : <span style={{ fontSize: 22 }}>🖼️</span>
 }
 
 export default function App() {
@@ -1677,7 +1677,7 @@ export default function App() {
             <div key={file.id} className="message-gif-wrap">
               <button type="button" onClick={() => setImageViewer({ images, index: images.findIndex(image => image.id === file.id) })}
                 aria-label={`Открыть изображение ${file.originalName}`} className="message-gif-attachment"
-                style={{ display: 'block', width: 'min(420px, 100%)', maxWidth: '100%', padding: 0, border: 0, borderRadius: 0, background: 'transparent', cursor: 'zoom-in', textAlign: 'left' }}>
+                style={{ display: 'block', width: 'fit-content', maxWidth: '100%', padding: 0, border: 0, borderRadius: 0, background: 'transparent', cursor: 'zoom-in', textAlign: 'left' }}>
                 <AttachmentImage url={url} token={token} alt={file.originalName} large />
               </button>
             </div>
