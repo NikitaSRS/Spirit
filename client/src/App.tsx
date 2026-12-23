@@ -21,6 +21,20 @@ type PrivacySettings = {
   showBio: boolean
 }
 
+type AppearanceSettings = {
+  density: 'comfortable' | 'compact'
+  textSize: 'small' | 'medium' | 'large'
+  showAvatars: boolean
+  showTimestamps: boolean
+  groupMessages: boolean
+  sidebarWidth: 'narrow' | 'standard' | 'wide'
+}
+
+const defaultAppearanceSettings: AppearanceSettings = {
+  density: 'comfortable', textSize: 'medium', showAvatars: true,
+  showTimestamps: true, groupMessages: false, sidebarWidth: 'standard'
+}
+
 const defaultPrivacySettings: PrivacySettings = {
   showOnlineStatus: true,
   showCustomStatus: true,
@@ -263,7 +277,9 @@ export default function App() {
   const [avatarUploading, setAvatarUploading] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
   const [showProfileSettings, setShowProfileSettings] = useState(false)
-  const [settingsTab, setSettingsTab] = useState<'profile' | 'notifications' | 'privacy' | 'themes' | 'about'>('profile')
+  const [settingsTab, setSettingsTab] = useState<'profile' | 'notifications' | 'privacy' | 'themes' | 'appearance' | 'about'>('profile')
+  const [appearanceSettings, setAppearanceSettings] = useState<AppearanceSettings>(defaultAppearanceSettings)
+  const [appearanceSaving, setAppearanceSaving] = useState(false)
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => localStorage.getItem('spirit-theme-mode') === 'light' ? 'light' : 'dark')
   const [themePreset, setThemePreset] = useState<ThemePreset>(() => {
     const saved = localStorage.getItem('spirit-theme-preset')
@@ -820,6 +836,7 @@ export default function App() {
       setNotificationSettings({ ...defaultNotificationSettings, ...(data.user.notificationSettings || {}) })
         setNotificationSettings({ ...defaultNotificationSettings, ...(data.user.notificationSettings || {}) })
         setPrivacySettings({ ...defaultPrivacySettings, ...(data.user.privacySettings || {}) })
+        setAppearanceSettings({ ...defaultAppearanceSettings, ...(data.user.appearanceSettings || {}) })
         setAvatarUrl(data.user.avatarUrl || '')
         setMyId(data.user.id)
         setRole(data.user.role || 'member')
@@ -860,6 +877,7 @@ export default function App() {
       setBio(data.user.bio || '')
       setCustomStatus(data.user.customStatus || '')
       setPresenceStatus(data.user.presenceStatus || 'online')
+      setAppearanceSettings({ ...defaultAppearanceSettings, ...(data.user.appearanceSettings || {}) })
       setAvatarUrl(data.user.avatarUrl || '')
       setMyId(data.user.id)
       setRole(data.user.role || 'member')
@@ -2038,7 +2056,7 @@ function renderReactions(
     : viewMode === 'dms' ? 'Личные сообщения' : `#${channelName}`
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-density={appearanceSettings.density} data-text-size={appearanceSettings.textSize} data-show-avatars={appearanceSettings.showAvatars ? "true" : "false"} data-show-timestamps={appearanceSettings.showTimestamps ? "true" : "false"} style={{ "--sidebar-width": appearanceSettings.sidebarWidth === "narrow" ? "220px" : appearanceSettings.sidebarWidth === "wide" ? "320px" : "260px" } as React.CSSProperties}>
     {dmNotification && (
   <div style={{
     position: 'fixed',
@@ -2576,6 +2594,7 @@ function renderReactions(
               <button type="button" role="tab" aria-selected={settingsTab === 'notifications'} className={settingsTab === 'notifications' ? 'active' : ''} onClick={() => setSettingsTab('notifications')}>Уведомления</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'privacy'} className={settingsTab === 'privacy' ? 'active' : ''} onClick={() => setSettingsTab('privacy')}>Приватность</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'themes'} className={settingsTab === 'themes' ? 'active' : ''} onClick={() => setSettingsTab('themes')}>Темы</button>
+              <button type="button" role="tab" aria-selected={settingsTab === 'appearance'} className={settingsTab === 'appearance' ? 'active' : ''} onClick={() => setSettingsTab('appearance')}>Интерфейс</button>
               <button type="button" role="tab" aria-selected={settingsTab === 'about'} className={settingsTab === 'about' ? 'active' : ''} onClick={() => setSettingsTab('about')}>О приложении</button>
             </div>
             {settingsTab === 'profile' ? (
@@ -2815,7 +2834,8 @@ function renderReactions(
                 </div>
               </div>
 
-              {dmMessages.map(message => {
+              {dmMessages.map((message, index) => {
+                const isGroupedMessage = appearanceSettings.groupMessages && index > 0 && dmMessages[index - 1].fromId === message.fromId;
                 const isMine = message.fromId === myId
                 const showUnreadDivider = !isMine && !message.readAt && !dmMessages.some(previous =>
                   previous.fromId !== myId && !previous.readAt &&
@@ -2828,7 +2848,7 @@ function renderReactions(
                     {showUnreadDivider && (
                       <div className="unread-divider" ref={unreadDividerRef}><span>Новые сообщения</span></div>
                     )}
-                  <article className="message" data-message-id={message.id}>
+                  <article className={`message ${isGroupedMessage ? "message-grouped" : ""}`} data-message-id={message.id}>
                     <AvatarImage
                       url={sender?.avatarUrl}
                       token={localStorage.getItem('spirit-token') || ''}
@@ -3055,13 +3075,15 @@ function renderReactions(
                 </div>
               </div>
 
-              {messages.map((m, i) => (
+              {messages.map((m, i) => {
+                const isGroupedMessage = appearanceSettings.groupMessages && i > 0 && Boolean(m.authorId) && messages[i - 1].authorId === m.authorId;
+                return (
                 <Fragment key={m.id || i}>
                 {m.id === unreadChannelMessageId && (
                   <div className="unread-divider" ref={unreadDividerRef}><span>Новые сообщения</span></div>
                 )}
                 <article
-                  className={`message ${m.system ? 'system-message' : ''}`}
+                  className={`message ${m.system ? 'system-message' : ''} ${isGroupedMessage ? 'message-grouped' : ''}`}
                   data-message-id={m.id}
                   key={m.id || i}
                 >
@@ -3233,7 +3255,8 @@ function renderReactions(
                   </div>
                 </article>
                 </Fragment>
-              ))}
+                )
+              })}
             </>
           )}
         </section>
