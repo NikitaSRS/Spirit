@@ -272,6 +272,11 @@ export default function App() {
   const lastVisibleMessageIdsRef = useRef<string[]>([])
 
   useEffect(() => {
+    // Не вычисляем начальную позицию, пока сервер не вернул историю
+    // именно выбранного канала. Иначе пустой список успевает отправить
+    // прокрутку вниз раньше, чем появится разделитель непрочитанного.
+    if (viewMode === 'server' && loadedChannel !== activeChannel) return
+
     const visibleMessages = viewMode === 'dms' ? dmMessages : messages
     const visibleMessageIds = visibleMessages.map(message => message.id)
     const scrollContext = [
@@ -283,8 +288,10 @@ export default function App() {
 
     const contextChanged = lastScrollContextRef.current !== scrollContext
     const previousIds = lastVisibleMessageIdsRef.current
-    const hasNewMessage = visibleMessageIds.some(id => !previousIds.includes(id)) &&
-      visibleMessageIds.length > previousIds.length
+    const hasNewMessage = previousIds.length > 0 &&
+      visibleMessages.length > previousIds.length &&
+      visibleMessageIds[visibleMessageIds.length - 1] !== previousIds[previousIds.length - 1] &&
+      visibleMessageIds.includes(previousIds[previousIds.length - 1])
 
     lastScrollContextRef.current = scrollContext
     lastVisibleMessageIdsRef.current = visibleMessageIds
@@ -293,8 +300,7 @@ export default function App() {
     if (!container) return
 
     // При входе в чат показываем границу непрочитанного.
-    // При появлении нового сообщения остаёмся внизу, а не прыгаем
-    // обратно к старой границе непрочитанного.
+    // Новое сообщение в уже открытом чате отправляет вниз.
     if (contextChanged) {
       const divider = unreadDividerRef.current
       if (divider) {
@@ -307,7 +313,7 @@ export default function App() {
     } else if (hasNewMessage) {
       container.scrollTop = container.scrollHeight
     }
-  }, [messages, dmMessages, unreadChannelMessageId, viewMode, activeChannel, activeDmUser?.id])
+  }, [messages, dmMessages, unreadChannelMessageId, viewMode, activeChannel, activeDmUser?.id, loadedChannel])
 
   useEffect(() => {
     if (!pendingChannelSearchId || viewMode !== 'server' || loadedChannel !== activeChannel) return
