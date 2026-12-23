@@ -1260,7 +1260,7 @@ export default function App() {
 
           if (presenceStatusRef.current !== 'dnd' && notificationSettingsRef.current.enabled && notificationSettingsRef.current.directMessages) {
             setDmNotification({ fromName: message.fromName, text: message.text })
-            playNotificationSound()
+            playNotificationSound(notificationSettingsRef.current)
           }
         }
       refreshDmData()
