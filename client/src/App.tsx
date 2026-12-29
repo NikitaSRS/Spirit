@@ -23,6 +23,8 @@ import { useAttachments } from './features/attachments/useAttachments.js'
 import { useAuth, type AuthUser } from './features/auth/useAuth.js'
 import AuthScreen from './features/auth/AuthScreen.js'
 import SettingsModal from './components/SettingsModal.js'
+import ProfileBar from './components/ProfileBar.js'
+import { useProfile } from './features/profile/useProfile.js'
 import { useSettings } from './features/settings/useSettings.js'
 import { loadChannelsRequest, createChannelRequest, deleteChannelRequest } from './features/channels/actions.js'
 import { loadDmUsersRequest, loadDmConversationsRequest, loadUnreadMessagesRequest, loadDirectMessagesRequest, markDirectMessagesReadRequest, sendDirectMessageRequest, editDirectMessageRequest, deleteDirectMessageRequest, toggleDirectMessageReactionRequest } from './features/dms/api.js'
@@ -50,19 +52,46 @@ export default function App() {
   const [users, setUsers] = useState<PresenceUser[]>([])
   const [channels, setChannels] = useState<Channel[]>([])
 
-  const [bio, setBio] = useState('')
-  const [customStatus, setCustomStatus] = useState('')
-  const [presenceStatus, setPresenceStatus] = useState<'online' | 'dnd' | 'away' | 'invisible'>('online')
-  const [presenceMenuOpen, setPresenceMenuOpen] = useState(false)
-  const presenceStatusRef = useRef(presenceStatus)
-  presenceStatusRef.current = presenceStatus
-
-  const [avatarUrl, setAvatarUrl] = useState('')
-  const [avatarUploading, setAvatarUploading] = useState(false)
-  const avatarInputRef = useRef<HTMLInputElement | null>(null)
   const [showProfileSettings, setShowProfileSettings] = useState(false)
-  const [profileSaving, setProfileSaving] = useState(false)
-  const [profileError, setProfileError] = useState('')
+  const [role, setRole] = useState<UserRole>('member')
+
+
+  const [draft, setDraft] = useState('')
+  const [connected, setConnected] = useState(false)
+  const [activeChannel, setActiveChannel] = useState('general')
+  const [showMembers, setShowMembers] = useState(true)
+
+  const [viewMode, setViewMode] = useState<ViewMode>('whatsNew')
+
+  function applyAuthUser(user: AuthUser) {
+    applyProfileUser(user)
+    applyUserSettings(user)
+    setRole(user.role || 'member')
+  }
+
+  const {
+    name, setName, accountUsername, myId,
+    email, setEmail, password, setPassword, draftName, setDraftName,
+    authMode, setAuthMode, authError, setAuthError, authLoading, authChecked,
+    enter, resetAuthState
+  } = useAuth({
+    serverUrl: SERVER_URL,
+    onUserLoaded: applyAuthUser,
+    onAuthenticated: () => setViewMode('server')
+  })
+
+  const [dmUsers, setDmUsers] = useState<DmUser[]>([])
+  const {
+    bio, setBio, customStatus, setCustomStatus,
+    presenceStatus, setPresenceStatus, presenceStatusRef,
+    presenceMenuOpen, setPresenceMenuOpen, changePresence,
+    avatarUrl, setAvatarUrl, avatarUploading, avatarInputRef,
+    profileSaving, profileError, setProfileError,
+    applyProfileUser, saveProfile: saveProfileRequest, uploadAvatar, removeAvatar
+  } = useProfile({
+    serverUrl: SERVER_URL, name, setName, myId, socket, setDmUsers,
+    refreshUsers: loadDmUsers
+  })
 
   const {
     notificationSettings, setNotificationSettings, notificationSaving,
@@ -83,37 +112,7 @@ export default function App() {
   })
   const notificationSettingsRef = useRef(notificationSettings)
   notificationSettingsRef.current = notificationSettings
-  const [role, setRole] = useState<UserRole>('member')
 
-
-  const [draft, setDraft] = useState('')
-  const [connected, setConnected] = useState(false)
-  const [activeChannel, setActiveChannel] = useState('general')
-  const [showMembers, setShowMembers] = useState(true)
-
-  const [viewMode, setViewMode] = useState<ViewMode>('whatsNew')
-
-  function applyAuthUser(user: AuthUser) {
-    setBio(user.bio || '')
-    setCustomStatus(user.customStatus || '')
-    setPresenceStatus(user.presenceStatus || 'online')
-    applyUserSettings(user)
-    setAvatarUrl(user.avatarUrl || '')
-    setRole(user.role || 'member')
-  }
-
-  const {
-    name, setName, accountUsername, myId,
-    email, setEmail, password, setPassword, draftName, setDraftName,
-    authMode, setAuthMode, authError, setAuthError, authLoading, authChecked,
-    enter, resetAuthState
-  } = useAuth({
-    serverUrl: SERVER_URL,
-    onUserLoaded: applyAuthUser,
-    onAuthenticated: () => setViewMode('server')
-  })
-
-  const [dmUsers, setDmUsers] = useState<DmUser[]>([])
   const [dmUsersLoading, setDmUsersLoading] = useState(true)
   const [dmUsersError, setDmUsersError] = useState('')
   const [activeDmUser, setActiveDmUser] = useState<DmUser | null>(null)
@@ -548,90 +547,13 @@ export default function App() {
     refreshDmData()
   }, [name, authChecked])
 
-  async function saveProfile(e: FormEvent) {
-    e.preventDefault()
-    setProfileError('')
-    setProfileSaving(true)
-    const token = localStorage.getItem('spirit-token')
-    try {
-      const response = await fetch(`${SERVER_URL}/api/me`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          name: profileNameDraft,
-          bio: profileBioDraft,
-          customStatus: profileStatusDraft
-        })
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось сохранить профиль')
-      setName(data.user.name)
-      setBio(data.user.bio || '')
-      setCustomStatus(data.user.customStatus || '')
-      setAvatarUrl(data.user.avatarUrl || '')
-      setDmUsers(current => current.map(user => user.id === myId
-        ? { ...user, serverName: data.user.name, bio: data.user.bio, customStatus: data.user.customStatus, avatarUrl: data.user.avatarUrl || '' }
-        : user))
-      setShowProfileSettings(false)
-    } catch (error) {
-      setProfileError(error instanceof Error ? error.message : 'Ошибка сохранения профиля')
-    } finally {
-      setProfileSaving(false)
-    }
-  }
-
-  async function uploadAvatar(file?: File) {
-    if (!file) return
-    if (!file.type.startsWith('image/')) { setProfileError('Выбери файл изображения'); return }
-    if (file.size > 5 * 1024 * 1024) { setProfileError('Аватар не должен превышать 5 МБ'); return }
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-    setAvatarUploading(true)
-    setProfileError('')
-    try {
-      const response = await fetch(SERVER_URL + '/api/me/avatar', {
-        method: 'POST',
-        headers: {
-          Authorization: 'Bearer ' + token,
-          'Content-Type': file.type || 'application/octet-stream',
-          'X-File-Name': encodeURIComponent(file.name)
-        },
-        body: file
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось загрузить аватар')
-      setAvatarUrl(data.user.avatarUrl ? data.user.avatarUrl + '?v=' + Date.now() : '')
-      await loadDmUsers()
-    } catch (error) {
-      setProfileError(error instanceof Error ? error.message : 'Ошибка загрузки аватара')
-    } finally {
-      setAvatarUploading(false)
-      if (avatarInputRef.current) avatarInputRef.current.value = ''
-    }
-  }
-
-  async function removeAvatar() {
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-    setAvatarUploading(true)
-    setProfileError('')
-    try {
-      const response = await fetch(SERVER_URL + '/api/me/avatar', {
-        method: 'DELETE',
-        headers: { Authorization: 'Bearer ' + token }
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось удалить аватар')
-      setAvatarUrl('')
-      await loadDmUsers()
-    } catch (error) {
-      setProfileError(error instanceof Error ? error.message : 'Ошибка удаления аватара')
-    } finally {
-      setAvatarUploading(false)
-    }
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    const saved = await saveProfileRequest(event, {
+      name: profileNameDraft,
+      bio: profileBioDraft,
+      customStatus: profileStatusDraft
+    })
+    if (saved) setShowProfileSettings(false)
   }
 
   function openGeneralSettings() {
@@ -1595,57 +1517,18 @@ function send(e: FormEvent) {
           )}
         </div>
 
-        <div className="profile-bar">
-          <AvatarImage serverUrl={SERVER_URL} url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} />
-
-          <div className="profile-copy">
-            <div className="profile-name-line">
-              <b>{name}</b>
-              <div className="presence-picker">
-                <button
-                  type="button"
-                  className={`presence-current presence-${presenceStatus}`}
-                  aria-label="Изменить статус присутствия"
-                  title="Изменить статус присутствия"
-                  disabled={!connected}
-                  onClick={() => setPresenceMenuOpen(open => !open)}
-                >
-                  <i className={`avatar-presence-dot ${presenceStatus}`} />
-                  {presenceStatus === 'dnd' ? 'Не беспокоить' : presenceStatus === 'away' ? 'Отошёл' : presenceStatus === 'invisible' ? 'Невидимый' : 'В сети'}
-                </button>
-                {presenceMenuOpen && (
-                  <div className="presence-menu">
-                    {([
-                      ['online', 'В сети'],
-                      ['dnd', 'Не беспокоить'],
-                      ['away', 'Отошёл'],
-                      ['invisible', 'Невидимый']
-                    ] as const).map(([value, label]) => (
-                      <button
-                        type="button"
-                        key={value}
-                        className={presenceStatus === value ? 'active' : ''}
-                        onClick={() => {
-                          setPresenceStatus(value)
-                          socket?.emit('presence:set', value)
-                          setPresenceMenuOpen(false)
-                        }}
-                      >
-                        <i className={`avatar-presence-dot ${value}`} />
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <button className="icon-button" title="Выйти" onClick={logout}>
-            <LogOut size={17} />
-          </button>
-
-        </div>
+        <ProfileBar
+          serverUrl={SERVER_URL}
+          avatarUrl={avatarUrl}
+          token={localStorage.getItem('spirit-token') || ''}
+          name={name}
+          presenceStatus={presenceStatus}
+          connected={connected}
+          menuOpen={presenceMenuOpen}
+          onToggleMenu={() => setPresenceMenuOpen(open => !open)}
+          onPresenceChange={changePresence}
+          onLogout={logout}
+        />
       </aside>
 
       {selectedUserCard && (
