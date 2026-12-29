@@ -1,4 +1,5 @@
 import { Hash, Paperclip, Search, Users, Sparkles, MessageCircle, CircleHelp } from 'lucide-react'
+import ImageViewer from './ImageViewer.js'
 import MessageHistoryView from './MessageHistoryView.js'
 import MessageComposer from './MessageComposer.js'
 import ConversationModals from './ConversationModals.js'
