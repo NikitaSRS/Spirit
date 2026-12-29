@@ -19,7 +19,6 @@ import {
 import { palette, reactionEmojis, composerEmojis, messageActionStyle } from './utils/messageConfig.js'
 import { isEmojiOnly } from './utils/message.js'
 import { playNotificationSound } from './utils/notifications.js'
-import { apiGet } from './services/api.js'
 import { searchGifsRequest, uploadMediaAttachment, fetchMediaBlob } from './services/media.js'
 import { searchMessagesRequest } from './services/search.js'
 import { loadAttachmentHistoryRequest } from './services/attachments.js'
