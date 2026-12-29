@@ -13,7 +13,7 @@ import {
   Hash, Volume2, Plus, Settings, Send,
   Smile, Users, Search, ChevronDown, Radio,
   MessageCircle, Sparkles, CircleHelp,
-  UserPlus, X, Paperclip, BookmarkPlus
+  X, Paperclip, BookmarkPlus
 } from 'lucide-react'
 
 import { palette, reactionEmojis, composerEmojis, messageActionStyle } from './utils/messageConfig.js'
@@ -39,7 +39,7 @@ import {
   editChannelMessageRequest, deleteChannelMessageRequest,
   toggleChannelReactionRequest, sendChannelMessage
 } from './features/messages/actions.js'
-import { type UserRole, type ViewMode, type MessageAttachment, type MessageReply, type ChatMessage, type PresenceUser, type DmUser, type DirectMessage, type DmConversation } from './types.js'
+import { type UserRole, type ViewMode, type MessageAttachment, type MessageReply, type ChatMessage, type PresenceUser, type DmUser, type DirectMessage } from './types.js'
 
 const SERVER_URL =
   import.meta.env.VITE_SERVER_URL ||
@@ -102,11 +102,11 @@ export default function App() {
   const {
     dmUsers, setDmUsers, dmUsersLoading, dmUsersError,
     activeDmUser, setActiveDmUser, activeDmUserRef,
-    loadedDmUserId, setLoadedDmUserId,
+    loadedDmUserId,
     dmMessages, setDmMessages, dmDraft, setDmDraft,
     unread, setUnread, dmConversations, setDmConversations,
     dmConversationsLoading, dmConversationsError,
-    loadDmUsers, loadDmConversations, loadUnread, refreshDmData,
+    loadDmUsers, loadDmConversations, refreshDmData,
     openDm, addDmMessage, resetDirectMessages
   } = useDirectMessages({
     serverUrl: SERVER_URL,
@@ -850,12 +850,7 @@ function send(e: FormEvent) {
     setMessages([])
     setUsers([])
     setChannels([])
-    setDmUsers([])
-    setActiveDmUser(null)
-    activeDmUserRef.current = null
-    setDmMessages([])
-    setUnread({})
-    setDmConversations([])
+    resetDirectMessages()
     setDmSearch('')
     setShowNewMessage(false)
     setRole('member')
