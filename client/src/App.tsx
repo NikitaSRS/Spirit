@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import type { Socket } from 'socket.io-client'
 import UserCard from './components/UserCard.js'
 import AttachmentImage from './components/AttachmentImage.js'
@@ -395,9 +395,6 @@ export default function App() {
     setPendingFiles([])
     setReplyTo(null)
     setOpenMessageMenu(null)
-    stopDmTyping()
-    setIsOtherTyping(false)
-
     localStorage.removeItem('spirit-token')
     localStorage.removeItem('spirit-name')
 
