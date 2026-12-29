@@ -1,6 +1,6 @@
 import { useEffect, useMemo, type Dispatch, type SetStateAction } from 'react'
 import type { Socket } from 'socket.io-client'
-import type { ChatMessage, DmUser, PresenceUser, ViewMode, MessageAttachment, KeybindSettings, KeybindAction } from '../../types.js'
+import type { ChatMessage, DirectMessage, DmUser, PresenceUser, ViewMode, MessageAttachment, MessageReply, KeybindSettings, KeybindAction } from '../../types.js'
 
 type Options = {
   palette: string[]
@@ -12,7 +12,7 @@ type Options = {
   setActiveDmUser: Dispatch<SetStateAction<DmUser | null>>
   activeDmUserRef: { current: DmUser | null }
   messages: ChatMessage[]
-  dmMessages: import('../../types.js').DirectMessage[]
+  dmMessages: DirectMessage[]
   loadedChannel: string | null
   loadedDmUserId: string | null
   unreadChannelMessageId: string | null
@@ -25,7 +25,7 @@ type Options = {
   setMessages: Dispatch<SetStateAction<ChatMessage[]>>
   setLoadedChannel: Dispatch<SetStateAction<string | null>>
   setPendingFiles: Dispatch<SetStateAction<MessageAttachment[]>>
-  setReplyTo: Dispatch<SetStateAction<import('../../types.js').MessageReply | null>>
+  setReplyTo: Dispatch<SetStateAction<MessageReply | null>>
   setOpenMessageMenu: Dispatch<SetStateAction<string | null>>
   stopDmTyping: (targetId?: string | null) => void
   setIsOtherTyping: Dispatch<SetStateAction<boolean>>
