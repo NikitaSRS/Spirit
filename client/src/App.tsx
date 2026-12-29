@@ -23,6 +23,11 @@ import { apiGet } from './services/api.js'
 import { searchGifsRequest, uploadMediaAttachment, fetchMediaBlob } from './services/media.js'
 import { searchMessagesRequest } from './services/search.js'
 import { loadAttachmentHistoryRequest } from './services/attachments.js'
+import {
+  sendDirectMessageRequest, editChannelMessageRequest, editDirectMessageRequest,
+  deleteChannelMessageRequest, deleteDirectMessageRequest,
+  toggleChannelReactionRequest, toggleDirectMessageReactionRequest, sendChannelMessage
+} from './features/messages/actions.js'
 import { type NotificationSettings, type PrivacySettings, type AppearanceSettings, type KeybindAction, type KeybindSettings, defaultKeybindSettings, formatKeybind, defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type ThemeMode, type ThemePreset, themePresets, type UserRole, type ViewMode, type MessageAttachment, type SavedGif, type ChannelSticker, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type ChannelHistory, type DmUser, type DirectMessage, type DmConversation, type AttachmentHistoryItem, type SearchResult } from './types.js'
 
 const SERVER_URL =
@@ -1748,53 +1753,28 @@ function send(e: FormEvent) {
   e.preventDefault()
   const text = draft.trim()
   if ((!text && pendingFiles.length === 0) || !socket || !connected) return
-
-  socket.emit('chat:send', {
-    text,
-    channel: activeChannel,
-    replyToMessageId: replyTo?.messageId || null,
-    attachmentIds: pendingFiles.map(file => file.id)
-  })
+  sendChannelMessage(socket, activeChannel, text, replyTo?.messageId || null, pendingFiles)
   setPendingFiles([])
-
   setDraft('')
   setReplyTo(null)
 }
+
 
   async function sendDm(e: FormEvent) {
     e.preventDefault()
     const text = dmDraft.trim()
     const recipient = activeDmUser
-
     if ((!text && pendingFiles.length === 0) || !recipient || !connected) return
-
     stopDmTyping(recipient.id)
     const token = localStorage.getItem('spirit-token')
     if (!token) return
-
     setDmDraft('')
-
     try {
-      const response = await fetch(
-        `${SERVER_URL}/api/dms/${encodeURIComponent(recipient.id)}`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({
-            text,
-            replyToMessageId: replyTo?.messageId || null,
-            attachmentIds: pendingFiles.map(file => file.id)
-          })
-        }
-      )
-
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось отправить сообщение')
-
-      addDmMessage(data.message)
+      const message = await sendDirectMessageRequest(SERVER_URL, token, recipient.id, {
+        text, replyToMessageId: replyTo?.messageId || null,
+        attachmentIds: pendingFiles.map(file => file.id)
+      })
+      addDmMessage(message)
       setPendingFiles([])
       setReplyTo(null)
       refreshDmData()
@@ -1804,6 +1784,8 @@ function send(e: FormEvent) {
     }
   }
 
+  // =================================
+  // SPIRIT 1.0 — РЕДАКТИРОВАНИЕ
   // =================================
   // SPIRIT 1.0 — РЕДАКТИРОВАНИЕ
   // =================================
@@ -1831,60 +1813,26 @@ function send(e: FormEvent) {
   async function saveChannelEdit(messageId: string) {
     const text = editDraft.trim()
     if (!text) return
-
     const token = localStorage.getItem('spirit-token')
-
+    if (!token) return
     try {
-      const response = await fetch(
-        `${SERVER_URL}/api/messages/${encodeURIComponent(messageId)}`,
-        {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({ text })
-        }
-      )
-
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось изменить сообщение')
-
-      setMessages(prev =>
-        prev.map(message => message.id === messageId ? data.message : message)
-      )
+      const message = await editChannelMessageRequest(SERVER_URL, token, messageId, text)
+      setMessages(prev => prev.map(item => item.id === messageId ? message : item))
       cancelEdit()
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Ошибка редактирования')
     }
   }
 
+
   async function saveDmEdit(message: DirectMessage) {
     const text = editDraft.trim()
     if (!text || !activeDmUser) return
-
     const token = localStorage.getItem('spirit-token')
-
+    if (!token) return
     try {
-      const response = await fetch(
-        `${SERVER_URL}/api/dms/${encodeURIComponent(activeDmUser.id)}/${encodeURIComponent(message.id)}`,
-        {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({ text })
-        }
-      )
-
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось изменить сообщение')
-
-      setDmMessages(prev =>
-        prev.map(item => item.id === message.id ? data.message : item)
-      )
-
+      const updatedMessage = await editDirectMessageRequest(SERVER_URL, token, activeDmUser.id, message.id, text)
+      setDmMessages(prev => prev.map(item => item.id === message.id ? updatedMessage : item))
       cancelEdit()
       refreshDmData()
     } catch (error) {
@@ -1895,49 +1843,28 @@ function send(e: FormEvent) {
   // =================================
   // SPIRIT 1.0 — УДАЛЕНИЕ
   // =================================
+  // SPIRIT 1.0 — УДАЛЕНИЕ
+  // =================================
 
   async function deleteChannelMessage(message: ChatMessage) {
-    if (message.authorId !== myId) return
-    if (!window.confirm('Удалить это сообщение?')) return
-
+    if (message.authorId !== myId || !window.confirm('Удалить это сообщение?')) return
     const token = localStorage.getItem('spirit-token')
-
+    if (!token) return
     try {
-      const response = await fetch(
-        `${SERVER_URL}/api/messages/${encodeURIComponent(message.id)}`,
-        {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` }
-        }
-      )
-
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось удалить сообщение')
-
+      await deleteChannelMessageRequest(SERVER_URL, token, message.id)
       setMessages(prev => prev.filter(item => item.id !== message.id))
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Ошибка удаления')
     }
   }
 
+
   async function deleteDmMessage(message: DirectMessage) {
-    if (message.fromId !== myId || !activeDmUser) return
-    if (!window.confirm('Удалить это личное сообщение?')) return
-
+    if (message.fromId !== myId || !activeDmUser || !window.confirm('Удалить это личное сообщение?')) return
     const token = localStorage.getItem('spirit-token')
-
+    if (!token) return
     try {
-      const response = await fetch(
-        `${SERVER_URL}/api/dms/${encodeURIComponent(activeDmUser.id)}/${encodeURIComponent(message.id)}`,
-        {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` }
-        }
-      )
-
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось удалить сообщение')
-
+      await deleteDirectMessageRequest(SERVER_URL, token, activeDmUser.id, message.id)
       setDmMessages(prev => prev.filter(item => item.id !== message.id))
       refreshDmData()
     } catch (error) {
@@ -1948,63 +1875,35 @@ function send(e: FormEvent) {
   // =================================
   // SPIRIT 1.0 — РЕАКЦИИ
   // =================================
+  // SPIRIT 1.0 — РЕАКЦИИ
+  // =================================
 
   async function toggleChannelReaction(message: ChatMessage, emoji: string) {
     const token = localStorage.getItem('spirit-token')
-
+    if (!token) return
     try {
-      const response = await fetch(
-        `${SERVER_URL}/api/messages/${encodeURIComponent(message.id)}/reactions`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({ emoji })
-        }
-      )
-
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось поставить реакцию')
-
-      setMessages(prev =>
-        prev.map(item => item.id === message.id ? data.message : item)
-      )
+      const updatedMessage = await toggleChannelReactionRequest(SERVER_URL, token, message.id, emoji)
+      setMessages(prev => prev.map(item => item.id === message.id ? updatedMessage : item))
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Ошибка реакции')
     }
   }
+
 
   async function toggleDmReaction(message: DirectMessage, emoji: string) {
     if (!activeDmUser) return
-
     const token = localStorage.getItem('spirit-token')
-
+    if (!token) return
     try {
-      const response = await fetch(
-        `${SERVER_URL}/api/dms/${encodeURIComponent(activeDmUser.id)}/${encodeURIComponent(message.id)}/reactions`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({ emoji })
-        }
-      )
-
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось поставить реакцию')
-
-      setDmMessages(prev =>
-        prev.map(item => item.id === message.id ? data.message : item)
-      )
+      const updatedMessage = await toggleDirectMessageReactionRequest(SERVER_URL, token, activeDmUser.id, message.id, emoji)
+      setDmMessages(prev => prev.map(item => item.id === message.id ? updatedMessage : item))
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Ошибка реакции')
     }
   }
 
+  // =================================
+  // ВЫХОД
   // =================================
   // ВЫХОД
   // =================================
