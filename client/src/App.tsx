@@ -31,6 +31,7 @@ import SearchModals from './components/SearchModals.js'
 import MessageHistoryView from './components/MessageHistoryView.js'
 import ConversationModals from './components/ConversationModals.js'
 import ChatWorkspace from './components/ChatWorkspace.js'
+import ChatWorkspace from './components/ChatWorkspace.js'
 import { type UserRole, type ViewMode, type MessageAttachment, type ChatMessage, type PresenceUser, type DmUser } from './types.js'
 
 const SERVER_URL =
@@ -980,8 +981,6 @@ export default function App() {
         attachmentHistoryError,
         openHistoryAttachment,
         showPinnedMessages,
-        onClosePinned,
-        onOpenPinned,
         imageViewer,
         setImageViewer,
         downloadAttachment,
@@ -1026,7 +1025,9 @@ export default function App() {
         role,
         avatarUrl,
         customStatus,
-        loadDmUsers
+        loadDmUsers,
+        onClosePinned: () => setShowPinnedMessages(false),
+        onOpenPinned: openPinnedMessage
       }} />
     </div>
   )
