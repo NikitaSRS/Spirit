@@ -16,6 +16,7 @@ import { useChannels } from './features/channels/useChannels.js'
 import { useDirectMessages } from './features/dms/useDirectMessages.js'
 import { useSpiritSocket } from './features/realtime/useSpiritSocket.js'
 import { useMessageActions } from './features/messages/useMessageActions.js'
+import { useWorkspaceController } from './features/workspace/useWorkspaceController.js'
 import WorkspaceNavigation from './components/WorkspaceNavigation.js'
 import ChatWorkspace from './components/ChatWorkspace.js'
 import { type UserRole, type ViewMode, type MessageAttachment, type ChatMessage, type PresenceUser, type DmUser } from './types.js'
@@ -137,6 +138,7 @@ export default function App() {
   const [dmSearch, setDmSearch] = useState('')
   const [showGlobalSearch, setShowGlobalSearch] = useState(false)
   const [showPinnedMessages, setShowPinnedMessages] = useState(false)
+  const changeChannelRef = useRef<(channelId: string) => void>(() => {})
   const {
     globalSearchQuery, setGlobalSearchQuery, globalSearchChannel, setGlobalSearchChannel,
     globalSearchAuthor, setGlobalSearchAuthor, globalSearchDateFrom, setGlobalSearchDateFrom,
@@ -147,7 +149,8 @@ export default function App() {
     runGlobalSearch, runDmSearch, openSearchResult, openDmSearchResult
   } = useMessageSearch({
     serverUrl: SERVER_URL, myId, activeDmUser, channels, dmUsers, openDm, changeChannel,
-    setPendingChannelSearchId, setShowGlobalSearch
+    setPendingChannelSearchId, setShowGlobalSearch,
+    changeChannel: (channelId: string) => changeChannelRef.current(channelId)
   })
   const [showNewMessage, setShowNewMessage] = useState(false)
 
@@ -203,6 +206,24 @@ export default function App() {
   } = messageActions
   messageActionsRef.current.cancelEdit = messageActions.cancelEdit
 
+  const workspace = useWorkspaceController({
+    palette, viewMode, setViewMode, activeChannel, setActiveChannel,
+    activeDmUser, setActiveDmUser, activeDmUserRef,
+    messages, dmMessages, loadedChannel, loadedDmUserId, unreadChannelMessageId,
+    messagesContainerRef, unreadDividerRef, lastScrollContextRef, lastVisibleMessageIdsRef,
+    pendingChannelSearchId, setPendingChannelSearchId,
+    setMessages, setLoadedChannel, setPendingFiles, setReplyTo, setOpenMessageMenu,
+    stopDmTyping, setIsOtherTyping, setDmDraft, cancelEdit, setShowNewMessage, setDmSearch,
+    setShowDmSearch, setShowGlobalSearch, refreshDmData,
+    myId, accountUsername, name, avatarUrl, dmUsers, users, dmSearch,
+    showProfileSettings, setShowProfileSettings, showPinnedMessages, setShowPinnedMessages,
+    showAttachmentHistory, setShowAttachmentHistory, showNewMessage,
+    showEmojiPicker, setShowEmojiPicker, keybinds, recordingShortcut, setRecordingShortcut,
+    setKeybinds, openGeneralSettings, socket, connected
+  })
+  const { openServer, openDmSection, changeChannel, openPinnedMessage, filteredDmUsers, getProfile } = workspace
+  changeChannelRef.current = changeChannel
+
   useSpiritSocket({
     serverUrl: SERVER_URL,
     name,
@@ -245,118 +266,6 @@ export default function App() {
     }
   })
 
-  useEffect(() => {
-    // Не вычисляем начальную позицию, пока сервер не вернул историю
-    // именно выбранного канала. Иначе пустой список успевает отправить
-    // прокрутку вниз раньше, чем появится разделитель непрочитанного.
-    if (viewMode === 'server' && loadedChannel !== activeChannel) return
-    if (viewMode === 'dms' && activeDmUser && loadedDmUserId !== activeDmUser.id) return
-
-    const visibleMessages = viewMode === 'dms' ? dmMessages : messages
-    const visibleMessageIds = visibleMessages.map(message => message.id)
-    const scrollContext = [
-      viewMode,
-      activeChannel,
-      activeDmUser?.id || '',
-      unreadChannelMessageId || ''
-    ].join(':')
-
-    const contextChanged = lastScrollContextRef.current !== scrollContext
-    const previousIds = lastVisibleMessageIdsRef.current
-    const hasNewMessage = previousIds.length > 0 &&
-      visibleMessages.length > previousIds.length &&
-      visibleMessageIds[visibleMessageIds.length - 1] !== previousIds[previousIds.length - 1] &&
-      visibleMessageIds.includes(previousIds[previousIds.length - 1])
-
-    lastScrollContextRef.current = scrollContext
-    lastVisibleMessageIdsRef.current = visibleMessageIds
-
-    const container = messagesContainerRef.current
-    if (!container) return
-
-    // При входе в чат показываем границу непрочитанного.
-    // Новое сообщение в уже открытом чате отправляет вниз.
-    if (contextChanged) {
-      // В обоих режимах сохраняем одну логику: непрочитанное — к разделителю,
-      // иначе — к последнему сообщению.
-      const divider = unreadDividerRef.current
-      if (divider) {
-        divider.scrollIntoView({ block: 'start', behavior: 'auto' })
-      } else {
-        container.scrollTop = container.scrollHeight
-      }
-    } else if (hasNewMessage) {
-      container.scrollTop = container.scrollHeight
-    }
-  }, [messages, dmMessages, unreadChannelMessageId, viewMode, activeChannel, activeDmUser?.id, loadedChannel, loadedDmUserId])
-
-  useEffect(() => {
-    if (!pendingChannelSearchId || viewMode !== 'server' || loadedChannel !== activeChannel) return
-    const element = document.querySelector<HTMLElement>('[data-message-id="' + pendingChannelSearchId + '"]')
-    setPendingChannelSearchId(null)
-    if (!element) {
-      window.alert('Это сообщение больше недоступно: возможно, оно было удалено.')
-      return
-    }
-    element.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    element.classList.add('search-result-focused')
-    window.setTimeout(() => element.classList.remove('search-result-focused'), 2400)
-  }, [messages, pendingChannelSearchId, loadedChannel, activeChannel, viewMode])
-
-  useEffect(() => {
-    function handleAppShortcuts(event: KeyboardEvent) {
-      if (event.isComposing) return
-      if (recordingShortcut) {
-        if (event.key === 'Escape') {
-          event.preventDefault()
-          setRecordingShortcut(null)
-          return
-        }
-        if (!(event.ctrlKey || event.metaKey) || !event.altKey) return
-        const code = event.code
-        if (!/^(Key[A-Z]|Digit[0-9]|F[1-9][0-2]?)$/.test(code)) return
-        const alreadyUsed = Object.entries(keybinds).some(([action, value]) => action !== recordingShortcut && value === code)
-        if (alreadyUsed) {
-          event.preventDefault()
-          event.stopPropagation()
-          window.alert('Это сочетание уже назначено другой команде Spirit. Выбери другое.')
-          return
-        }
-        event.preventDefault()
-        event.stopPropagation()
-        setKeybinds(current => ({ ...current, [recordingShortcut]: code }))
-        setRecordingShortcut(null)
-        return
-      }
-      const modifier = event.ctrlKey || event.metaKey
-      const key = event.code
-      const target = event.target as HTMLElement | null
-      const isTyping = Boolean(target?.closest('input, textarea, select, [contenteditable="true"]'))
-      if (event.key === 'Escape') {
-        if (showGlobalSearch || showDmSearch || showProfileSettings || showPinnedMessages || showAttachmentHistory || showNewMessage || showEmojiPicker) {
-          event.preventDefault()
-          setShowGlobalSearch(false); setShowDmSearch(false); setShowProfileSettings(false)
-          setShowPinnedMessages(false); setShowAttachmentHistory(false); setShowNewMessage(false); setShowEmojiPicker(false)
-        }
-        return
-      }
-      if (!modifier || !event.altKey || isTyping) return
-      const shortcuts: Record<string, () => void> = {
-        [keybinds.search]: () => setShowGlobalSearch(true),
-        [keybinds.newDm]: () => setShowNewMessage(true),
-        [keybinds.channels]: openServer,
-        [keybinds.dms]: openDmSection,
-        [keybinds.settings]: openGeneralSettings
-      }
-      const action = shortcuts[key]
-      if (!action) return
-      event.preventDefault()
-      event.stopPropagation()
-      action()
-    }
-    window.addEventListener('keydown', handleAppShortcuts, true)
-    return () => window.removeEventListener('keydown', handleAppShortcuts, true)
-  }, [showGlobalSearch, showDmSearch, showProfileSettings, showPinnedMessages, showAttachmentHistory, showNewMessage, showEmojiPicker, name, bio, customStatus, keybinds, recordingShortcut])
   // =================================
   // ЗАГРУЗКА ДАННЫХ
   // =================================
@@ -377,37 +286,6 @@ export default function App() {
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Ошибка закрепления')
     }
-  }
-
-  function openPinnedMessage(message: ChatMessage) {
-    setShowPinnedMessages(false)
-    if (message.channel !== activeChannel) {
-      setPendingChannelSearchId(message.id)
-      changeChannel(message.channel || activeChannel)
-      return
-    }
-    const element = document.querySelector<HTMLElement>('[data-message-id="' + message.id + '"]')
-    if (!element) {
-      window.alert('Сообщение не найдено в загруженной истории.')
-      return
-    }
-    element.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    element.classList.add('search-result-focused')
-    window.setTimeout(() => element.classList.remove('search-result-focused'), 2400)
-  }
-
-
-  const filteredDmUsers = useMemo(() => {
-    const query = dmSearch.trim().toLowerCase()
-    if (!query) return dmUsers
-    return dmUsers.filter(user => user.name.toLowerCase().includes(query))
-  }, [dmUsers, dmSearch])
-
-  function getProfile(accountId?: string) {
-    if (!accountId) return undefined
-    if (accountId === myId) return { id: myId, name: accountUsername, serverName: name, color: myColor, avatarUrl }
-    return dmUsers.find(user => user.id === accountId)
-      || users.find(user => user.accountId === accountId)
   }
 
   // =================================
@@ -512,67 +390,9 @@ export default function App() {
   // =================================
 
 
-  useEffect(() => {
-    if (!socket || !connected || viewMode !== 'server') return
-    setMessages([])
-    socket.emit('channel:join', { channel: activeChannel })
-  }, [socket, connected, activeChannel, viewMode])
-
   // =================================
   // ПЕРЕКЛЮЧЕНИЕ РАЗДЕЛОВ
   // =================================
-
-  function openServer() {
-    setPendingFiles([])
-    setReplyTo(null)
-    setOpenMessageMenu(null)
-    stopDmTyping()
-    setIsOtherTyping(false)
-    setViewMode('server')
-    setActiveDmUser(null)
-    activeDmUserRef.current = null
-    setDmDraft('')
-    setShowNewMessage(false)
-    setDmSearch('')
-    cancelEdit()
-  }
-
-  function openDmSection() {
-    setPendingFiles([])
-    setReplyTo(null)
-    setOpenMessageMenu(null)
-    setViewMode('dms')
-    setShowNewMessage(false)
-    setDmSearch('')
-    refreshDmData()
-  }
-
-  function changeChannel(channelId: string) {
-    setShowDmSearch(false)
-    setPendingFiles([])
-    setReplyTo(null)
-    setOpenMessageMenu(null)
-    stopDmTyping()
-    setIsOtherTyping(false)
-    setViewMode('server')
-
-    if (channelId === activeChannel && !activeDmUser) return
-
-    setActiveDmUser(null)
-    activeDmUserRef.current = null
-    setDmDraft('')
-    setMessages([])
-    setLoadedChannel(null)
-    setActiveChannel(channelId)
-    cancelEdit()
-  }
-
-  const myColor = useMemo(
-    () => palette[
-      Math.abs(name.split('').reduce((a, c) => a + c.charCodeAt(0), 0)) % palette.length
-    ],
-    [name]
-  )
 
   const channelName =
     channels.find(channel => channel.id === activeChannel)?.name || 'общий'
