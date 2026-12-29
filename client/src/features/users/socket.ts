@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from 'react'
 import type { Socket } from 'socket.io-client'
 import type { ChatMessage, DirectMessage, DmConversation, DmUser, PresenceUser } from '../../types.js'
 
@@ -14,7 +15,7 @@ type UserProfileUpdate = {
 type UserSocketContext = {
   myId: string
   setPresenceStatus: (value: 'online' | 'dnd' | 'away' | 'invisible') => void
-  setUsers: (users: PresenceUser[]) => void
+  setUsers: Dispatch<SetStateAction<PresenceUser[]>>
   setDmUsers: (updater: (users: DmUser[]) => DmUser[]) => void
   setDmConversations: (updater: (items: DmConversation[]) => DmConversation[]) => void
   setActiveDmUser: (updater: (user: DmUser | null) => DmUser | null) => void
