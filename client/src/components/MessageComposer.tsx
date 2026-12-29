@@ -17,6 +17,7 @@ type Props = {
   connected: boolean
   draft: string
   dmDraft: string
+  setDmDraft: (value: string | ((previous: string) => string)) => void
   setDraft: (value: string) => void
   onDmDraftChange: (value: string) => void
   onSendChannel: (event: FormEvent<HTMLFormElement>) => void
@@ -63,7 +64,7 @@ type Props = {
 export default function MessageComposer(props: Props) {
   const {
     viewMode, isDmOpen, activeDmUser, channelName, serverUrl, token, connected,
-    draft, dmDraft, setDraft, onDmDraftChange, onSendChannel, onSendDm,
+    draft, dmDraft, setDmDraft, setDraft, onDmDraftChange, onSendChannel, onSendDm,
     pendingFiles, setPendingFiles, uploadingFiles, onUploadFiles, onAddChannelSticker,
     fileInputRef, stickerInputRef, composerInputRef, replyTo, setReplyTo,
     showEmojiPicker, setShowEmojiPicker, showGifPicker, setShowGifPicker,
@@ -77,7 +78,7 @@ export default function MessageComposer(props: Props) {
   if (viewMode === 'whatsNew') return null
 
   const appendEmoji = (emoji: string) => {
-    if (isDmOpen) onDmDraftChange(dmDraft + emoji)
+    if (isDmOpen) setDmDraft(value => value + emoji)
     else setDraft(draft + emoji)
     setShowEmojiPicker(false)
     composerInputRef.current?.focus()
