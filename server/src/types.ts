@@ -1,7 +1,15 @@
+export type ChannelCategory = {
+  id: string
+  name: string
+  order: number
+}
+
 export type Channel = {
   id: string
   name: string
   createdAt: string
+  categoryId: string | null
+  order: number
 }
 
 export type NotificationSettings = {
@@ -49,6 +57,14 @@ export const defaultNotificationSettings: NotificationSettings = {
   soundEnabled: true,
   sound: 'soft'
 }
+
+export const defaultChannelCategories: ChannelCategory[] = [
+  { id: 'community', name: 'Общение', order: 0 },
+  { id: 'games', name: 'Игры', order: 1 },
+  { id: 'news', name: 'Новости', order: 2 },
+  { id: 'moderation', name: 'Модерация', order: 3 },
+  { id: 'misc', name: 'Разное', order: 4 }
+]
 
 export type Account = {
   id: string
@@ -140,6 +156,7 @@ export type Database = {
   accounts: Account[]
   messages: ChatMessage[]
   channels: Channel[]
+  categories: ChannelCategory[]
   directMessages: DirectMessage[]
   attachments: Attachment[]
   stickers: ChannelSticker[]
