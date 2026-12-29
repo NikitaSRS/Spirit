@@ -1,8 +1,8 @@
 import { useEffect, type Dispatch, type SetStateAction } from 'react'
 import { io, type Socket } from 'socket.io-client'
-import { registerDirectMessageSocketHandlers } from './dms/socket.js'
-import { registerChannelSocketHandlers } from './channels/socket.js'
-import { registerUserSocketHandlers } from './users/socket.js'
+import { registerDirectMessageSocketHandlers } from '../dms/socket.js'
+import { registerChannelSocketHandlers } from '../channels/socket.js'
+import { registerUserSocketHandlers } from '../users/socket.js'
 
 type ChannelSocketContext = Omit<Parameters<typeof registerChannelSocketHandlers>[1], 'myId'>
 type UserSocketContext = Omit<Parameters<typeof registerUserSocketHandlers>[1], 'myId'>
