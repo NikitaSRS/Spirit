@@ -37,7 +37,7 @@ export function createChannelRouter({
     io.to(channelId).emit('message:deleted', { messageId })
   }
 
-  router.get('/api/channels', (req, res) => {
+  router.get('/channels', (req, res) => {
   const account = authAccess.getRequestAccount(req)
 
   if (!account) {
@@ -51,7 +51,7 @@ export function createChannelRouter({
   })
 })
 
-router.post('/api/channels', (req, res) => {
+router.post('/channels', (req, res) => {
   const account = authAccess.getRequestAccount(req)
 
   if (!account) {
@@ -91,7 +91,7 @@ router.post('/api/channels', (req, res) => {
   })
 })
 
-router.delete('/api/channels/:id', async (req, res) => {
+router.delete('/channels/:id', async (req, res) => {
   const account = authAccess.getRequestAccount(req)
 
   if (!account) {
@@ -151,7 +151,7 @@ router.delete('/api/channels/:id', async (req, res) => {
 // SPIRIT 1.0 — РЕДАКТИРОВАНИЕ СООБЩЕНИЙ КАНАЛОВ
 // ================================
 
-router.patch('/api/messages/:messageId', (req, res) => {
+router.patch('/messages/:messageId', (req, res) => {
   const account = authAccess.getRequestAccount(req)
 
   if (!account) {
@@ -197,7 +197,7 @@ router.patch('/api/messages/:messageId', (req, res) => {
 // УДАЛЕНИЕ СООБЩЕНИЙ КАНАЛОВ
 // ================================
 
-router.delete('/api/messages/:messageId', async (req, res) => {
+router.delete('/messages/:messageId', async (req, res) => {
   const account = authAccess.getRequestAccount(req)
 
   if (!account) {
@@ -237,7 +237,7 @@ router.delete('/api/messages/:messageId', async (req, res) => {
 // ЗАКРЕПЛЕНИЕ СООБЩЕНИЙ КАНАЛОВ
 // ================================
 
-router.patch('/api/messages/:messageId/pin', (req, res) => {
+router.patch('/messages/:messageId/pin', (req, res) => {
   const account = authAccess.getRequestAccount(req)
 
   if (!account) {
@@ -275,7 +275,7 @@ router.patch('/api/messages/:messageId/pin', (req, res) => {
 // РЕАКЦИИ НА СООБЩЕНИЯ КАНАЛОВ
 // ================================
 
-router.post('/api/messages/:messageId/reactions', (req, res) => {
+router.post('/messages/:messageId/reactions', (req, res) => {
   const account = authAccess.getRequestAccount(req)
 
   if (!account) {
