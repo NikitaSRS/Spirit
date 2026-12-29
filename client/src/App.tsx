@@ -1703,7 +1703,7 @@ function send(e: FormEvent) {
         recordingShortcut={recordingShortcut}
         setRecordingShortcut={setRecordingShortcut}
         setKeybinds={setKeybinds}
-      />}
+      />
 
       {/* ЦЕНТРАЛЬНАЯ ОБЛАСТЬ */}
       <main className="chat-area" onDragEnter={handleDragEnter} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleFileDrop}>
