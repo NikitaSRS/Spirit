@@ -25,6 +25,7 @@ import { loadAttachmentHistoryRequest } from './services/attachments.js'
 import { loadChannelsRequest, createChannelRequest, deleteChannelRequest } from './features/channels/actions.js'
 import { loadDmUsersRequest, loadDmConversationsRequest, loadUnreadMessagesRequest, loadDirectMessagesRequest, markDirectMessagesReadRequest, sendDirectMessageRequest, editDirectMessageRequest, deleteDirectMessageRequest, toggleDirectMessageReactionRequest } from './features/dms/api.js'
 import { registerDirectMessageSocketHandlers } from './features/dms/socket.js'
+import { registerChannelSocketHandlers } from './features/channels/socket.js'
 import {
   editChannelMessageRequest, deleteChannelMessageRequest,
   toggleChannelReactionRequest, sendChannelMessage
@@ -1004,47 +1005,18 @@ export default function App() {
       console.error('Spirit connection error:', error.message)
     })
 
-    s.on('channel:history', (data: ChannelHistory) => {
-      if (
-        viewModeRef.current === 'server' &&
-        data.channel === activeChannelRef.current
-      ) {
-        setMessages(data.messages)
-        setLoadedChannel(data.channel)
-        setUnreadChannelMessageId(data.unreadMessageId || null)
-      }
-    })
-
-    s.on('message', (item: ChatMessage) => {
-      if (viewModeRef.current === 'server' && item.channel === activeChannelRef.current) {
-        setMessages(prev => [...prev, item].slice(-150))
-        s.emit('channel:read', { channel: item.channel, messageId: item.id })
-      } else if (item.authorId !== myId && presenceStatusRef.current !== 'dnd' && notificationSettingsRef.current.enabled && notificationSettingsRef.current.channelMessages) {
-        setDmNotification({ fromName: `#${item.channel || 'канал'} · ${item.user}`, text: item.text })
-        playNotificationSound(notificationSettingsRef.current)
-      }
-    })
-
-    s.on('message:updated', (updated: ChatMessage) => {
-      setMessages(prev =>
-        prev.map(message => message.id === updated.id ? updated : message)
-      )
-    })
-
-    s.on('message:deleted', (data: { messageId: string }) => {
-      setMessages(prev => prev.filter(message => message.id !== data.messageId))
-    })
-
-    s.on('channels:updated', (updatedChannels: Channel[]) => {
-      setChannels(updatedChannels)
-
-      if (
-        updatedChannels.length > 0 &&
-        !updatedChannels.some(channel => channel.id === activeChannelRef.current)
-      ) {
-        setMessages([])
-        setActiveChannel(updatedChannels[0].id)
-      }
+    registerChannelSocketHandlers(s, {
+      myId,
+      activeChannelRef,
+      viewModeRef,
+      presenceStatusRef,
+      notificationSettingsRef,
+      setMessages,
+      setChannels,
+      setActiveChannel,
+      setLoadedChannel,
+      setUnreadChannelMessageId,
+      setDmNotification
     })
 
     s.on('presence', (list: PresenceUser[]) => {
