@@ -3,6 +3,7 @@ import type { Channel, ChannelCategory, UserRole } from '../../types.js'
 import {
   loadChannelsRequest,
   createChannelRequest,
+  updateChannelRequest,
   deleteChannelRequest,
   createChannelCategoryRequest,
   renameChannelCategoryRequest,
@@ -52,19 +53,83 @@ export function useChannels({
     }
   }
 
+  function chooseCategory(defaultCategoryId: string | null): string | null | undefined {
+    if (categories.length === 0) return null
+
+    const options = categories
+      .slice()
+      .sort((a, b) => a.order - b.order)
+      .map((category, index) => `${index + 1} — ${category.name}`)
+    const currentIndex = categories
+      .slice()
+      .sort((a, b) => a.order - b.order)
+      .findIndex(category => category.id === defaultCategoryId)
+    const defaultChoice = currentIndex >= 0 ? String(currentIndex + 1) : '0'
+    const answer = window.prompt(
+      `Выбери категорию:\\n0 — Без категории\\n${options.join('\\n')}`,
+      defaultChoice
+    )
+    if (answer === null) return undefined
+
+    const selected = Number(answer)
+    if (!Number.isInteger(selected) || selected < 0 || selected > categories.length) {
+      window.alert('Укажи номер категории из списка.')
+      return undefined
+    }
+    return selected === 0
+      ? null
+      : categories.slice().sort((a, b) => a.order - b.order)[selected - 1].id
+  }
+
   async function createChannel() {
     if (role !== 'admin') return
     const channelName = window.prompt('Название нового канала:')
     if (!channelName || !channelName.trim()) return
 
+    const categoryId = chooseCategory(categories[0]?.id || null)
+    if (categoryId === undefined) return
+
     const token = localStorage.getItem('spirit-token')
     try {
-      const data = await createChannelRequest(serverUrl, token || '', channelName.trim())
+      const data = await createChannelRequest(serverUrl, token || '', channelName.trim(), categoryId)
       setChannels(data.channels)
       setActiveChannel(data.channel.id)
       onChannelCreated(data.channel.id)
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Ошибка создания канала')
+    }
+  }
+
+  async function editChannel(channel: Channel) {
+    if (role !== 'admin') return
+
+    const name = window.prompt('Название канала:', channel.name)
+    if (name === null) return
+    if (name.trim().length < 2 || name.trim().length > 30) {
+      window.alert('Название канала должно содержать от 2 до 30 символов.')
+      return
+    }
+
+    const description = window.prompt('Описание канала (до 300 символов):', channel.description || '')
+    if (description === null) return
+    if (description.trim().length > 300) {
+      window.alert('Описание не должно превышать 300 символов.')
+      return
+    }
+
+    const categoryId = chooseCategory(channel.categoryId)
+    if (categoryId === undefined) return
+
+    const token = localStorage.getItem('spirit-token')
+    try {
+      const result = await updateChannelRequest(serverUrl, token || '', channel.id, {
+        name: name.trim(),
+        description: description.trim(),
+        categoryId
+      })
+      setChannels(result.channels)
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Не удалось сохранить канал')
     }
   }
 
@@ -157,7 +222,7 @@ export function useChannels({
     categories, setCategories,
     activeChannel, setActiveChannel, activeChannelRef,
     channelsLoading, channelsError,
-    loadChannels, createChannel, deleteChannel,
+    loadChannels, createChannel, editChannel, deleteChannel,
     createCategory, renameCategory, deleteCategory
   }
 }
