@@ -1,7 +1,5 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState } from 'react'
 import type { Socket } from 'socket.io-client'
-import AttachmentImage from './components/AttachmentImage.js'
-import { BookmarkPlus } from 'lucide-react'
 
 import { palette } from './utils/messageConfig.js'
 import { useMessageSearch } from './features/search/useMessageSearch.js'
@@ -15,10 +13,11 @@ import { useDirectMessages } from './features/dms/useDirectMessages.js'
 import { useAppRuntime } from './features/realtime/useAppRuntime.js'
 import { useMessageActions } from './features/messages/useMessageActions.js'
 import { useWorkspaceController } from './features/workspace/useWorkspaceController.js'
+import { useAppActions } from './features/app/useAppActions.js'
 import WorkspaceNavigation from './components/WorkspaceNavigation.js'
 import ChatWorkspace from './components/ChatWorkspace.js'
 import AppOverlays from './components/AppOverlays.js'
-import { type UserRole, type ViewMode, type MessageAttachment, type ChatMessage, type PresenceUser, type DmUser } from './types.js'
+import { type UserRole, type ViewMode, type ChatMessage, type PresenceUser, type DmUser } from './types.js'
 
 const SERVER_URL =
   import.meta.env.VITE_SERVER_URL ||
@@ -251,28 +250,20 @@ export default function App() {
     }
   })
   const { dmNotification, setDmNotification, handleDmDraftChange, resetRuntime } = runtime
+  const { togglePinnedMessage, saveProfile, renderAttachments, logout } = useAppActions({
+    serverUrl: SERVER_URL, setMessages, setOpenMessageMenu,
+    saveProfileRequest, profileNameDraft, profileBioDraft, profileStatusDraft,
+    setShowProfileSettings, setPendingFiles, setReplyTo, setSelectedUserCard,
+    setUsers, setChannels, resetRuntime, resetAuthState, resetDirectMessages,
+    setDmSearch, setShowNewMessage, setRole, setActiveChannel, setViewMode, cancelEdit,
+    setImageViewer, scrollToLatestAttachment, savedGifs, savingGifIds,
+    toggleMessageGifFavorite, downloadAttachment
+  })
 
   // =================================
   // ЗАГРУЗКА ДАННЫХ
   // =================================
 
-  async function togglePinnedMessage(message: ChatMessage) {
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-    try {
-      const response = await fetch(`${SERVER_URL}/api/messages/${encodeURIComponent(message.id)}/pin`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ pinned: !message.pinnedAt })
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось изменить закрепление')
-      setMessages(prev => prev.map(item => item.id === data.message.id ? data.message : item))
-      setOpenMessageMenu(null)
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Ошибка закрепления')
-    }
-  }
 
   // =================================
   // ИНДИКАТОР НАБОРА ТЕКСТА
@@ -304,14 +295,6 @@ export default function App() {
   // АВТОРИЗАЦИЯ
   // =================================
 
-  async function saveProfile(event: FormEvent<HTMLFormElement>) {
-    const saved = await saveProfileRequest(event, {
-      name: profileNameDraft,
-      bio: profileBioDraft,
-      customStatus: profileStatusDraft
-    })
-    if (saved) setShowProfileSettings(false)
-  }
 
   function openGeneralSettings() {
     setProfileNameDraft(name)
@@ -343,76 +326,11 @@ export default function App() {
   const isDmOpen = viewMode === 'dms' && Boolean(activeDmUser)
 
 
-  function renderAttachments(attachments: MessageAttachment[] | undefined) {
-    if (!attachments?.length) return null
-    const images = attachments.filter(file => file.mimeType.startsWith('image/'))
-    return <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-      {attachments.map(file => {
-        const url = `${SERVER_URL}${file.url}`
-        const token = localStorage.getItem('spirit-token') || ''
-        const isImage = file.mimeType.startsWith('image/')
-        const isSticker = file.originalName.startsWith('sticker-')
-        return isImage ? (
-          file.mimeType === 'image/gif' ? (
-            <div key={file.id} className="message-gif-wrap">
-              <button type="button" onClick={() => setImageViewer({ images, index: images.findIndex(image => image.id === file.id) })}
-                aria-label="Открыть GIF" className="message-gif-attachment"
-                style={{ display: 'inline-block', width: 'fit-content', maxWidth: '100%', padding: 0, border: 0, borderRadius: 0, background: 'transparent', cursor: 'zoom-in', textAlign: 'left', verticalAlign: 'top' }}>
-                <AttachmentImage url={url} token={token} alt="GIF" large onLoad={() => scrollToLatestAttachment(file.id)} />
-              </button>
-              <button type="button" className={`message-gif-save ${savedGifs.some(gif => gif.id === file.id) ? 'is-saved' : ''}`} onClick={() => void toggleMessageGifFavorite(file.id)}
-                disabled={savingGifIds.includes(file.id)} title={savedGifs.some(gif => gif.id === file.id) ? "Убрать из избранного" : "Сохранить в мои GIF"} aria-label={savedGifs.some(gif => gif.id === file.id) ? "Убрать GIF из избранного" : "Сохранить GIF"}>
-                {savingGifIds.includes(file.id) ? '…' : savedGifs.some(gif => gif.id === file.id) ? '★' : <BookmarkPlus size={15} />}
-              </button>
-            </div>
-          ) : (
-            <div key={file.id} className={`message-gif-wrap ${isSticker ? "message-sticker-wrap" : ""}`}>
-              <button type="button" onClick={() => setImageViewer({ images, index: images.findIndex(image => image.id === file.id) })}
-                aria-label={isSticker ? "Открыть стикер" : `Открыть изображение ${file.originalName}`} className="message-gif-attachment"
-                style={{ display: 'block', width: 'fit-content', maxWidth: '100%', padding: 0, border: 0, borderRadius: 0, background: 'transparent', cursor: 'zoom-in', textAlign: 'left' }}>
-                <AttachmentImage url={url} token={token} alt={file.originalName} large onLoad={() => scrollToLatestAttachment(file.id)} />
-              </button>
-            </div>
-          )
-        ) : (
-          <button key={file.id} type="button" onClick={() => void downloadAttachment(file)}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 5, maxWidth: 220,
-              padding: 8, border: '1px solid rgba(156,130,255,0.28)', borderRadius: 8,
-              background: 'rgba(156,130,255,0.07)', color: '#c9bcff', cursor: 'pointer', textAlign: 'left', fontSize: 12 }}>
-            <span style={{ fontSize: 22 }}>📎</span>
-            <span style={{ overflowWrap: 'anywhere' }}>{file.originalName}</span>
-            <small style={{ color: '#9187aa' }}>{(file.size / 1024 / 1024).toFixed(2)} МБ · скачать</small>
-          </button>
-        )
-      })}
-    </div>
-  }
 
   // =================================
   // ВЫХОД
   // =================================
 
-  function logout() {
-    setPendingFiles([])
-    setReplyTo(null)
-    setOpenMessageMenu(null)
-    localStorage.removeItem('spirit-token')
-    localStorage.removeItem('spirit-name')
-
-    resetRuntime()
-    resetAuthState()
-    setSelectedUserCard(null)
-    setMessages([])
-    setUsers([])
-    setChannels([])
-    resetDirectMessages()
-    setDmSearch('')
-    setShowNewMessage(false)
-    setRole('member')
-    setActiveChannel('general')
-    setViewMode('server')
-    cancelEdit()
-  }
 
   // =================================
   // ЭКРАН ЗАГРУЗКИ
