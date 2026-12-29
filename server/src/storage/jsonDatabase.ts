@@ -6,6 +6,7 @@ import {
   defaultNotificationSettings,
   type Account,
   type Channel,
+  type ChannelCategory,
   type ChatMessage,
   type Database,
   type DirectMessage
@@ -44,7 +45,7 @@ const defaultChannels: Channel[] = [
   }
 ]
 
-function createDefaultCategories() {
+function createDefaultCategories(): ChannelCategory[] {
   return defaultChannelCategories.map(category => ({ ...category }))
 }
 
@@ -83,7 +84,7 @@ function loadDatabase(): Database {
       ? data.categories
       : createDefaultCategories()
 
-    const categories = storedCategories
+    const categories: ChannelCategory[] = storedCategories
       .filter((category: { id?: unknown; name?: unknown }) =>
         typeof category.id === 'string' &&
         typeof category.name === 'string'
@@ -94,7 +95,7 @@ function loadDatabase(): Database {
         order: Number.isFinite(category.order) ? category.order : index
       }))
 
-    const normalizedCategories = categories.length > 0
+    const normalizedCategories: ChannelCategory[] = categories.length > 0
       ? categories
       : createDefaultCategories()
 
