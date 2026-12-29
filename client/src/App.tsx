@@ -262,6 +262,36 @@ export default function App() {
     }
   }, [messages, dmMessages, unreadChannelMessageId, viewMode, activeChannel, activeDmUser?.id, loadedChannel, loadedDmUserId])
 
+  // GIF и другие изображения могут получить фактическую высоту уже после
+  // первой прокрутки. Следим за размером последнего сообщения при открытии
+  // диалога и повторяем прокрутку, когда браузер закончит раскладку медиа.
+  useEffect(() => {
+    if (viewMode !== 'dms' || !activeDmUser || loadedDmUserId !== activeDmUser.id) return
+    const latestMessage = dmMessages[dmMessages.length - 1]
+    if (!latestMessage?.attachments?.some(file => file.mimeType.startsWith('image/'))) return
+
+    const container = messagesContainerRef.current
+    const messageElement = container?.querySelector<HTMLElement>(
+      '[data-message-id="' + latestMessage.id + '"]'
+    )
+    if (!container || !messageElement || typeof ResizeObserver === 'undefined') return
+
+    let frame = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        if (messagesContainerRef.current === container) {
+          container.scrollTop = container.scrollHeight
+        }
+      })
+    })
+    observer.observe(messageElement)
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [viewMode, activeDmUser?.id, loadedDmUserId, dmMessages])
+
   useEffect(() => {
     if (!pendingChannelSearchId || viewMode !== 'server' || loadedChannel !== activeChannel) return
     const element = document.querySelector<HTMLElement>('[data-message-id="' + pendingChannelSearchId + '"]')
