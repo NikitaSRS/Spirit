@@ -2,7 +2,7 @@ import express, { Router } from 'express'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { saveUploadedFile, getStoredFilePath, MAX_UPLOAD_SIZE } from '../fileStorage.js'
-import type { Account, Attachment, ChannelSticker, Database } from '../types.js'
+import type { Attachment, ChannelSticker, Database } from '../types.js'
 import type { createAuthAccess } from '../middleware/auth.js'
 import type { createAttachmentService } from '../services/attachments.js'
 
@@ -142,7 +142,7 @@ export function createMediaRouter({
     }
   )
   
-  router.get('/api/attachments/:attachmentId', (req, res) => {
+  router.get('/attachments/:attachmentId', (req, res) => {
     const account = authAccess.getRequestAccount(req)
   
     if (!account) {
@@ -214,7 +214,7 @@ export function createMediaRouter({
   // SPIRIT 1.7.13 — СТИКЕРЫ КАНАЛОВ
   // ================================
   
-  router.get('/api/channels/:channelId/stickers', (req, res) => {
+  router.get('/channels/:channelId/stickers', (req, res) => {
     const account = authAccess.getRequestAccount(req)
     if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
     const channelId = req.params.channelId
@@ -236,7 +236,7 @@ export function createMediaRouter({
     res.json({ stickers })
   })
   
-  router.post('/api/channels/:channelId/stickers', (req, res) => {
+  router.post('/channels/:channelId/stickers', (req, res) => {
     const account = authAccess.getRequestAccount(req)
     if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
     const channelId = req.params.channelId
@@ -268,7 +268,7 @@ export function createMediaRouter({
     res.status(201).json({ sticker })
   })
   
-  router.delete('/api/channels/:channelId/stickers/:stickerId', async (req, res) => {
+  router.delete('/channels/:channelId/stickers/:stickerId', async (req, res) => {
     const account = authAccess.getRequestAccount(req)
     if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
     const index = database.stickers.findIndex(item =>
@@ -285,7 +285,7 @@ export function createMediaRouter({
   // ИСТОРИЯ ВЛОЖЕНИЙ
   // ================================
   
-  router.get('/api/attachment-history', (req, res) => {
+  router.get('/attachment-history', (req, res) => {
     const account = authAccess.getRequestAccount(req)
     if (!account) {
       return res.status(401).json({ error: 'Необходима авторизация' })
