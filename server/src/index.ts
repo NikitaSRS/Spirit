@@ -74,14 +74,6 @@ function normalizeEmoji(value: unknown): string {
   return String(value || '').trim().slice(0, 16)
 }
 
-function emitChannelMessageUpdate(message: ChatMessage) {
-  io.to(message.channel).emit('message:updated', message)
-}
-
-function emitChannelMessageDelete(channelId: string, messageId: string) {
-  io.to(channelId).emit('message:deleted', { messageId })
-}
-
 function emitDmMessageUpdate(message: DirectMessage) {
   io.to(`user:${message.fromId}`).emit('dm:updated', message)
   io.to(`user:${message.toId}`).emit('dm:updated', message)
