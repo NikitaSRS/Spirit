@@ -29,6 +29,7 @@ import { defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationS
 import { database, saveDatabase } from './storage/jsonDatabase.js'
 import { createAuthAccess } from './middleware/auth.js'
 import { createAttachmentService } from './services/attachments.js'
+import { publicAccount, updateProfile } from './services/profile.js'
 import { createToken, hashPassword } from './services/auth.js'
 
 const ADMIN_EMAIL = 'admin@admin.com'
@@ -55,32 +56,6 @@ const colors = [
 ]
 
 
-function publicAccount(account: Account) {
-  return {
-    id: account.id,
-    name: account.name,
-    username: account.username || account.name,
-    email: account.email,
-    color: account.color,
-    bio: account.bio || '',
-    customStatus: account.customStatus || '',
-    avatarUrl: account.avatarStoredName ? '/api/avatars/' + account.id : '',
-    presenceStatus: account.presenceStatus || 'online',
-    notificationSettings: {
-      ...defaultNotificationSettings,
-      ...(account.notificationSettings || {})
-    },
-    privacySettings: {
-      ...defaultPrivacySettings,
-      ...(account.privacySettings || {})
-    },
-    appearanceSettings: {
-      ...defaultAppearanceSettings,
-      ...(account.appearanceSettings || {})
-    },
-    role: account.role
-  }
-}
 
 function formatTime() {
   return new Date().toLocaleTimeString('ru-RU', {
@@ -526,40 +501,15 @@ app.patch('/api/me', (req, res) => {
     return res.status(401).json({ error: 'Необходима авторизация' })
   }
 
-  const name = String(req.body?.name ?? account.name).trim()
-  const bio = String(req.body?.bio ?? account.bio ?? '').trim()
-  const customStatus = String(req.body?.customStatus ?? account.customStatus ?? '').trim()
+  const result = updateProfile(database, account, req.body)
+  if (result.error) return res.status(400).json({ error: result.error })
 
-  if (name.length < 2 || name.length > 24) {
-    return res.status(400).json({ error: 'Никнейм должен содержать от 2 до 24 символов' })
-  }
-  if (bio.length > 160) {
-    return res.status(400).json({ error: 'Информация о себе не должна превышать 160 символов' })
-  }
-  if (customStatus.length > 60) {
-    return res.status(400).json({ error: 'Статус не должен превышать 60 символов' })
-  }
-
-  account.name = name
-  account.bio = bio
-  account.customStatus = customStatus
-
-  // Keep author labels in stored history in sync with the current profile.
-  const authoredMessageIds = new Set(
-    database.messages.filter(message => message.authorId === account.id).map(message => message.id)
-  )
-  for (const message of database.messages) {
-    if (message.authorId === account.id) message.user = name
-    if (message.replyTo && authoredMessageIds.has(message.replyTo.messageId)) {
-      message.replyTo.user = name
-    }
-  }
   for (const online of users.values()) {
-    if (online.accountId === account.id) online.name = name
+    if (online.accountId === account.id) online.name = account.name
   }
 
   saveDatabase()
-  io.emit('profile:updated', { ...publicAccount(account), authoredMessageIds: [...authoredMessageIds] })
+  io.emit('profile:updated', { ...publicAccount(account), authoredMessageIds: result.authoredMessageIds })
   broadcastPresence()
 
   res.json({ user: publicAccount(account) })
