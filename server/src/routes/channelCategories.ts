@@ -83,6 +83,10 @@ export function createChannelCategoryRouter({
     const categoryIndex = database.categories.findIndex(item => item.id === req.params.id)
     if (categoryIndex === -1) return res.status(404).json({ error: 'Категория не найдена' })
 
+    if (database.categories.length <= 1) {
+      return res.status(400).json({ error: 'Нельзя удалить последнюю категорию' })
+    }
+
     const categoryId = database.categories[categoryIndex].id
     const affectedChannels = database.channels.filter(channel => channel.categoryId === categoryId)
     const hasMoveTarget = Object.prototype.hasOwnProperty.call(req.body || {}, 'moveToCategoryId')
