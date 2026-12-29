@@ -8,7 +8,7 @@ import {
 
 type SettingsTab = 'profile' | 'notifications' | 'privacy' | 'themes' | 'appearance' | 'keybinds' | 'about'
 
-type SettingsModalProps = {
+export type SettingsModalProps = {
   showProfileSettings: boolean
   setShowProfileSettings: (value: boolean) => void
   settingsTab: SettingsTab
