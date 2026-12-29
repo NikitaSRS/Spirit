@@ -3973,9 +3973,10 @@ a {
 }
 .message-gif-wrap {
   position: relative;
-  display: inline-flex;
-  align-items: flex-start;
+  display: inline-block;
+  width: fit-content;
   max-width: 100%;
+  vertical-align: top;
 }
 .message-gif-save {
   position: absolute;
