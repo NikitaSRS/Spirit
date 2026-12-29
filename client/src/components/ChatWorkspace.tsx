@@ -1,6 +1,5 @@
 import type { DragEvent, Dispatch, SetStateAction } from 'react'
 import { Hash, Paperclip, Search, Users, Sparkles, MessageCircle, CircleHelp } from 'lucide-react'
-import type { ViewMode } from '../types.js'
 import MessageHistoryView from './MessageHistoryView.js'
 import MessageComposer from './MessageComposer.js'
 import ConversationModals from './ConversationModals.js'
@@ -8,11 +7,11 @@ import SearchModals from './SearchModals.js'
 import MembersPanel from './MembersPanel.js'
 
 type Props =
-  Parameters<typeof MessageHistoryView>[0] &
-  Parameters<typeof MessageComposer>[0] &
-  Parameters<typeof ConversationModals>[0] &
-  Parameters<typeof SearchModals>[0] &
-  Parameters<typeof MembersPanel>[0] & {
+  Omit<Parameters<typeof MessageHistoryView>[0], 'serverUrl' | 'unreadMessageId'> &
+  Omit<Parameters<typeof MessageComposer>[0], 'serverUrl' | 'onDmDraftChange' | 'onSendChannel' | 'onSendDm' | 'onUploadFiles' | 'onAddChannelSticker' | 'onSearchGifs' | 'onLoadSavedGifs' | 'onSelectGif' | 'onToggleGifFavorite' | 'onSelectSavedGif' | 'onRemoveSavedGif' | 'onLoadStickers' | 'onSendSticker' | 'onDeleteSticker'> &
+  Omit<Parameters<typeof ConversationModals>[0], 'serverUrl' | 'onOpenPinned'> &
+  Omit<Parameters<typeof SearchModals>[0], never> &
+  Omit<Parameters<typeof MembersPanel>[0], 'serverUrl'> & {
     SERVER_URL: string
     handleDragEnter: (event: DragEvent<HTMLElement>) => void
     handleDragOver: (event: DragEvent<HTMLElement>) => void
@@ -22,6 +21,22 @@ type Props =
     currentTitle: string
     isOtherTyping: boolean
     connected: boolean
+    unreadChannelMessageId: Parameters<typeof MessageHistoryView>[0]['unreadMessageId']
+    openPinnedMessage: Parameters<typeof ConversationModals>[0]['onOpenPinned']
+    handleDmDraftChange: Parameters<typeof MessageComposer>[0]['onDmDraftChange']
+    send: Parameters<typeof MessageComposer>[0]['onSendChannel']
+    sendDm: Parameters<typeof MessageComposer>[0]['onSendDm']
+    uploadSelectedFiles: Parameters<typeof MessageComposer>[0]['onUploadFiles']
+    addChannelSticker: Parameters<typeof MessageComposer>[0]['onAddChannelSticker']
+    searchGifs: Parameters<typeof MessageComposer>[0]['onSearchGifs']
+    loadSavedGifs: Parameters<typeof MessageComposer>[0]['onLoadSavedGifs']
+    selectGif: Parameters<typeof MessageComposer>[0]['onSelectGif']
+    toggleSearchGifFavorite: Parameters<typeof MessageComposer>[0]['onToggleGifFavorite']
+    selectSavedGif: Parameters<typeof MessageComposer>[0]['onSelectSavedGif']
+    removeSavedGif: Parameters<typeof MessageComposer>[0]['onRemoveSavedGif']
+    loadChannelStickers: (channelId: string) => void | Promise<void>
+    sendChannelSticker: Parameters<typeof MessageComposer>[0]['onSendSticker']
+    deleteChannelSticker: Parameters<typeof MessageComposer>[0]['onDeleteSticker']
     setShowPinnedMessages: Dispatch<SetStateAction<boolean>>
     setDmSearchQuery: (value: string) => void
     setDmSearchAuthor: (value: string) => void
