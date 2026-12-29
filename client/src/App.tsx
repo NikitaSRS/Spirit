@@ -5,16 +5,14 @@ import UserCard from './components/UserCard.js'
 import PinnedMessagesModal from './components/PinnedMessagesModal.js'
 import AttachmentImage from './components/AttachmentImage.js'
 import ImageViewer from './components/ImageViewer.js'
-import StickerPicker from './components/StickerPicker.js'
-import GifPicker from './components/GifPicker.js'
 import {
-  Hash, Volume2, Plus, Settings, Send,
-  Smile, Users, Search, ChevronDown, Radio,
+  Hash, Volume2, Plus, Settings,
+  Users, Search, ChevronDown, Radio,
   MessageCircle, Sparkles, CircleHelp,
   X, Paperclip, BookmarkPlus
 } from 'lucide-react'
 
-import { palette, composerEmojis, messageActionStyle } from './utils/messageConfig.js'
+import { palette, messageActionStyle } from './utils/messageConfig.js'
 import { useMessageSearch } from './features/search/useMessageSearch.js'
 import { useAttachments } from './features/attachments/useAttachments.js'
 import { useAuth, type AuthUser } from './features/auth/useAuth.js'
@@ -32,6 +30,7 @@ import { useSpiritSocket } from './features/realtime/useSpiritSocket.js'
 import { useMessageActions } from './features/messages/useMessageActions.js'
 import DirectMessageTimeline from './features/messages/DirectMessageTimeline.js'
 import ChannelMessageTimeline from './features/messages/ChannelMessageTimeline.js'
+import MessageComposer from './components/MessageComposer.js'
 import { type UserRole, type ViewMode, type MessageAttachment, type ChatMessage, type PresenceUser, type DmUser } from './types.js'
 
 const SERVER_URL =
@@ -1165,250 +1164,58 @@ export default function App() {
         </section>
 
         {/* ПОЛЕ ВВОДА */}
-        {viewMode !== 'whatsNew' && <div className="composer-wrap">
-          {pendingFiles.length > 0 && <div className="pending-attachments">
-            {pendingFiles.map(file => <div className="pending-attachment" key={file.id}>
-              {file.mimeType.startsWith('image/') ? (
-                <AttachmentImage url={`${SERVER_URL}${file.url}`} token={localStorage.getItem('spirit-token') || ''} alt={file.originalName} />
-              ) : <span className="pending-file-icon">📎</span>}
-              <span className="pending-file-name" title={file.originalName}>{file.originalName}</span>
-              <button type="button" aria-label={`Убрать ${file.originalName}`} title="Убрать файл" onClick={() => setPendingFiles(prev => prev.filter(item => item.id !== file.id))}>×</button>
-            </div>)}
-          </div>}
-          {uploadingFiles && <div className="upload-status">Загружаем файлы…</div>}
-          <input ref={stickerInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" style={{ display: 'none' }} onChange={event => { const file = event.target.files?.[0]; if (file) void addChannelSticker(file) }} />
-          <input ref={fileInputRef} type="file" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.zip,.docx,.xlsx,.pptx" style={{ display: 'none' }}
-            onChange={event => { if (event.target.files) void uploadSelectedFiles(event.target.files) }} />
-          {isDmOpen ? (
-            <>
-              {replyTo && (
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 10,
-                  padding: '9px 12px',
-                  marginBottom: 8,
-                  background: 'rgba(156,130,255,0.09)',
-                  borderLeft: '3px solid #9c82ff',
-                  borderRadius: 7
-                }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ color: '#b9a7ff', fontSize: 12, fontWeight: 600 }}>
-                      Ответ для: {replyTo.user}
-                    </div>
-                    <div style={{
-                      color: '#aaa0bd',
-                      fontSize: 12,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap'
-                    }}>
-                      {replyTo.text}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setReplyTo(null)}
-                    title="Отменить ответ"
-                    style={messageActionStyle}
-                  >
-                    ✕
-                  </button>
-                </div>
-              )}
-
-              {showEmojiPicker && <div className="emoji-picker" role="dialog" aria-label="Выбор эмодзи">
-                <div className="emoji-picker-heading"><b>Эмодзи</b><button type="button" onClick={() => setShowEmojiPicker(false)} aria-label="Закрыть выбор эмодзи">×</button></div>
-                <div className="emoji-picker-grid">
-                  {composerEmojis.map((emoji, index) => <button type="button" key={emoji + index} onMouseDown={event => event.preventDefault()} onClick={() => { if (isDmOpen) setDmDraft(value => value + emoji); else setDraft(value => value + emoji); setShowEmojiPicker(false); composerInputRef.current?.focus() }} aria-label={`Добавить эмодзи ${emoji}`}>{emoji}</button>)}
-                </div>
-              </div>}
-{showStickerPicker && (
-                <StickerPicker
-                  channelName={channelName}
-                  stickers={channelStickers}
-                  loading={stickersLoading}
-                  uploading={stickerUploading}
-                  serverUrl={SERVER_URL}
-                  token={localStorage.getItem('spirit-token') || ''}
-                  onClose={() => setShowStickerPicker(false)}
-                  onAdd={() => stickerInputRef.current?.click()}
-                  onSend={sendChannelSticker}
-                  onDelete={deleteChannelSticker}
-                />
-              )}
-              {showGifPicker && (
-                <GifPicker
-                  tab={gifTab}
-                  onTabChange={setGifTab}
-                  query={gifQuery}
-                  onQueryChange={setGifQuery}
-                  results={gifResults}
-                  loading={gifLoading}
-                  savedGifs={savedGifs}
-                  savedLoading={savedGifsLoading}
-                  uploading={uploadingFiles}
-                  savingGiphyIds={savingGiphyIds}
-                  serverUrl={SERVER_URL}
-                  token={localStorage.getItem('spirit-token') || ''}
-                  onClose={() => setShowGifPicker(false)}
-                  onSearch={searchGifs}
-                  onLoadSaved={loadSavedGifs}
-                  onSelect={selectGif}
-                  onToggleFavorite={toggleSearchGifFavorite}
-                  onSelectSaved={selectSavedGif}
-                  onRemoveSaved={removeSavedGif}
-                />
-              )}
-              <form className="composer" onSubmit={sendDm}>
-                <button type="button" className="composer-plus" title="Прикрепить файл" disabled={uploadingFiles} onClick={() => fileInputRef.current?.click()}>
-                  <Plus size={20} />
-                </button>
-
-                <input
-                  ref={composerInputRef}
-                  value={dmDraft}
-                  onChange={e => handleDmDraftChange(e.target.value)}
-                  placeholder={`Написать ${activeDmUser?.name}...`}
-                  maxLength={2000}
-                />
-
-                <button type="button" className={`icon-button composer-tool ${showEmojiPicker ? 'active' : ''}`} title="Выбрать эмодзи" aria-label="Выбрать эмодзи" aria-expanded={showEmojiPicker} onClick={() => setShowEmojiPicker(value => !value)}>
-                  <Smile size={19} />
-                </button>
-                <button type="button" className={`icon-button composer-tool ${showGifPicker ? 'active' : ''}`} title="Найти GIF" aria-label="Найти GIF" aria-expanded={showGifPicker} onClick={() => { setShowGifPicker(value => !value); setShowEmojiPicker(false); setGifTab('search') }}>GIF</button>
-                <button type="button" className={`icon-button composer-tool ${showStickerPicker ? 'active' : ''}`} title="Стикеры канала" aria-label="Стикеры канала" aria-expanded={showStickerPicker} onClick={() => { setShowStickerPicker(value => !value); setShowGifPicker(false); setShowEmojiPicker(false); void loadChannelStickers(activeChannel) }}>✦</button>
-
-                <button
-                  className="send-button"
-                  type="submit"
-                  disabled={(!dmDraft.trim() && pendingFiles.length === 0) || !connected || uploadingFiles}
-                  title="Отправить"
-                >
-                  <Send size={18} />
-                </button>
-              </form>
-            </>
-          ) : viewMode === 'server' ? (
-            <>
-              {replyTo && (
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 10,
-                  padding: '9px 12px',
-                  marginBottom: 8,
-                  background: 'rgba(156,130,255,0.09)',
-                  borderLeft: '3px solid #9c82ff',
-                  borderRadius: 7
-                }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ color: '#b9a7ff', fontSize: 12, fontWeight: 600 }}>
-                      Ответ для: {replyTo.user}
-                    </div>
-                    <div style={{
-                      color: '#aaa0bd',
-                      fontSize: 12,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap'
-                    }}>
-                      {replyTo.text}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setReplyTo(null)}
-                    title="Отменить ответ"
-                    style={messageActionStyle}
-                  >
-                    ✕
-                  </button>
-                </div>
-              )}
-
-              {showEmojiPicker && <div className="emoji-picker" role="dialog" aria-label="Выбор эмодзи">
-                <div className="emoji-picker-heading"><b>Эмодзи</b><button type="button" onClick={() => setShowEmojiPicker(false)} aria-label="Закрыть выбор эмодзи">×</button></div>
-                <div className="emoji-picker-grid">
-                  {composerEmojis.map((emoji, index) => <button type="button" key={emoji + index} onMouseDown={event => event.preventDefault()} onClick={() => { if (isDmOpen) setDmDraft(value => value + emoji); else setDraft(value => value + emoji); setShowEmojiPicker(false); composerInputRef.current?.focus() }} aria-label={`Добавить эмодзи ${emoji}`}>{emoji}</button>)}
-                </div>
-              </div>}
-{showStickerPicker && (
-                <StickerPicker
-                  channelName={channelName}
-                  stickers={channelStickers}
-                  loading={stickersLoading}
-                  uploading={stickerUploading}
-                  serverUrl={SERVER_URL}
-                  token={localStorage.getItem('spirit-token') || ''}
-                  onClose={() => setShowStickerPicker(false)}
-                  onAdd={() => stickerInputRef.current?.click()}
-                  onSend={sendChannelSticker}
-                  onDelete={deleteChannelSticker}
-                />
-              )}
-              {showGifPicker && (
-                <GifPicker
-                  tab={gifTab}
-                  onTabChange={setGifTab}
-                  query={gifQuery}
-                  onQueryChange={setGifQuery}
-                  results={gifResults}
-                  loading={gifLoading}
-                  savedGifs={savedGifs}
-                  savedLoading={savedGifsLoading}
-                  uploading={uploadingFiles}
-                  savingGiphyIds={savingGiphyIds}
-                  serverUrl={SERVER_URL}
-                  token={localStorage.getItem('spirit-token') || ''}
-                  onClose={() => setShowGifPicker(false)}
-                  onSearch={searchGifs}
-                  onLoadSaved={loadSavedGifs}
-                  onSelect={selectGif}
-                  onToggleFavorite={toggleSearchGifFavorite}
-                  onSelectSaved={selectSavedGif}
-                  onRemoveSaved={removeSavedGif}
-                />
-              )}
-              <form className="composer" onSubmit={send}>
-                <button type="button" className="composer-plus" title="Прикрепить файл" disabled={uploadingFiles} onClick={() => fileInputRef.current?.click()}>
-                  <Plus size={20} />
-                </button>
-
-                <input
-                  ref={composerInputRef}
-                  value={draft}
-                  onChange={e => setDraft(e.target.value)}
-                  placeholder={`Написать в #${channelName}...`}
-                />
-
-                <button type="button" className={`icon-button composer-tool ${showEmojiPicker ? 'active' : ''}`} title="Выбрать эмодзи" aria-label="Выбрать эмодзи" aria-expanded={showEmojiPicker} onClick={() => setShowEmojiPicker(value => !value)}>
-                  <Smile size={19} />
-                </button>
-                <button type="button" className={`icon-button composer-tool ${showGifPicker ? 'active' : ''}`} title="Найти GIF" aria-label="Найти GIF" aria-expanded={showGifPicker} onClick={() => { setShowGifPicker(value => !value); setShowEmojiPicker(false); setGifTab('search') }}>GIF</button>
-                <button type="button" className={`icon-button composer-tool ${showStickerPicker ? 'active' : ''}`} title="Стикеры канала" aria-label="Стикеры канала" aria-expanded={showStickerPicker} onClick={() => { setShowStickerPicker(value => !value); setShowGifPicker(false); setShowEmojiPicker(false); void loadChannelStickers(activeChannel) }}>✦</button>
-
-                <button
-                  className="send-button"
-                  type="submit"
-                  disabled={(!draft.trim() && pendingFiles.length === 0) || !connected || uploadingFiles}
-                  title="Отправить"
-                >
-                  <Send size={18} />
-                </button>
-              </form>
-            </>
-          ) : null}
-
-          {(isDmOpen || viewMode === 'server') && (
-            <div className="composer-foot">
-              <span><kbd>Enter</kbd> чтобы отправить</span>
-              <span>Будь добр к своим ✦</span>
-            </div>
-          )}
-        </div>}
+        <MessageComposer
+          viewMode={viewMode}
+          isDmOpen={isDmOpen}
+          activeDmUser={activeDmUser}
+          channelName={channelName}
+          serverUrl={SERVER_URL}
+          token={localStorage.getItem('spirit-token') || ''}
+          connected={connected}
+          draft={draft}
+          dmDraft={dmDraft}
+          setDraft={setDraft}
+          onDmDraftChange={handleDmDraftChange}
+          onSendChannel={send}
+          onSendDm={sendDm}
+          pendingFiles={pendingFiles}
+          setPendingFiles={setPendingFiles}
+          uploadingFiles={uploadingFiles}
+          onUploadFiles={uploadSelectedFiles}
+          onAddChannelSticker={addChannelSticker}
+          fileInputRef={fileInputRef}
+          stickerInputRef={stickerInputRef}
+          composerInputRef={composerInputRef}
+          replyTo={replyTo}
+          setReplyTo={setReplyTo}
+          showEmojiPicker={showEmojiPicker}
+          setShowEmojiPicker={setShowEmojiPicker}
+          showGifPicker={showGifPicker}
+          setShowGifPicker={setShowGifPicker}
+          showStickerPicker={showStickerPicker}
+          setShowStickerPicker={setShowStickerPicker}
+          gifTab={gifTab}
+          setGifTab={setGifTab}
+          gifQuery={gifQuery}
+          setGifQuery={setGifQuery}
+          gifResults={gifResults}
+          gifLoading={gifLoading}
+          savedGifs={savedGifs}
+          savedGifsLoading={savedGifsLoading}
+          savingGiphyIds={savingGiphyIds}
+          onSearchGifs={searchGifs}
+          onLoadSavedGifs={loadSavedGifs}
+          onSelectGif={selectGif}
+          onToggleGifFavorite={toggleSearchGifFavorite}
+          onSelectSavedGif={selectSavedGif}
+          onRemoveSavedGif={removeSavedGif}
+          channelStickers={channelStickers}
+          stickersLoading={stickersLoading}
+          stickerUploading={stickerUploading}
+          onLoadStickers={() => loadChannelStickers(activeChannel)}
+          onSendSticker={sendChannelSticker}
+          onDeleteSticker={deleteChannelSticker}
+        />
         {showAttachmentHistory && (
           <div className="search-modal-backdrop" role="dialog" aria-modal="true" aria-label="История вложений" onMouseDown={event => { if (event.target === event.currentTarget) setShowAttachmentHistory(false) }}>
             <section className="search-modal">
