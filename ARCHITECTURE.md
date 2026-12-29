@@ -234,3 +234,10 @@ server/src/
 
 - `server/src/socket/runtime.ts` — Socket.IO-аутентификация, подключение и отключение клиентов, пользовательские комнаты, присутствие, переключение статусов, вход/выход из каналов, история и отметки прочтения, отправка сообщений каналов. Зависимости передаются через `createSocketRuntime(...)`; модуль возвращает карту подключений и функции публичного присутствия для HTTP-маршрутов.
 - Обработчик отключения объединён в один: очистка подключения и typing-индикатора выполняется один раз, публичное присутствие рассылается с учётом настроек приватности.
+
+
+## Media and discovery routes
+
+- `server/src/routes/media.ts` — upload/download of attachments, channel stickers and attachment history. Storage, validation and access decisions are preserved from the previous handlers.
+- `server/src/routes/discovery.ts` — message search and user directory, including existing DM participant filtering and public-presence/privacy fields.
+- Both routers are mounted under `/api`; their internal route paths are relative to that prefix.
