@@ -151,7 +151,6 @@ export default function App() {
   const [showNewMessage, setShowNewMessage] = useState(false)
 
 
-  // Spirit 1.0 — редактирование сообщений
 
   const viewModeRef = useRef(viewMode)
   viewModeRef.current = viewMode
@@ -258,15 +257,6 @@ export default function App() {
     toggleMessageGifFavorite, downloadAttachment
   })
 
-  // =================================
-  // ЗАГРУЗКА ДАННЫХ
-  // =================================
-
-
-  // =================================
-  // ИНДИКАТОР НАБОРА ТЕКСТА
-  // =================================
-
   function handleChannelCreated() {
     setViewMode('server')
     setActiveDmUser(null)
@@ -289,11 +279,6 @@ export default function App() {
     lastVisibleMessageIdsRef.current = []
   }
 
-  // =================================
-  // АВТОРИЗАЦИЯ
-  // =================================
-
-
   function openGeneralSettings() {
     setProfileNameDraft(name)
     setProfileBioDraft(bio)
@@ -303,36 +288,12 @@ export default function App() {
     setShowProfileSettings(true)
   }
 
-  // =================================
-  // КАНАЛЫ
-  // =================================
-
-  // =================================
-  // SOCKET.IO
-  // =================================
-  // SOCKET.IO
-  // =================================
-
-
-  // =================================
-  // ПЕРЕКЛЮЧЕНИЕ РАЗДЕЛОВ
-  // =================================
-
   const channelName =
     channels.find(channel => channel.id === activeChannel)?.name || 'общий'
 
   const isDmOpen = viewMode === 'dms' && Boolean(activeDmUser)
 
 
-
-  // =================================
-  // ВЫХОД
-  // =================================
-
-
-  // =================================
-  // ЭКРАН ЗАГРУЗКИ
-  // =================================
 
   if (!authChecked) {
     return (
@@ -345,10 +306,6 @@ export default function App() {
       </main>
     )
   }
-
-  // =================================
-  // ЭКРАН ВХОДА
-  // =================================
 
   if (!name) {
     return (
@@ -367,10 +324,6 @@ export default function App() {
       />
     )
   }
-
-  // =================================
-  // ОСНОВНОЙ ИНТЕРФЕЙС
-  // =================================
 
   const currentTitle = viewMode === 'whatsNew' ? 'Что нового' : isDmOpen
     ? activeDmUser?.name || 'Личные сообщения'
