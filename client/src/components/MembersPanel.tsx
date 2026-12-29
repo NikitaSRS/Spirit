@@ -41,7 +41,7 @@ export default function MembersPanel({
                 {presenceStatus !== 'invisible' && (
                   <div className="member" style={{ cursor: 'default' }}>
                     <div style={{ position: 'relative' }}>
-                      <AvatarImage serverUrl={SERVER_URL} url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar small-avatar" />
+                      <AvatarImage serverUrl={serverUrl} url={avatarUrl} token={token} fallback={name} className="avatar small-avatar" />
                       <i className={`avatar-presence-dot ${presenceStatus}`} />
                     </div>
                     <span className="member-copy">
@@ -55,11 +55,11 @@ export default function MembersPanel({
                 )}
       
                 {dmUsers.filter(user => user.online).map(user => (
-                  <button className="member" key={user.id} onClick={() => setSelectedUserCard(user)}
+                  <button className="member" key={user.id} onClick={() => onSelectUser(user)}
                     style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}
                     title={`Открыть карточку ${user.serverName || user.name}`}>
                     <div style={{ position: 'relative' }}>
-                      <AvatarImage serverUrl={SERVER_URL} url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar small-avatar" />
+                      <AvatarImage serverUrl={serverUrl} url={user.avatarUrl} token={token} fallback={user.name} className="avatar small-avatar" />
                       <i className={`avatar-presence-dot ${user.presenceStatus || 'online'}`} />
                     </div>
                     <span className="member-copy">
@@ -74,7 +74,7 @@ export default function MembersPanel({
                 {!dmUsersLoading && dmUsersError && (
                   <div className="member-state member-state-error">
                     <span>{dmUsersError}</span>
-                    <button type="button" onClick={() => void loadDmUsers()}>Повторить</button>
+                    <button type="button" onClick={() => void onReloadUsers()}>Повторить</button>
                   </div>
                 )}
                 {!dmUsersLoading && !dmUsersError && dmUsers.filter(user => user.online).length === 0 && presenceStatus === 'invisible' && (
@@ -89,7 +89,7 @@ export default function MembersPanel({
                 {presenceStatus === 'invisible' && (
                   <div className="member offline-member" style={{ cursor: 'default' }}>
                     <div style={{ position: 'relative' }}>
-                      <AvatarImage serverUrl={SERVER_URL} url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar small-avatar" />
+                      <AvatarImage serverUrl={serverUrl} url={avatarUrl} token={token} fallback={name} className="avatar small-avatar" />
                       <i className="avatar-presence-dot offline" />
                     </div>
                     <span className="member-copy">
@@ -103,11 +103,11 @@ export default function MembersPanel({
                 )}
       
                 {dmUsers.filter(user => !user.online).map(user => (
-                  <button className="member offline-member" key={user.id} onClick={() => setSelectedUserCard(user)}
+                  <button className="member offline-member" key={user.id} onClick={() => onSelectUser(user)}
                     style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}
                     title={`Открыть карточку ${user.serverName || user.name}`}>
                     <div style={{ position: 'relative' }}>
-                      <AvatarImage serverUrl={SERVER_URL} url={user.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={user.name} className="avatar small-avatar" />
+                      <AvatarImage serverUrl={serverUrl} url={user.avatarUrl} token={token} fallback={user.name} className="avatar small-avatar" />
                       <i className="avatar-presence-dot offline" />
                     </div>
                     <span className="member-copy">
