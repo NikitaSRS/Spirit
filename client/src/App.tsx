@@ -12,7 +12,7 @@ import GifPicker from './components/GifPicker.js'
 import {
   Hash, Volume2, Plus, Settings, Send,
   Smile, Users, Search, ChevronDown, Radio,
-  MessageCircle, Sparkles, CircleHelp, Trash2,
+  MessageCircle, Sparkles, CircleHelp,
   UserPlus, X, Paperclip, BookmarkPlus
 } from 'lucide-react'
 
