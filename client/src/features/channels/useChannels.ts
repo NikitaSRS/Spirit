@@ -6,7 +6,7 @@ type UseChannelsOptions = {
   serverUrl: string
   role: UserRole
   onChannelCreated: (channelId: string) => void
-  onChannelDeleted: (channelId: string, remainingChannels: Channel[]) => void
+  onChannelDeleted: (channelId: string, remainingChannels: Channel[], wasActive: boolean) => void
 }
 
 export function useChannels({
@@ -70,10 +70,11 @@ export function useChannels({
       const updatedChannels = await deleteChannelRequest(serverUrl, token || '', channel.id)
       setChannels(updatedChannels)
 
-      if (activeChannelRef.current === channel.id) {
+      const wasActive = activeChannelRef.current === channel.id
+      if (wasActive) {
         setActiveChannel(updatedChannels.length > 0 ? updatedChannels[0].id : 'general')
       }
-      onChannelDeleted(channel.id, updatedChannels)
+      onChannelDeleted(channel.id, updatedChannels, wasActive)
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Ошибка удаления канала')
     }
