@@ -1,7 +1,15 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { defaultNotificationSettings, type Account, type Channel, type ChatMessage, type Database, type DirectMessage } from '../types.js'
+import {
+  defaultChannelCategories,
+  defaultNotificationSettings,
+  type Account,
+  type Channel,
+  type ChatMessage,
+  type Database,
+  type DirectMessage
+} from '../types.js'
 
 const dataDir = path.join(process.cwd(), 'server', 'data')
 const dataFile = path.join(dataDir, 'spirit.json')
@@ -16,19 +24,29 @@ const defaultChannels: Channel[] = [
   {
     id: 'general',
     name: 'общий',
-    createdAt: new Date().toISOString()
+    createdAt: new Date().toISOString(),
+    categoryId: 'community',
+    order: 0
   },
   {
     id: 'games',
     name: 'игры',
-    createdAt: new Date().toISOString()
+    createdAt: new Date().toISOString(),
+    categoryId: 'games',
+    order: 0
   },
   {
     id: 'memes',
     name: 'мемы',
-    createdAt: new Date().toISOString()
+    createdAt: new Date().toISOString(),
+    categoryId: 'misc',
+    order: 0
   }
 ]
+
+function createDefaultCategories() {
+  return defaultChannelCategories.map(category => ({ ...category }))
+}
 
 function loadDatabase(): Database {
   if (!fs.existsSync(dataFile)) {
@@ -36,6 +54,7 @@ function loadDatabase(): Database {
       accounts: [],
       messages: [],
       channels: defaultChannels,
+      categories: createDefaultCategories(),
       directMessages: [],
       attachments: [],
       stickers: []
@@ -60,10 +79,50 @@ function loadDatabase(): Database {
       })
     )
 
-    const channels: Channel[] =
+    const storedCategories = Array.isArray(data.categories)
+      ? data.categories
+      : createDefaultCategories()
+
+    const categories = storedCategories
+      .filter((category: { id?: unknown; name?: unknown }) =>
+        typeof category.id === 'string' &&
+        typeof category.name === 'string'
+      )
+      .map((category: { id: string; name: string; order?: number }, index: number) => ({
+        id: category.id,
+        name: category.name,
+        order: Number.isFinite(category.order) ? category.order : index
+      }))
+
+    const normalizedCategories = categories.length > 0
+      ? categories
+      : createDefaultCategories()
+
+    const validCategoryIds = normalizedCategories.map(category => category.id)
+    const storedChannels: Channel[] =
       Array.isArray(data.channels) && data.channels.length > 0
         ? data.channels
         : defaultChannels
+
+    const channels: Channel[] = storedChannels.map((channel, index) => {
+      const legacyCategoryId = channel.id === 'games'
+        ? 'games'
+        : channel.id === 'general'
+          ? 'community'
+          : 'misc'
+      const categoryId = typeof channel.categoryId === 'string' &&
+        validCategoryIds.includes(channel.categoryId)
+        ? channel.categoryId
+        : validCategoryIds.includes(legacyCategoryId)
+          ? legacyCategoryId
+          : null
+
+      return {
+        ...channel,
+        categoryId,
+        order: Number.isFinite(channel.order) ? channel.order : index
+      }
+    })
 
     const validChannelIds = channels.map(channel => channel.id)
 
@@ -116,6 +175,7 @@ function loadDatabase(): Database {
       accounts,
       messages,
       channels,
+      categories: normalizedCategories,
       directMessages,
       attachments: Array.isArray(data.attachments) ? data.attachments : [],
       stickers: Array.isArray(data.stickers) ? data.stickers : []
@@ -125,6 +185,7 @@ function loadDatabase(): Database {
       accounts: [],
       messages: [],
       channels: defaultChannels,
+      categories: createDefaultCategories(),
       directMessages: [],
       attachments: [],
       stickers: []
