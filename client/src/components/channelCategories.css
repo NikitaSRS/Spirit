@@ -108,3 +108,34 @@
   color: var(--text-primary, #f3efff);
   background: var(--surface-hover, rgba(255,255,255,.08));
 }
+
+.channel-category-channel-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.channel-category-edit {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--text-muted, #958ba8);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: .55;
+}
+
+.channel-category-channel:hover .channel-category-edit,
+.channel-category-edit:focus-visible {
+  opacity: 1;
+}
+
+.channel-category-edit:hover {
+  color: var(--text-primary, #f3efff);
+  background: var(--surface-hover, rgba(255,255,255,.08));
+}
