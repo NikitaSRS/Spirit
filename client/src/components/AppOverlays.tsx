@@ -1,7 +1,6 @@
 import { X } from 'lucide-react'
 import UserCard from './UserCard.js'
 import SettingsModal from './SettingsModal.js'
-import type { DmUser } from '../types.js'
 
 type AppOverlaysProps = Record<string, any>
 
@@ -9,7 +8,7 @@ export default function AppOverlays(props: AppOverlaysProps) {
   const {
     dmNotification, setDmNotification, selectedUserCard, setSelectedUserCard,
     SERVER_URL, openDm, showProfileSettings, setShowProfileSettings,
-    settingsTab, setSettingsTab, saveProfile, avatarUrl, token, name,
+    settingsTab, setSettingsTab, saveProfile, avatarUrl, name,
     accountUsername, avatarInputRef, avatarUploading, uploadAvatar, removeAvatar,
     profileNameDraft, setProfileNameDraft, profileBioDraft, setProfileBioDraft,
     profileStatusDraft, setProfileStatusDraft, profileError, profileSaving,
