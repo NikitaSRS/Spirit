@@ -1,5 +1,5 @@
-import { useRef, useState, type FormEvent, type Dispatch, type SetStateAction } from 'react'
-import type { DmConversation, DmUser, DirectMessage, MessageAttachment, MessageReply } from '../../types.js'
+import { useRef, useState } from 'react'
+import type { DmConversation, DmUser, DirectMessage } from '../../types.js'
 import {
   loadDmUsersRequest, loadDmConversationsRequest, loadUnreadMessagesRequest,
   loadDirectMessagesRequest, markDirectMessagesReadRequest, sendDirectMessageRequest
@@ -7,11 +7,6 @@ import {
 
 type UseDirectMessagesOptions = {
   serverUrl: string
-  connected: boolean
-  pendingFiles: MessageAttachment[]
-  setPendingFiles: Dispatch<SetStateAction<MessageAttachment[]>>
-  replyTo: MessageReply | null
-  setReplyTo: Dispatch<SetStateAction<MessageReply | null>>
   stopTyping: (targetId?: string | null) => void
   beforeOpen: () => void
   cancelEdit: () => void
@@ -19,8 +14,7 @@ type UseDirectMessagesOptions = {
 }
 
 export function useDirectMessages({
-  serverUrl, connected, pendingFiles, setPendingFiles, replyTo, setReplyTo,
-  stopTyping, beforeOpen, cancelEdit, resetScrollContext
+  serverUrl, stopTyping, beforeOpen, cancelEdit, resetScrollContext
 }: UseDirectMessagesOptions) {
   const [dmUsers, setDmUsers] = useState<DmUser[]>([])
   const [dmUsersLoading, setDmUsersLoading] = useState(true)
@@ -117,29 +111,6 @@ export function useDirectMessages({
     }
   }
 
-  async function sendDm(event: FormEvent) {
-    event.preventDefault()
-    const text = dmDraft.trim()
-    const recipient = activeDmUser
-    if ((!text && pendingFiles.length === 0) || !recipient || !connected) return
-    stopTyping(recipient.id)
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-    setDmDraft('')
-    try {
-      const message = await sendDirectMessageRequest(serverUrl, token, recipient.id, {
-        text, replyToMessageId: replyTo?.messageId || null,
-        attachmentIds: pendingFiles.map(file => file.id)
-      })
-      addDmMessage(message)
-      setPendingFiles([])
-      setReplyTo(null)
-      void refreshDmData()
-    } catch (error) {
-      setDmDraft(text)
-      window.alert(error instanceof Error ? error.message : 'Ошибка отправки сообщения')
-    }
-  }
 
   function resetDirectMessages() {
     setDmUsers([])
@@ -162,6 +133,6 @@ export function useDirectMessages({
     unread, setUnread, dmConversations, setDmConversations,
     dmConversationsLoading, dmConversationsError,
     loadDmUsers, loadDmConversations, loadUnread, refreshDmData,
-    openDm, addDmMessage, sendDm, resetDirectMessages
+    openDm, addDmMessage, resetDirectMessages
   }
 }
