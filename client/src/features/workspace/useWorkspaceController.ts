@@ -15,7 +15,7 @@ export function useWorkspaceController(options: Options) {
     stopDmTyping, setIsOtherTyping, setDmDraft, cancelEdit, setShowNewMessage,
     setDmSearch, setShowDmSearch, setShowGlobalSearch, refreshDmData,
     myId, accountUsername, name, avatarUrl, dmUsers, users,
-    showProfileSettings, showPinnedMessages, showAttachmentHistory, showNewMessage,
+    showProfileSettings, showGlobalSearch, showPinnedMessages, showAttachmentHistory, showNewMessage,
     showEmojiPicker, setShowEmojiPicker, keybinds, recordingShortcut, setRecordingShortcut, setKeybinds,
     openGeneralSettings, setShowPinnedMessages
   } = options
@@ -167,7 +167,7 @@ export function useWorkspaceController(options: Options) {
         }
         event.preventDefault()
         event.stopPropagation()
-        setKeybinds((current: Record<string, string>) => ({ ...current, [recordingShortcut]: code }))
+        setKeybinds((current: any) => ({ ...current, [recordingShortcut]: code }))
         setRecordingShortcut(null)
         return
       }
