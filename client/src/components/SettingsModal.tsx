@@ -1,10 +1,10 @@
-import type { Dispatch, FormEvent, RefObject, SetStateAction } from 'react'
-import AvatarImage from '../../components/AvatarImage.js'
+import type { Dispatch, FormEvent, SetStateAction } from 'react'
+import AvatarImage from './AvatarImage.js'
 import {
   type NotificationSettings, type PrivacySettings, type AppearanceSettings,
   type KeybindAction, type KeybindSettings, type ThemeMode, type ThemePreset,
   defaultKeybindSettings, defaultAppearanceSettings, themePresets, formatKeybind
-} from '../../types.js'
+} from '../types.js'
 
 type SettingsTab = 'profile' | 'notifications' | 'privacy' | 'themes' | 'appearance' | 'keybinds' | 'about'
 
@@ -19,7 +19,7 @@ type SettingsModalProps = {
   token: string
   name: string
   accountUsername: string
-  avatarInputRef: RefObject<HTMLInputElement | null>
+  avatarInputRef: { current: HTMLInputElement | null }
   avatarUploading: boolean
   uploadAvatar: (file?: File) => void | Promise<void>
   removeAvatar: () => void | Promise<void>
@@ -266,7 +266,7 @@ export default function SettingsModal(props: SettingsModalProps) {
                       <button type="button" className="profile-cancel-button" onClick={() => { setKeybinds(defaultKeybindSettings); setRecordingShortcut(null) }}>Сбросить по умолчанию</button>
                     </div>
                   </div>
-    ) : null}
+                ) : null}
               </form>
             </div>
           )
