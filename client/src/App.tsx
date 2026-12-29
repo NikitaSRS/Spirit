@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { Socket } from 'socket.io-client'
 import UserCard from './components/UserCard.js'
-import PinnedMessagesModal from './components/PinnedMessagesModal.js'
 import AttachmentImage from './components/AttachmentImage.js'
-import ImageViewer from './components/ImageViewer.js'
 import {
   Hash, Volume2, Plus, Settings,
   Users, Search, ChevronDown, Radio,
@@ -31,6 +29,7 @@ import MessageComposer from './components/MessageComposer.js'
 import WorkspaceNavigation from './components/WorkspaceNavigation.js'
 import SearchModals from './components/SearchModals.js'
 import MessageHistoryView from './components/MessageHistoryView.js'
+import ConversationModals from './components/ConversationModals.js'
 import { type UserRole, type ViewMode, type MessageAttachment, type ChatMessage, type PresenceUser, type DmUser } from './types.js'
 
 const SERVER_URL =
@@ -1038,40 +1037,27 @@ export default function App() {
           onSendSticker={sendChannelSticker}
           onDeleteSticker={deleteChannelSticker}
         />
-        {showAttachmentHistory && (
-          <div className="search-modal-backdrop" role="dialog" aria-modal="true" aria-label="История вложений" onMouseDown={event => { if (event.target === event.currentTarget) setShowAttachmentHistory(false) }}>
-            <section className="search-modal">
-              <div className="search-modal-header">
-                <div><b>📎 История вложений</b><small>{attachmentHistoryScope === 'channels' ? 'Файлы из каналов сервера' : 'Файлы из твоих личных диалогов'}</small></div>
-                <button type="button" className="icon-button" onClick={() => setShowAttachmentHistory(false)} title="Закрыть"><X size={18} /></button>
-              </div>
-              <div className="search-filters">
-                <button type="button" className="search-filter-reset" onClick={() => void loadAttachmentHistory('channels')}>Каналы</button>
-                <button type="button" className="search-filter-reset" onClick={() => void loadAttachmentHistory('dms')}>Личные сообщения</button>
-              </div>
-              {attachmentHistoryLoading && <p className="search-feedback">Загружаем вложения…</p>}
-              {attachmentHistoryError && <p className="search-feedback error">{attachmentHistoryError}</p>}
-              {!attachmentHistoryLoading && !attachmentHistoryError && attachmentHistory.length === 0 && <p className="search-feedback">Вложений пока нет.</p>}
-              <div className="search-results">
-                {attachmentHistory.map(item => (
-                  <button type="button" className="search-result" key={item.id + '-' + item.messageId} onClick={() => openHistoryAttachment(item)}>
-                    <span className="search-result-meta">{attachmentHistoryScope === 'channels' ? '#' + item.channelName : item.otherUserName} · {item.authorName} · {item.createdAt ? new Date(item.createdAt).toLocaleString('ru-RU') : ''}</span>
-                    <span className="search-result-text">{item.mimeType.startsWith('image/') ? '🖼️ ' : '📎 '}{item.originalName} · {(item.size / 1024 / 1024).toFixed(2)} МБ</span>
-                    {item.messageText && <span className="search-result-time">{item.messageText}</span>}
-                  </button>
-                ))}
-              </div>
-            </section>
-          </div>
-        )}
-        {showPinnedMessages && viewMode === 'server' && (
-          <PinnedMessagesModal
-            messages={messages}
-            channelName={channelName}
-            onClose={() => setShowPinnedMessages(false)}
-            onOpen={openPinnedMessage}
-          />
-        )}
+        <ConversationModals
+          showAttachmentHistory={showAttachmentHistory}
+          setShowAttachmentHistory={setShowAttachmentHistory}
+          attachmentHistoryScope={attachmentHistoryScope}
+          attachmentHistory={attachmentHistory}
+          attachmentHistoryLoading={attachmentHistoryLoading}
+          attachmentHistoryError={attachmentHistoryError}
+          loadAttachmentHistory={loadAttachmentHistory}
+          openHistoryAttachment={openHistoryAttachment}
+          showPinnedMessages={showPinnedMessages}
+          viewMode={viewMode}
+          messages={messages}
+          channelName={channelName}
+          onClosePinned={() => setShowPinnedMessages(false)}
+          onOpenPinned={openPinnedMessage}
+          imageViewer={imageViewer}
+          setImageViewer={setImageViewer}
+          downloadAttachment={downloadAttachment}
+          serverUrl={SERVER_URL}
+          token={localStorage.getItem('spirit-token') || ''}
+        />
         <SearchModals
           showGlobalSearch={showGlobalSearch}
           setShowGlobalSearch={setShowGlobalSearch}
