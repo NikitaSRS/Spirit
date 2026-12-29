@@ -23,11 +23,11 @@ import { searchGifsRequest, uploadMediaAttachment, fetchMediaBlob } from './serv
 import { searchMessagesRequest } from './services/search.js'
 import { loadAttachmentHistoryRequest } from './services/attachments.js'
 import { loadChannelsRequest, createChannelRequest, deleteChannelRequest } from './features/channels/actions.js'
-import { loadDmUsersRequest, loadDmConversationsRequest, loadUnreadMessagesRequest, loadDirectMessagesRequest, markDirectMessagesReadRequest } from './features/dms/data.js'
+import { loadDmUsersRequest, loadDmConversationsRequest, loadUnreadMessagesRequest, loadDirectMessagesRequest, markDirectMessagesReadRequest, sendDirectMessageRequest, editDirectMessageRequest, deleteDirectMessageRequest, toggleDirectMessageReactionRequest } from './features/dms/api.js'
+import { registerDirectMessageSocketHandlers } from './features/dms/socket.js'
 import {
-  sendDirectMessageRequest, editChannelMessageRequest, editDirectMessageRequest,
-  deleteChannelMessageRequest, deleteDirectMessageRequest,
-  toggleChannelReactionRequest, toggleDirectMessageReactionRequest, sendChannelMessage
+  editChannelMessageRequest, deleteChannelMessageRequest,
+  toggleChannelReactionRequest, sendChannelMessage
 } from './features/messages/actions.js'
 import { type NotificationSettings, type PrivacySettings, type AppearanceSettings, type KeybindAction, type KeybindSettings, defaultKeybindSettings, formatKeybind, defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type ThemeMode, type ThemePreset, themePresets, type UserRole, type ViewMode, type MessageAttachment, type SavedGif, type ChannelSticker, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type ChannelHistory, type DmUser, type DirectMessage, type DmConversation, type AttachmentHistoryItem, type SearchResult } from './types.js'
 
@@ -1129,100 +1129,20 @@ export default function App() {
       })))
     })
 
-    s.on('dm:message', (message: DirectMessage) => {
-      const currentDm = activeDmUserRef.current
-      const belongsToCurrentUser =
-        message.fromId === myId || message.toId === myId
-
-      if (!belongsToCurrentUser) return
-
-      const otherUserId = message.fromId === myId ? message.toId : message.fromId
-
-      if (viewModeRef.current === 'dms' && currentDm?.id === otherUserId) {
-        addDmMessage(message.toId === myId
-          ? { ...message, readAt: new Date().toISOString() }
-          : message)
-
-        if (message.toId === myId) {
-          fetch(`${SERVER_URL}/api/dms/${encodeURIComponent(otherUserId)}/read`, {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${token}` }
-          })
-
-          setUnread(prev => {
-            const next = { ...prev }
-            delete next[otherUserId]
-            return next
-          })
-        }
-        } else if (message.toId === myId) {
-          setUnread(prev => ({
-            ...prev,
-            [otherUserId]: (prev[otherUserId] || 0) + 1
-          }))
-
-          if (presenceStatusRef.current !== 'dnd' && notificationSettingsRef.current.enabled && notificationSettingsRef.current.directMessages) {
-            setDmNotification({ fromName: message.fromName, text: message.text })
-            playNotificationSound(notificationSettingsRef.current)
-          }
-        }
-      refreshDmData()
-    })
-
-    s.on('dm:updated', (updated: DirectMessage) => {
-      const currentUser = activeDmUserRef.current
-
-      if (
-        currentUser &&
-        (
-          (updated.fromId === myId && updated.toId === currentUser.id) ||
-          (updated.toId === myId && updated.fromId === currentUser.id)
-        )
-      ) {
-        setDmMessages(prev =>
-          prev.map(message => message.id === updated.id ? updated : message)
-        )
-      }
-
-      refreshDmData()
-    })
-
-    s.on('dm:deleted', (data: {
-      messageId: string
-      fromId: string
-      toId: string
-    }) => {
-      const currentUser = activeDmUserRef.current
-
-      if (
-        currentUser &&
-        (
-          (data.fromId === myId && data.toId === currentUser.id) ||
-          (data.toId === myId && data.fromId === currentUser.id)
-        )
-      ) {
-        setDmMessages(prev =>
-          prev.filter(message => message.id !== data.messageId)
-        )
-      }
-
-      refreshDmData()
-    })
-
-    s.on('dm:read', (data: { userId: string; readAt: string }) => {
-      setDmMessages(prev =>
-        prev.map(message =>
-          message.fromId === myId && message.toId === data.userId
-            ? { ...message, readAt: data.readAt }
-            : message
-        )
-      )
-    })
-
-    s.on('dm:typing', (data: { userId: string; isTyping: boolean }) => {
-      if (activeDmUserRef.current?.id === data.userId) {
-        setIsOtherTyping(data.isTyping)
-      }
+    registerDirectMessageSocketHandlers(s, {
+      serverUrl: SERVER_URL,
+      token,
+      myId,
+      activeDmUserRef,
+      viewModeRef,
+      presenceStatusRef,
+      notificationSettingsRef,
+      addDmMessage,
+      refreshDmData,
+      setDmMessages,
+      setUnread,
+      setDmNotification,
+      setIsOtherTyping
     })
 
     return () => {
