@@ -24,6 +24,7 @@ import { searchGifsRequest, uploadMediaAttachment, fetchMediaBlob } from './serv
 import { searchMessagesRequest } from './services/search.js'
 import { loadAttachmentHistoryRequest } from './services/attachments.js'
 import { loadChannelsRequest, createChannelRequest, deleteChannelRequest } from './features/channels/actions.js'
+import { loadDmUsersRequest, loadDmConversationsRequest, loadUnreadMessagesRequest, loadDirectMessagesRequest, markDirectMessagesReadRequest } from './features/dms/data.js'
 import {
   sendDirectMessageRequest, editChannelMessageRequest, editDirectMessageRequest,
   deleteChannelMessageRequest, deleteDirectMessageRequest,
@@ -365,12 +366,7 @@ export default function App() {
     setDmUsersLoading(true)
     setDmUsersError('')
     try {
-      const response = await apiGet(SERVER_URL, '/api/users', token)
-
-      if (!response.ok) throw new Error('Не удалось загрузить пользователей')
-
-      const data = await response.json()
-      setDmUsers(data.users || [])
+      setDmUsers(await loadDmUsersRequest(SERVER_URL, token))
     } catch (error) {
       console.error('Ошибка загрузки пользователей:', error)
       setDmUsersError(error instanceof Error ? error.message : 'Не удалось загрузить участников')
@@ -386,12 +382,7 @@ export default function App() {
     setDmConversationsLoading(true)
     setDmConversationsError('')
     try {
-      const response = await apiGet(SERVER_URL, '/api/dms', token)
-
-      if (!response.ok) throw new Error('Не удалось загрузить диалоги')
-
-      const data = await response.json()
-      setDmConversations(data.conversations || [])
+      setDmConversations(await loadDmConversationsRequest(SERVER_URL, token))
     } catch (error) {
       console.error('Ошибка загрузки диалогов:', error)
       setDmConversationsError(error instanceof Error ? error.message : 'Не удалось загрузить диалоги')
@@ -405,16 +396,12 @@ export default function App() {
     if (!token) return
 
     try {
-      const response = await apiGet(SERVER_URL, '/api/dms/unread', token)
-
-      if (!response.ok) return
-
-      const data = await response.json()
-      setUnread(data.unread || {})
+      setUnread(await loadUnreadMessagesRequest(SERVER_URL, token))
     } catch (error) {
       console.error('Ошибка загрузки непрочитанных сообщений:', error)
     }
   }
+
 
   async function refreshDmData() {
     await Promise.all([
@@ -652,25 +639,13 @@ export default function App() {
     if (!token) return
 
     try {
-      const response = await fetch(
-        `${SERVER_URL}/api/dms/${encodeURIComponent(user.id)}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      )
-
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось открыть диалог')
+      const loadedMessages = await loadDirectMessagesRequest(SERVER_URL, token, user.id)
       if (activeDmUserRef.current?.id !== user.id) return
 
-      setDmMessages(data.messages || [])
+      setDmMessages(loadedMessages)
       setLoadedDmUserId(user.id)
 
-      await fetch(
-        `${SERVER_URL}/api/dms/${encodeURIComponent(user.id)}/read`,
-        {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` }
-        }
-      )
+      await markDirectMessagesReadRequest(SERVER_URL, token, user.id)
 
       setUnread(prev => {
         const next = { ...prev }
@@ -683,6 +658,7 @@ export default function App() {
       window.alert(error instanceof Error ? error.message : 'Ошибка загрузки диалога')
     }
   }
+
 
   function addDmMessage(message: DirectMessage) {
     setDmMessages(prev => {
