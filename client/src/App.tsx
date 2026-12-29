@@ -14,7 +14,7 @@ import {
   X, Paperclip, BookmarkPlus
 } from 'lucide-react'
 
-import { palette, composerEmojis } from './utils/messageConfig.js'
+import { palette, composerEmojis, messageActionStyle } from './utils/messageConfig.js'
 import { useMessageSearch } from './features/search/useMessageSearch.js'
 import { useAttachments } from './features/attachments/useAttachments.js'
 import { useAuth, type AuthUser } from './features/auth/useAuth.js'
