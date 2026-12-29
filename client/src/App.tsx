@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Socket } from 'socket.io-client'
 import UserCard from './components/UserCard.js'
 import AttachmentImage from './components/AttachmentImage.js'
