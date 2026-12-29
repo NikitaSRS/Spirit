@@ -314,7 +314,6 @@ export default function ChatWorkspace(props: Props) {
           deleteDmMessage={deleteDmMessage}
         />
 
-        {/* ПОЛЕ ВВОДА */}
         <MessageComposer
           viewMode={viewMode}
           isDmOpen={isDmOpen}
