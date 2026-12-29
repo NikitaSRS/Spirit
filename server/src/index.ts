@@ -17,7 +17,7 @@ function loadLocalEnv() {
 
 loadLocalEnv()
 
-import express, { Request } from 'express'
+import express from 'express'
 import cors from 'cors'
 import { createServer } from 'node:http'
 import { Server } from 'socket.io'
@@ -27,9 +27,11 @@ import path from 'node:path'
 import { saveUploadedFile, deleteStoredFile, getStoredFilePath, MAX_UPLOAD_SIZE } from './fileStorage.js'
 import { defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type Channel, type NotificationSettings, type PrivacySettings, type AppearanceSettings, type Account, type Reaction, type MessageReply, type ChatMessage, type DirectMessage, type Attachment, type MessageAttachment, type ChannelSticker, type Database } from './types.js'
 import { database, saveDatabase } from './storage/jsonDatabase.js'
-import { createToken, hashPassword, verifyToken } from './services/auth.js'
+import { createAuthAccess } from './middleware/auth.js'
+import { createToken, hashPassword } from './services/auth.js'
 
 const ADMIN_EMAIL = 'admin@admin.com'
+const authAccess = createAuthAccess(database)
 
 const app = express()
 
@@ -101,23 +103,6 @@ function publicAccount(account: Account) {
     },
     role: account.role
   }
-}
-
-function getAccountFromToken(token: string) {
-  const userId = verifyToken(token)
-
-  if (!userId) return null
-
-  return database.accounts.find(user => user.id === userId) || null
-}
-
-function getRequestAccount(req: Request) {
-  const header = req.headers.authorization || ''
-  const token = header.startsWith('Bearer ')
-    ? header.slice(7)
-    : ''
-
-  return getAccountFromToken(token)
 }
 
 function formatTime() {
@@ -237,7 +222,7 @@ function getOnlineAccountIds() {
 
 // GIPHY: ключ хранится только на сервере; клиент получает только публичные данные GIF.
 app.get('/api/gifs/search', async (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
   if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
   const apiKey = process.env.GIPHY_API_KEY
   if (!apiKey) return res.status(503).json({ error: 'GIPHY_API_KEY не настроен на сервере' })
@@ -279,7 +264,7 @@ function canAccountAccessAttachment(accountId: string, attachment: Attachment) {
 }
 
 app.get('/api/me/saved-gifs', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
   if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
   const savedIds = account.savedGifIds || []
   const gifs = savedIds.map(id => database.attachments.find(item => item.id === id))
@@ -295,7 +280,7 @@ app.get('/api/me/saved-gifs', (req, res) => {
 })
 
 app.post('/api/me/saved-gifs/:attachmentId', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
   if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
   const attachment = database.attachments.find(item => item.id === req.params.attachmentId)
   if (!attachment || attachment.mimeType !== 'image/gif') return res.status(404).json({ error: 'GIF не найден' })
@@ -308,7 +293,7 @@ app.post('/api/me/saved-gifs/:attachmentId', (req, res) => {
 })
 
 app.delete('/api/me/saved-gifs/:attachmentId', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
   if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
   account.savedGifIds = (account.savedGifIds || []).filter(id => id !== req.params.attachmentId)
   saveDatabase()
@@ -412,7 +397,7 @@ app.post('/api/login', (req, res) => {
 })
 
 app.post('/api/me/avatar', express.raw({ type: () => true, limit: '5mb' }), async (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
   if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
   if (!Buffer.isBuffer(req.body) || req.body.length === 0) return res.status(400).json({ error: 'Выбери изображение для аватара' })
   if (req.body.length > 5 * 1024 * 1024) return res.status(413).json({ error: 'Аватар не должен превышать 5 МБ' })
@@ -445,7 +430,7 @@ app.post('/api/me/avatar', express.raw({ type: () => true, limit: '5mb' }), asyn
 })
 
 app.delete('/api/me/avatar', async (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
   if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
   const previous = account.avatarStoredName
   delete account.avatarStoredName
@@ -461,7 +446,7 @@ app.delete('/api/me/avatar', async (req, res) => {
 })
 
 app.get('/api/avatars/:accountId', (req, res) => {
-  const viewer = getRequestAccount(req)
+  const viewer = authAccess.getRequestAccount(req)
   if (!viewer) return res.status(401).json({ error: 'Необходима авторизация' })
   const account = database.accounts.find(item => item.id === req.params.accountId)
   if (!account?.avatarStoredName || !account.avatarMimeType) return res.status(404).json({ error: 'Аватар не найден' })
@@ -472,7 +457,7 @@ app.get('/api/avatars/:accountId', (req, res) => {
 })
 
 app.get('/api/me', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({
@@ -484,7 +469,7 @@ app.get('/api/me', (req, res) => {
 })
 
 app.patch('/api/me/notifications', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({ error: 'Необходима авторизация' })
@@ -523,7 +508,7 @@ app.patch('/api/me/notifications', (req, res) => {
 })
 
 app.patch('/api/me/privacy', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
   if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
   const input = req.body || {}
   const keys = ['showOnlineStatus', 'showCustomStatus', 'showBio'] as const
@@ -543,7 +528,7 @@ app.patch('/api/me/privacy', (req, res) => {
 })
 
 app.patch('/api/me/appearance', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
   if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
 
   const input = req.body || {}
@@ -579,7 +564,7 @@ app.patch('/api/me/appearance', (req, res) => {
 })
 
 app.patch('/api/me', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({ error: 'Необходима авторизация' })
@@ -633,7 +618,7 @@ app.post(
   '/api/uploads',
   express.raw({ type: '*/*', limit: MAX_UPLOAD_SIZE }),
   async (req, res) => {
-    const account = getRequestAccount(req)
+    const account = authAccess.getRequestAccount(req)
 
     if (!account) {
       return res.status(401).json({
@@ -745,7 +730,7 @@ app.post(
 )
 
 app.get('/api/attachments/:attachmentId', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({
@@ -817,7 +802,7 @@ app.get('/api/attachments/:attachmentId', (req, res) => {
 // ================================
 
 app.get('/api/channels/:channelId/stickers', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
   if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
   const channelId = req.params.channelId
   if (!database.channels.some(channel => channel.id === channelId)) {
@@ -839,7 +824,7 @@ app.get('/api/channels/:channelId/stickers', (req, res) => {
 })
 
 app.post('/api/channels/:channelId/stickers', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
   if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
   const channelId = req.params.channelId
   if (!database.channels.some(channel => channel.id === channelId)) {
@@ -871,7 +856,7 @@ app.post('/api/channels/:channelId/stickers', (req, res) => {
 })
 
 app.delete('/api/channels/:channelId/stickers/:stickerId', async (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
   if (!account) return res.status(401).json({ error: 'Необходима авторизация' })
   const index = database.stickers.findIndex(item =>
     item.id === req.params.stickerId && item.channelId === req.params.channelId
@@ -888,7 +873,7 @@ app.delete('/api/channels/:channelId/stickers/:stickerId', async (req, res) => {
 // ================================
 
 app.get('/api/attachment-history', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
   if (!account) {
     return res.status(401).json({ error: 'Необходима авторизация' })
   }
@@ -935,7 +920,7 @@ app.get('/api/attachment-history', (req, res) => {
 // ================================
 
 app.get('/api/search', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
   if (!account) {
     return res.status(401).json({ error: 'Необходима авторизация' })
   }
@@ -1018,7 +1003,7 @@ app.get('/api/search', (req, res) => {
 })
 
 app.get('/api/channels', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({
@@ -1032,7 +1017,7 @@ app.get('/api/channels', (req, res) => {
 })
 
 app.post('/api/channels', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({
@@ -1072,7 +1057,7 @@ app.post('/api/channels', (req, res) => {
 })
 
 app.delete('/api/channels/:id', async (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({
@@ -1132,7 +1117,7 @@ app.delete('/api/channels/:id', async (req, res) => {
 // ================================
 
 app.get('/api/users', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({
@@ -1167,7 +1152,7 @@ app.get('/api/users', (req, res) => {
 // ================================
 
 app.patch('/api/messages/:messageId', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({
@@ -1213,7 +1198,7 @@ app.patch('/api/messages/:messageId', (req, res) => {
 // ================================
 
 app.delete('/api/messages/:messageId', async (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({
@@ -1253,7 +1238,7 @@ app.delete('/api/messages/:messageId', async (req, res) => {
 // ================================
 
 app.patch('/api/messages/:messageId/pin', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({ error: 'Необходима авторизация' })
@@ -1291,7 +1276,7 @@ app.patch('/api/messages/:messageId/pin', (req, res) => {
 // ================================
 
 app.post('/api/messages/:messageId/reactions', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({
@@ -1365,7 +1350,7 @@ app.post('/api/messages/:messageId/reactions', (req, res) => {
 // ================================
 
 app.get('/api/dms', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({
@@ -1444,7 +1429,7 @@ app.get('/api/dms', (req, res) => {
 // ================================
 
 app.get('/api/dms/unread', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({
@@ -1468,7 +1453,7 @@ app.get('/api/dms/unread', (req, res) => {
 // ================================
 
 app.get('/api/dms/:userId', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({
@@ -1515,7 +1500,7 @@ app.get('/api/dms/:userId', (req, res) => {
 // ================================
 
 app.post('/api/dms/:userId', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({
@@ -1608,7 +1593,7 @@ if (replyToMessageId) {
 // ================================
 
 app.patch('/api/dms/:userId/:messageId', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({
@@ -1661,7 +1646,7 @@ app.patch('/api/dms/:userId/:messageId', (req, res) => {
 // ================================
 
 app.delete('/api/dms/:userId/:messageId', async (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
   const otherUserId = req.params.userId
 
   if (!account) {
@@ -1707,7 +1692,7 @@ app.delete('/api/dms/:userId/:messageId', async (req, res) => {
 // ================================
 
 app.post('/api/dms/:userId/:messageId/reactions', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
   const otherUserId = req.params.userId
 
   if (!account) {
@@ -1787,7 +1772,7 @@ app.post('/api/dms/:userId/:messageId/reactions', (req, res) => {
 // ================================
 
 app.post('/api/dms/:userId/read', (req, res) => {
-  const account = getRequestAccount(req)
+  const account = authAccess.getRequestAccount(req)
 
   if (!account) {
     return res.status(401).json({
@@ -1835,7 +1820,7 @@ app.post('/api/dms/:userId/read', (req, res) => {
 
 io.use((socket, next) => {
   const token = String(socket.handshake.auth?.token || '')
-  const account = getAccountFromToken(token)
+  const account = authAccess.getAccountFromToken(token)
 
   if (!account) {
     return next(new Error('Необходима авторизация'))
