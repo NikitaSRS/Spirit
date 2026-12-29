@@ -11,7 +11,7 @@ type Props =
   Omit<Parameters<typeof MessageComposer>[0], 'serverUrl' | 'token' | 'onDmDraftChange' | 'onSendChannel' | 'onSendDm' | 'onUploadFiles' | 'onAddChannelSticker' | 'onSearchGifs' | 'onLoadSavedGifs' | 'onSelectGif' | 'onToggleGifFavorite' | 'onSelectSavedGif' | 'onRemoveSavedGif' | 'onLoadStickers' | 'onSendSticker' | 'onDeleteSticker'> &
   Omit<Parameters<typeof ConversationModals>[0], 'serverUrl' | 'token' | 'onOpenPinned'> &
   Omit<Parameters<typeof SearchModals>[0], never> &
-  Omit<Parameters<typeof MembersPanel>[0], 'serverUrl'> & {
+  Omit<Parameters<typeof MembersPanel>[0], 'serverUrl' | 'token' | 'onSelectUser' | 'onReloadUsers'> & {
     SERVER_URL: string
     handleDragEnter: (event: DragEvent<HTMLElement>) => void
     handleDragOver: (event: DragEvent<HTMLElement>) => void
