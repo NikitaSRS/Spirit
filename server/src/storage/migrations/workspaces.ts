@@ -1,24 +1,38 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
+import type {
+  Account,
+  Channel,
+  ChannelCategory,
+  Workspace,
+  WorkspaceInvite,
+  WorkspaceMember
+} from '../../types.js'
 
 export const LEGACY_WORKSPACE_ID = 'legacy-workspace'
 export const CURRENT_DATABASE_SCHEMA_VERSION = 1
 
-type LegacyAccount = {
-  id?: string
-  email?: string
+type LegacyChannel = Omit<Channel, 'workspaceId'> & { workspaceId?: string }
+type LegacyCategory = Omit<ChannelCategory, 'workspaceId'> & { workspaceId?: string }
+type LegacyData = {
+  schemaVersion?: number
+  accounts?: Account[]
+  channels?: LegacyChannel[]
+  categories?: LegacyCategory[]
+  workspaces?: Workspace[]
+  workspaceMembers?: WorkspaceMember[]
+  workspaceInvites?: WorkspaceInvite[]
+  [key: string]: unknown
 }
 
-type LegacyData = Record<string, any> & {
-  schemaVersion?: number
-  accounts?: LegacyAccount[]
-  channels?: Array<Record<string, any>>
-  categories?: Array<Record<string, any>>
-  workspaces?: Array<Record<string, any>>
-  workspaceMembers?: Array<Record<string, any>>
-  workspaceInvites?: Array<Record<string, any>>
-}
+const fallbackCategories: Omit<ChannelCategory, 'workspaceId'>[] = [
+  { id: 'community', name: 'Общение', order: 0 },
+  { id: 'games', name: 'Игры', order: 1 },
+  { id: 'news', name: 'Новости', order: 2 },
+  { id: 'moderation', name: 'Модерация', order: 3 },
+  { id: 'misc', name: 'Разное', order: 4 }
+]
 
 function createMigrationBackup(sourceFile: string) {
   const directory = path.dirname(sourceFile)
@@ -38,11 +52,8 @@ function createMigrationBackup(sourceFile: string) {
  * Converts the single-server database to the first workspace-aware schema.
  * The migration is guarded by schemaVersion and preserves every existing entity ID.
  */
-export function migrateWorkspaceData(
-  source: LegacyData,
-  sourceFile?: string
-): LegacyData {
-  if (source.schemaVersion !== undefined &&
+export function migrateWorkspaceData(source: LegacyData, sourceFile?: string): LegacyData {
+  if (typeof source.schemaVersion === 'number' &&
       source.schemaVersion >= CURRENT_DATABASE_SCHEMA_VERSION) {
     return source
   }
@@ -53,14 +64,16 @@ export function migrateWorkspaceData(
 
   const accounts = Array.isArray(source.accounts) ? source.accounts : []
   const channels = Array.isArray(source.channels) ? source.channels : []
-  const categories = Array.isArray(source.categories) ? source.categories : []
+  const categories = Array.isArray(source.categories)
+    ? source.categories
+    : fallbackCategories
   const now = new Date().toISOString()
 
   const owner = accounts.find(account =>
     account.email?.toLowerCase() === 'admin@admin.com'
   ) || accounts[0]
 
-  const workspace = {
+  const legacyWorkspace: Workspace = {
     id: LEGACY_WORKSPACE_ID,
     name: 'Основное пространство',
     description: 'Пространство, перенесённое из предыдущей версии Spirit',
@@ -70,14 +83,16 @@ export function migrateWorkspaceData(
   }
 
   const existingWorkspaces = Array.isArray(source.workspaces)
-    ? source.workspaces.filter(item => item && typeof item.id === 'string')
+    ? source.workspaces.filter(workspace => workspace && typeof workspace.id === 'string')
     : []
 
   const workspaces = existingWorkspaces.length > 0
     ? existingWorkspaces
-    : [workspace]
+    : [legacyWorkspace]
 
-  const targetWorkspaceId = workspaces.some(item => item.id === LEGACY_WORKSPACE_ID)
+  const targetWorkspaceId = workspaces.some(workspace =>
+    workspace.id === LEGACY_WORKSPACE_ID
+  )
     ? LEGACY_WORKSPACE_ID
     : workspaces[0].id
 
@@ -86,7 +101,6 @@ export function migrateWorkspaceData(
     : []
 
   for (const account of accounts) {
-    if (typeof account.id !== 'string') continue
     const exists = workspaceMembers.some(member =>
       member.workspaceId === targetWorkspaceId && member.accountId === account.id
     )
@@ -100,18 +114,14 @@ export function migrateWorkspaceData(
     }
   }
 
-  const migratedCategories = categories.map(category => ({
+  const migratedCategories: ChannelCategory[] = categories.map(category => ({
     ...category,
-    workspaceId: typeof category.workspaceId === 'string'
-      ? category.workspaceId
-      : targetWorkspaceId
+    workspaceId: category.workspaceId || targetWorkspaceId
   }))
 
-  const migratedChannels = channels.map(channel => ({
+  const migratedChannels: Channel[] = channels.map(channel => ({
     ...channel,
-    workspaceId: typeof channel.workspaceId === 'string'
-      ? channel.workspaceId
-      : targetWorkspaceId
+    workspaceId: channel.workspaceId || targetWorkspaceId
   }))
 
   return {
