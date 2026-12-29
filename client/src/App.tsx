@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { Socket } from 'socket.io-client'
 import AvatarImage from './components/AvatarImage.js'
 import UserCard from './components/UserCard.js'
@@ -6,8 +6,6 @@ import PinnedMessagesModal from './components/PinnedMessagesModal.js'
 import AttachmentImage from './components/AttachmentImage.js'
 import ImageViewer from './components/ImageViewer.js'
 import StickerPicker from './components/StickerPicker.js'
-import ReactionList from './components/ReactionList.js'
-import MessageContextMenu from './components/MessageContextMenu.js'
 import GifPicker from './components/GifPicker.js'
 import {
   Hash, Volume2, Plus, Settings, Send,
@@ -16,8 +14,7 @@ import {
   X, Paperclip, BookmarkPlus
 } from 'lucide-react'
 
-import { palette, reactionEmojis, composerEmojis, messageActionStyle } from './utils/messageConfig.js'
-import { isEmojiOnly } from './utils/message.js'
+import { palette, composerEmojis } from './utils/messageConfig.js'
 import { useMessageSearch } from './features/search/useMessageSearch.js'
 import { useAttachments } from './features/attachments/useAttachments.js'
 import { useAuth, type AuthUser } from './features/auth/useAuth.js'
@@ -33,6 +30,8 @@ import { useChannels } from './features/channels/useChannels.js'
 import { useDirectMessages } from './features/dms/useDirectMessages.js'
 import { useSpiritSocket } from './features/realtime/useSpiritSocket.js'
 import { useMessageActions } from './features/messages/useMessageActions.js'
+import DirectMessageTimeline from './features/messages/DirectMessageTimeline.js'
+import ChannelMessageTimeline from './features/messages/ChannelMessageTimeline.js'
 import { type UserRole, type ViewMode, type MessageAttachment, type ChatMessage, type PresenceUser, type DmUser } from './types.js'
 
 const SERVER_URL =
@@ -1092,211 +1091,28 @@ export default function App() {
                 </div>
               </div>
 
-              {dmMessages.map((message, index) => {
-                const isGroupedMessage = appearanceSettings.groupMessages && index > 0 && dmMessages[index - 1].fromId === message.fromId;
-                const isMine = message.fromId === myId
-                const showUnreadDivider = !isMine && !message.readAt && !dmMessages.some(previous =>
-                  previous.fromId !== myId && !previous.readAt &&
-                  dmMessages.indexOf(previous) < dmMessages.indexOf(message)
-                )
-                const sender = getProfile(message.fromId)
-
-                return (
-                  <Fragment key={message.id}>
-                    {showUnreadDivider && (
-                      <div className="unread-divider" ref={unreadDividerRef}><span>Новые сообщения</span></div>
-                    )}
-                  <article className={`message ${isGroupedMessage ? "message-grouped" : ""}`} data-message-id={message.id}>
-                    <AvatarImage serverUrl={SERVER_URL}
-                      url={sender?.avatarUrl}
-                      token={localStorage.getItem('spirit-token') || ''}
-                      fallback={sender?.name || message.fromName}
-                      className="avatar message-avatar"
-                    />
-
-                    <div className="message-body">
-                      <div className="message-meta">
-                        <b>{getProfile(message.fromId)?.name || message.fromName}</b>
-                        <time>{message.time}</time>
-                      </div>
-                      {message.replyTo && (
-                        <div style={{
-                          display: 'flex',
-                          alignItems: 'stretch',
-                          gap: 9,
-                          marginTop: 7,
-                          marginBottom: 8,
-                          padding: '8px 11px',
-                          background: 'linear-gradient(90deg, rgba(156,130,255,0.13), rgba(156,130,255,0.045))',
-                          border: '1px solid rgba(156,130,255,0.13)',
-                          borderLeft: '3px solid #9c82ff',
-                          borderRadius: '4px 9px 9px 4px'
-                        }}>
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ color: '#b9a7ff', fontSize: 11, fontWeight: 700, marginBottom: 3 }}>
-                              ↩ {message.replyTo.user}
-                            </div>
-                            <div style={{
-                              color: '#aaa0bd', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis',
-                              display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflowWrap: 'anywhere'
-                            }}>
-                              {message.replyTo.text}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {editingDmId === message.id ? (
-                        <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
-                          <input
-                            value={editDraft}
-                            onChange={e => setEditDraft(e.target.value)}
-                            maxLength={2000}
-                            autoFocus
-                            style={{
-                              flex: 1,
-                              minWidth: 0,
-                              background: '#211d30',
-                              color: '#eee9ff',
-                              border: '1px solid #9c82ff',
-                              borderRadius: 6,
-                              padding: 7
-                            }}
-                          />
-                          <button
-                            onClick={() => saveDmEdit(message)}
-                            style={{
-                              background: '#8b6cf0',
-                              color: '#ffffff',
-                              border: 'none',
-                              borderRadius: 7,
-                              padding: '7px 12px',
-                              cursor: 'pointer',
-                              fontSize: 12,
-                              fontWeight: 600,
-                              whiteSpace: 'nowrap'
-                            }}
-                          >
-                            Сохранить
-                          </button>
-                          <button
-                            onClick={() => setEditingDmId(null)}
-                            style={{
-                              background: '#302a43',
-                              color: '#eee9ff',
-                              border: '1px solid rgba(255,255,255,0.12)',
-                              borderRadius: 7,
-                              padding: '7px 12px',
-                              cursor: 'pointer',
-                              fontSize: 12,
-                              whiteSpace: 'nowrap'
-                            }}
-                          >
-                            Отмена
-                          </button>
-                        </div>
-                      ) : (
-                        <>
-                          {message.text && <p className={isEmojiOnly(message.text) ? 'message-emoji-only' : undefined}>{message.text}</p>}
-                          {renderAttachments(message.attachments)}
-                          {message.editedAt && (
-                            <small style={{ color: '#8e88a6', fontSize: 10 }}>
-                              изменено
-                            </small>
-                          )}
-                        </>
-                      )}
-
-                      <ReactionList
-                        reactions={message.reactions}
-                        myId={myId}
-                        onReact={emoji => void toggleDmReaction(message, emoji)}
-                      />
-                      
-                      {editingDmId !== message.id && (
-                        <div className="message-inline-actions">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReplyTo({ messageId: message.id, user: isMine ? (accountUsername || name) : message.fromName, text: message.text })
-                              setOpenMessageMenu(null)
-                            }}
-                            title="Ответить"
-                            style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '3px 6px', border: '1px solid transparent', borderRadius: 6, background: 'transparent', color: '#9188a8', cursor: 'pointer', fontSize: 10, fontWeight: 500, opacity: 0.78 }}
-                          >
-                            <span style={{ fontSize: 15 }}>↩</span>
-                            Ответить
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setOpenMessageMenu(prev =>
-                                prev === `dm:${message.id}` ? null : `dm:${message.id}`
-                              )
-                            }
-                            title="Действия с сообщением"
-                            style={{
-                              background: 'transparent',
-                              color: '#9188a8',
-                              border: '1px solid transparent',
-                              borderRadius: 6,
-                              padding: '1px 5px',
-                              cursor: 'pointer',
-                              fontSize: 16,
-                              lineHeight: 1.2,
-                              opacity: 0.72
-                            }}
-                          >
-                            ⋯
-                          </button>
-
-                          {openMessageMenu === `dm:${message.id}` && (
-                            <MessageContextMenu
-                              reactionEmojis={reactionEmojis}
-                              onReact={emoji => void toggleDmReaction(message, emoji)}
-                              onClose={() => setOpenMessageMenu(null)}
-                            >
-
-                              {isMine && (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      startEditDm(message)
-                                      setOpenMessageMenu(null)
-                                    }}
-                                    style={messageActionStyle}
-                                  >
-                                    Изменить
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      deleteDmMessage(message)
-                                      setOpenMessageMenu(null)
-                                    }}
-                                    style={messageActionStyle}
-                                  >
-                                    Удалить
-                                  </button>
-                                </>
-                              )}
-                            </MessageContextMenu>
-                          )}
-                        </div>
-                      )}
-
-                      {isMine && (
-                        <small style={{ color: '#9b91b8', fontSize: 10 }}>
-                          {message.readAt ? 'Прочитано' : 'Отправлено'}
-                        </small>
-                      )}
-                    </div>
-                  </article>
-                  </Fragment>
-                )
-              })}
+              <DirectMessageTimeline
+                messages={dmMessages}
+                myId={myId}
+                accountUsername={accountUsername}
+                name={name}
+                serverUrl={SERVER_URL}
+                appearanceSettings={appearanceSettings}
+                unreadDividerRef={unreadDividerRef}
+                getProfile={getProfile}
+                editingDmId={editingDmId}
+                editDraft={editDraft}
+                setEditDraft={setEditDraft}
+                setEditingDmId={setEditingDmId}
+                saveDmEdit={saveDmEdit}
+                renderAttachments={renderAttachments}
+                toggleDmReaction={toggleDmReaction}
+                setReplyTo={setReplyTo}
+                openMessageMenu={openMessageMenu}
+                setOpenMessageMenu={setOpenMessageMenu}
+                startEditDm={startEditDm}
+                deleteDmMessage={deleteDmMessage}
+              />
             </>
           ) : viewMode === 'dms' ? (
             <div className="channel-intro">
@@ -1322,179 +1138,28 @@ export default function App() {
                 </div>
               </div>
 
-              {messages.map((m, i) => {
-                const isGroupedMessage = appearanceSettings.groupMessages && i > 0 && Boolean(m.authorId) && messages[i - 1].authorId === m.authorId;
-                return (
-                <Fragment key={m.id || i}>
-                {m.id === unreadChannelMessageId && (
-                  <div className="unread-divider" ref={unreadDividerRef}><span>Новые сообщения</span></div>
-                )}
-                <article
-                  className={`message ${m.system ? 'system-message' : ''} ${isGroupedMessage ? 'message-grouped' : ''}`}
-                  data-message-id={m.id}
-                  key={m.id || i}
-                >
-                  <AvatarImage serverUrl={SERVER_URL}
-                    url={getProfile(m.authorId)?.avatarUrl}
-                    token={localStorage.getItem('spirit-token') || ''}
-                    fallback={getProfile(m.authorId)?.serverName || getProfile(m.authorId)?.name || m.user}
-                    className="avatar message-avatar"
-                  />
-
-                  <div className="message-body">
-                    {m.replyTo && (
-                    <div style={{
-                      marginBottom: 7,
-                      padding: '7px 10px',
-                      borderLeft: '3px solid #9c82ff',
-                      background: 'rgba(156,130,255,0.08)',
-                      borderRadius: 5,
-                      fontSize: 12
-                    }}>
-                      <b style={{ color: '#b9a7ff' }}>
-                        {m.replyTo.user}
-                      </b>
-                      <div style={{ color: '#aaa0bd', marginTop: 3 }}>
-                        {m.replyTo.text}
-                      </div>
-                    </div>
-                  )}
-                    <div className="message-meta">
-                      <b>{getProfile(m.authorId)?.serverName || getProfile(m.authorId)?.name || m.user}</b>
-                      {m.pinnedAt && <small className="message-pinned-label">📌 Закреплено</small>}
-                      <time>{m.time}</time>
-                    </div>
-
-                    {editingChannelId === m.id ? (
-                      <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
-                        <input
-                          value={editDraft}
-                          onChange={e => setEditDraft(e.target.value)}
-                          maxLength={2000}
-                          autoFocus
-                          style={{
-                            flex: 1,
-                            minWidth: 0,
-                            background: '#211d30',
-                            color: '#eee9ff',
-                            border: '1px solid #9c82ff',
-                            borderRadius: 6,
-                            padding: 7
-                          }}
-                        />
-                        <button type="button" onClick={() => saveChannelEdit(m.id)}>
-                          Сохранить
-                        </button>
-                        <button type="button" onClick={cancelEdit}>
-                          Отмена
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        {m.text && <p className={isEmojiOnly(m.text) ? 'message-emoji-only' : undefined}>{m.text}</p>}
-                        {renderAttachments(m.attachments)}
-                        {m.editedAt && (
-                          <small style={{ color: '#8e88a6', fontSize: 10 }}>
-                            изменено
-                          </small>
-                        )}
-                      </>
-                    )}
-
-                    {!m.system && (
-                      <ReactionList
-                        reactions={m.reactions}
-                        myId={myId}
-                        onReact={emoji => void toggleChannelReaction(m, emoji)}
-                      />
-                    )}
-
-                    {!m.system && editingChannelId !== m.id && (
-                      <div className="message-inline-actions">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReplyTo({ messageId: m.id, user: m.user, text: m.text })
-                            setOpenMessageMenu(null)
-                          }}
-                          title="Ответить"
-                          style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '3px 6px', border: '1px solid transparent', borderRadius: 6, background: 'transparent', color: '#9188a8', cursor: 'pointer', fontSize: 10, fontWeight: 500, opacity: 0.78 }}
-                        >
-                          <span style={{ fontSize: 15 }}>↩</span>
-                          Ответить
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOpenMessageMenu(prev =>
-                              prev === `channel:${m.id}` ? null : `channel:${m.id}`
-                            )
-                          }
-                          title="Действия с сообщением"
-                          style={{
-                            background: 'transparent',
-                            color: '#9188a8',
-                            border: '1px solid transparent',
-                            borderRadius: 6,
-                            padding: '1px 5px',
-                            cursor: 'pointer',
-                            fontSize: 16,
-                            lineHeight: 1.2,
-                            opacity: 0.72
-                          }}
-                        >
-                          ⋯
-                        </button>
-
-                        {openMessageMenu === `channel:${m.id}` && (
-                          <MessageContextMenu
-                            reactionEmojis={reactionEmojis}
-                            onReact={emoji => void toggleChannelReaction(m, emoji)}
-                            onClose={() => setOpenMessageMenu(null)}
-                          >
-
-                            <button
-                              type="button"
-                              onClick={() => void togglePinnedMessage(m)}
-                              style={messageActionStyle}
-                            >
-                              {m.pinnedAt ? 'Открепить сообщение' : 'Закрепить сообщение'}
-                            </button>
-
-                            {m.authorId === myId && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    startEditChannel(m)
-                                    setOpenMessageMenu(null)
-                                  }}
-                                  style={messageActionStyle}
-                                >
-                                  Изменить
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    deleteChannelMessage(m)
-                                    setOpenMessageMenu(null)
-                                  }}
-                                  style={messageActionStyle}
-                                >
-                                  Удалить
-                                </button>
-                              </>
-                            )}
-                          </MessageContextMenu>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </article>
-                </Fragment>
-                )
-              })}
+              <ChannelMessageTimeline
+                messages={messages}
+                unreadMessageId={unreadChannelMessageId}
+                myId={myId}
+                serverUrl={SERVER_URL}
+                appearanceSettings={appearanceSettings}
+                unreadDividerRef={unreadDividerRef}
+                getProfile={getProfile}
+                editingChannelId={editingChannelId}
+                editDraft={editDraft}
+                setEditDraft={setEditDraft}
+                saveChannelEdit={saveChannelEdit}
+                cancelEdit={cancelEdit}
+                renderAttachments={renderAttachments}
+                toggleChannelReaction={toggleChannelReaction}
+                setReplyTo={setReplyTo}
+                openMessageMenu={openMessageMenu}
+                setOpenMessageMenu={setOpenMessageMenu}
+                togglePinnedMessage={togglePinnedMessage}
+                startEditChannel={startEditChannel}
+                deleteChannelMessage={deleteChannelMessage}
+              />
             </>
           )}
         </section>
