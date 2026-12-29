@@ -18,7 +18,6 @@ import {
 
 import { palette, reactionEmojis, composerEmojis, messageActionStyle } from './utils/messageConfig.js'
 import { isEmojiOnly } from './utils/message.js'
-import { playNotificationSound } from './utils/notifications.js'
 import { searchGifsRequest, uploadMediaAttachment, fetchMediaBlob } from './services/media.js'
 import { searchMessagesRequest } from './services/search.js'
 import { loadAttachmentHistoryRequest } from './services/attachments.js'
@@ -30,7 +29,7 @@ import {
   editChannelMessageRequest, deleteChannelMessageRequest,
   toggleChannelReactionRequest, sendChannelMessage
 } from './features/messages/actions.js'
-import { type NotificationSettings, type PrivacySettings, type AppearanceSettings, type KeybindAction, type KeybindSettings, defaultKeybindSettings, formatKeybind, defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type ThemeMode, type ThemePreset, themePresets, type UserRole, type ViewMode, type MessageAttachment, type SavedGif, type ChannelSticker, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type ChannelHistory, type DmUser, type DirectMessage, type DmConversation, type AttachmentHistoryItem, type SearchResult } from './types.js'
+import { type NotificationSettings, type PrivacySettings, type AppearanceSettings, type KeybindAction, type KeybindSettings, defaultKeybindSettings, formatKeybind, defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type ThemeMode, type ThemePreset, themePresets, type UserRole, type ViewMode, type MessageAttachment, type SavedGif, type ChannelSticker, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type DmUser, type DirectMessage, type DmConversation, type AttachmentHistoryItem, type SearchResult } from './types.js'
 
 const SERVER_URL =
   import.meta.env.VITE_SERVER_URL ||
