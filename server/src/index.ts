@@ -34,6 +34,8 @@ import { saveUploadedFile, deleteStoredFile, getStoredFilePath, MAX_UPLOAD_SIZE 
 import { defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type Channel, type NotificationSettings, type PrivacySettings, type AppearanceSettings, type Account, type Reaction, type MessageReply, type ChatMessage, type DirectMessage, type Attachment, type MessageAttachment, type ChannelSticker, type Database } from './types.js'
 import { database, saveDatabase } from './storage/jsonDatabase.js'
 
+const ADMIN_EMAIL = 'admin@admin.com'
+
 const app = express()
 
 app.use(cors({ origin: true }))
