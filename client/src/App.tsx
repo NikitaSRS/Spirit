@@ -248,11 +248,10 @@ export default function App() {
     // При входе в чат показываем границу непрочитанного.
     // Новое сообщение в уже открытом чате отправляет вниз.
     if (contextChanged) {
-      const divider = unreadDividerRef.current
+      // Личные диалоги всегда открываем с последнего сообщения.
+      // Разделитель непрочитанного используем только в каналах.
+      const divider = viewMode === 'server' ? unreadDividerRef.current : null
       if (divider) {
-        // Прокручиваем ближайший scroll-контейнер непосредственно к
-        // разделителю. Ручная разница getBoundingClientRect могла давать
-        // неверную позицию при изменении высоты/раскладки сообщений.
         divider.scrollIntoView({ block: 'start', behavior: 'auto' })
       } else {
         container.scrollTop = container.scrollHeight
