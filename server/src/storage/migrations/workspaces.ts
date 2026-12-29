@@ -3,11 +3,15 @@ import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import type {
   Account,
+  Attachment,
   Channel,
+  ChannelSticker,
   ChannelCategory,
   Workspace,
   WorkspaceInvite,
-  WorkspaceMember
+  WorkspaceMember,
+  ChatMessage,
+  DirectMessage
 } from '../../types.js'
 
 export const LEGACY_WORKSPACE_ID = 'legacy-workspace'
@@ -21,6 +25,10 @@ type LegacyData = {
   workspaces?: Workspace[]
   workspaceMembers?: WorkspaceMember[]
   workspaceInvites?: WorkspaceInvite[]
+  messages?: ChatMessage[]
+  directMessages?: DirectMessage[]
+  attachments?: Attachment[]
+  stickers?: ChannelSticker[]
   [key: string]: unknown
 }
 
