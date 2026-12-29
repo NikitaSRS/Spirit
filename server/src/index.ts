@@ -21,18 +21,13 @@ import express, { Request } from 'express'
 import cors from 'cors'
 import { createServer } from 'node:http'
 import { Server } from 'socket.io'
-import {
-  randomUUID,
-  randomBytes,
-  scryptSync,
-  timingSafeEqual,
-  createHmac
-} from 'node:crypto'
+import { randomUUID, randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { saveUploadedFile, deleteStoredFile, getStoredFilePath, MAX_UPLOAD_SIZE } from './fileStorage.js'
 import { defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type Channel, type NotificationSettings, type PrivacySettings, type AppearanceSettings, type Account, type Reaction, type MessageReply, type ChatMessage, type DirectMessage, type Attachment, type MessageAttachment, type ChannelSticker, type Database } from './types.js'
 import { database, saveDatabase } from './storage/jsonDatabase.js'
+import { createToken, hashPassword, verifyToken } from './services/auth.js'
 
 const ADMIN_EMAIL = 'admin@admin.com'
 
@@ -80,64 +75,6 @@ const colors = [
   '#70a5f5'
 ]
 
-const SECRET =
-  process.env.SPIRIT_SECRET || 'change-this-secret-before-deployment'
-
-// ================================
-// АВТОРИЗАЦИЯ
-// ================================
-
-function hashPassword(password: string, salt: string) {
-  return scryptSync(password, salt, 64).toString('hex')
-}
-
-function createToken(userId: string) {
-  const payload = Buffer.from(JSON.stringify({
-    userId,
-    expires: Date.now() + 30 * 24 * 60 * 60 * 1000
-  })).toString('base64url')
-
-  const signature = createHmac('sha256', SECRET)
-    .update(payload)
-    .digest('base64url')
-
-  return `${payload}.${signature}`
-}
-
-function verifyToken(token: string): string | null {
-  try {
-    const [payload, signature] = token.split('.')
-
-    if (!payload || !signature) return null
-
-    const expected = createHmac('sha256', SECRET)
-      .update(payload)
-      .digest('base64url')
-
-    const a = Buffer.from(signature)
-    const b = Buffer.from(expected)
-
-    if (a.length !== b.length || !timingSafeEqual(a, b)) {
-      return null
-    }
-
-    const data = JSON.parse(
-      Buffer.from(payload, 'base64url').toString()
-    )
-
-    if (
-      typeof data.userId !== 'string' ||
-      typeof data.expires !== 'number' ||
-      data.expires < Date.now()
-    ) {
-      return null
-    }
-
-    return data.userId
-  } catch {
-    return null
-  }
-}
 
 function publicAccount(account: Account) {
   return {
