@@ -1,0 +1,110 @@
+.channel-category {
+  margin: 0 0 13px;
+}
+
+.channel-category-header {
+  min-height: 27px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 5px 0 8px;
+}
+
+.channel-category-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted, #958ba8);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .075em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.channel-category-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: .7;
+}
+
+.channel-category-actions button,
+.channel-category-delete {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--text-muted, #958ba8);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.channel-category-actions button:hover,
+.channel-category-delete:hover {
+  color: var(--text-primary, #f3efff);
+  background: var(--surface-hover, rgba(255,255,255,.08));
+}
+
+.channel-category-channel {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.channel-category-channel > .channel {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.channel-category-channel > .channel span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.channel-category-delete {
+  flex: 0 0 25px;
+  opacity: 0;
+}
+
+.channel-category-channel:hover .channel-category-delete,
+.channel-category-delete:focus-visible {
+  opacity: 1;
+}
+
+.channel-category-empty {
+  padding: 5px 9px 7px 25px;
+  color: var(--text-muted, #958ba8);
+  font-size: 11px;
+  opacity: .7;
+}
+
+.channel-list-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.channel-list-heading-actions button {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  color: var(--text-muted, #958ba8);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.channel-list-heading-actions button:hover {
+  color: var(--text-primary, #f3efff);
+  background: var(--surface-hover, rgba(255,255,255,.08));
+}
