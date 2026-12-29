@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { DmConversation, DmUser, DirectMessage } from '../../types.js'
 import {
   loadDmUsersRequest, loadDmConversationsRequest, loadUnreadMessagesRequest,
-  loadDirectMessagesRequest, markDirectMessagesReadRequest, sendDirectMessageRequest
+  loadDirectMessagesRequest, markDirectMessagesReadRequest
 } from './api.js'
 
 type UseDirectMessagesOptions = {
@@ -82,8 +82,8 @@ export function useDirectMessages({
   }
 
   async function openDm(user: DmUser) {
-    beforeOpen()
     stopTyping()
+    beforeOpen()
     setActiveDmUser(user)
     activeDmUserRef.current = user
     resetScrollContext()
