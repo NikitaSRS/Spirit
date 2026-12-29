@@ -30,6 +30,7 @@ import WorkspaceNavigation from './components/WorkspaceNavigation.js'
 import SearchModals from './components/SearchModals.js'
 import MessageHistoryView from './components/MessageHistoryView.js'
 import ConversationModals from './components/ConversationModals.js'
+import ChatWorkspace from './components/ChatWorkspace.js'
 import { type UserRole, type ViewMode, type MessageAttachment, type ChatMessage, type PresenceUser, type DmUser } from './types.js'
 
 const SERVER_URL =
@@ -873,262 +874,160 @@ export default function App() {
         setKeybinds={setKeybinds}
       />
 
-      {/* ЦЕНТРАЛЬНАЯ ОБЛАСТЬ */}
-      <main className="chat-area" onDragEnter={handleDragEnter} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleFileDrop}>
-        {isDragActive && <div className="file-drop-overlay" aria-live="polite"><div className="file-drop-message"><Paperclip size={25} /><b>Отпустите файлы, чтобы прикрепить</b><span>До 10 файлов на сообщение</span></div></div>}
-        <header className="topbar">
-          <div className="channel-heading">
-            <div className="hash-icon">
-              {viewMode === 'whatsNew' ? <Sparkles size={20} /> : isDmOpen ? <MessageCircle size={20} /> : <Hash size={20} />}
-            </div>
-
-            <div>
-              <b>{currentTitle}</b>
-              <small>
-                {isDmOpen
-                  ? isOtherTyping
-                    ? 'Печатает…'
-                    : activeDmUser?.presenceStatus === 'dnd'
-                      ? 'Не беспокоить'
-                      : activeDmUser?.presenceStatus === 'away'
-                        ? 'Отошёл'
-                        : activeDmUser?.online
-                          ? 'В сети'
-                          : 'Не в сети'
-                  : viewMode === 'dms'
-                    ? 'Твои личные переписки'
-                    : 'Место, где собираются свои'}
-              </small>
-            </div>
-          </div>
-
-          <div className="top-actions">
-            <span className={`connection ${connected ? 'online' : ''}`}>
-              <i />
-              {connected ? 'Сервер онлайн' : 'Нет соединения'}
-            </span>
-
-            {viewMode === 'server' && (
-              <>
-                <button className="icon-button" title="Закреплённые сообщения" onClick={() => setShowPinnedMessages(true)}>
-                  📌
-                </button>
-                <button className="icon-button" title="История вложений" onClick={() => void loadAttachmentHistory('channels')}>
-                  <Paperclip size={18} />
-                </button>
-                <button className="icon-button" title="Поиск по каналам" onClick={() => setShowGlobalSearch(true)}>
-                  <Search size={19} />
-                </button>
-              </>
-            )}
-            {isDmOpen && (
-              <button className="icon-button" title="История вложений диалога" onClick={() => void loadAttachmentHistory('dms')}>
-                <Paperclip size={18} />
-              </button>
-            )}
-            {isDmOpen && (
-              <button className="icon-button" title="Поиск в этом диалоге" onClick={() => { setDmSearchQuery(''); setDmSearchAuthor(''); setDmSearchDateFrom(''); setDmSearchDateTo(''); setDmSearchResults([]); setDmSearchError(''); setShowDmSearch(true) }}>
-                <Search size={19} />
-              </button>
-            )}
-
-            <button
-              className="icon-button"
-              onClick={() => setShowMembers(!showMembers)}
-              title="Участники"
-            >
-              <Users size={19} />
-            </button>
-
-            <button className="icon-button" title="Помощь">
-              <CircleHelp size={19} />
-            </button>
-          </div>
-        </header>
-
-        <MessageHistoryView
-          viewMode={viewMode}
-          isDmOpen={isDmOpen}
-          activeDmUser={activeDmUser}
-          channelName={channelName}
-          serverUrl={SERVER_URL}
-          messages={messages}
-          dmMessages={dmMessages}
-          unreadMessageId={unreadChannelMessageId}
-          myId={myId}
-          accountUsername={accountUsername}
-          name={name}
-          appearanceSettings={appearanceSettings}
-          messagesContainerRef={messagesContainerRef}
-          unreadDividerRef={unreadDividerRef}
-          getProfile={getProfile}
-          editingDmId={editingDmId}
-          editingChannelId={editingChannelId}
-          editDraft={editDraft}
-          setEditDraft={setEditDraft}
-          setEditingDmId={setEditingDmId}
-          saveDmEdit={saveDmEdit}
-          saveChannelEdit={saveChannelEdit}
-          cancelEdit={cancelEdit}
-          renderAttachments={renderAttachments}
-          toggleDmReaction={toggleDmReaction}
-          toggleChannelReaction={toggleChannelReaction}
-          setReplyTo={setReplyTo}
-          openMessageMenu={openMessageMenu}
-          setOpenMessageMenu={setOpenMessageMenu}
-          togglePinnedMessage={togglePinnedMessage}
-          startEditChannel={startEditChannel}
-          deleteChannelMessage={deleteChannelMessage}
-          startEditDm={startEditDm}
-          deleteDmMessage={deleteDmMessage}
-        />
-
-        {/* ПОЛЕ ВВОДА */}
-        <MessageComposer
-          viewMode={viewMode}
-          isDmOpen={isDmOpen}
-          activeDmUser={activeDmUser}
-          channelName={channelName}
-          serverUrl={SERVER_URL}
-          token={localStorage.getItem('spirit-token') || ''}
-          connected={connected}
-          draft={draft}
-          dmDraft={dmDraft}
-          setDmDraft={setDmDraft}
-          setDraft={setDraft}
-          onDmDraftChange={handleDmDraftChange}
-          onSendChannel={send}
-          onSendDm={sendDm}
-          pendingFiles={pendingFiles}
-          setPendingFiles={setPendingFiles}
-          uploadingFiles={uploadingFiles}
-          onUploadFiles={uploadSelectedFiles}
-          onAddChannelSticker={addChannelSticker}
-          fileInputRef={fileInputRef}
-          stickerInputRef={stickerInputRef}
-          composerInputRef={composerInputRef}
-          replyTo={replyTo}
-          setReplyTo={setReplyTo}
-          showEmojiPicker={showEmojiPicker}
-          setShowEmojiPicker={setShowEmojiPicker}
-          showGifPicker={showGifPicker}
-          setShowGifPicker={setShowGifPicker}
-          showStickerPicker={showStickerPicker}
-          setShowStickerPicker={setShowStickerPicker}
-          gifTab={gifTab}
-          setGifTab={setGifTab}
-          gifQuery={gifQuery}
-          setGifQuery={setGifQuery}
-          gifResults={gifResults}
-          gifLoading={gifLoading}
-          savedGifs={savedGifs}
-          savedGifsLoading={savedGifsLoading}
-          savingGiphyIds={savingGiphyIds}
-          onSearchGifs={searchGifs}
-          onLoadSavedGifs={loadSavedGifs}
-          onSelectGif={selectGif}
-          onToggleGifFavorite={toggleSearchGifFavorite}
-          onSelectSavedGif={selectSavedGif}
-          onRemoveSavedGif={removeSavedGif}
-          channelStickers={channelStickers}
-          stickersLoading={stickersLoading}
-          stickerUploading={stickerUploading}
-          onLoadStickers={() => loadChannelStickers(activeChannel)}
-          onSendSticker={sendChannelSticker}
-          onDeleteSticker={deleteChannelSticker}
-        />
-        <ConversationModals
-          showAttachmentHistory={showAttachmentHistory}
-          setShowAttachmentHistory={setShowAttachmentHistory}
-          attachmentHistoryScope={attachmentHistoryScope}
-          attachmentHistory={attachmentHistory}
-          attachmentHistoryLoading={attachmentHistoryLoading}
-          attachmentHistoryError={attachmentHistoryError}
-          loadAttachmentHistory={loadAttachmentHistory}
-          openHistoryAttachment={openHistoryAttachment}
-          showPinnedMessages={showPinnedMessages}
-          viewMode={viewMode}
-          messages={messages}
-          channelName={channelName}
-          onClosePinned={() => setShowPinnedMessages(false)}
-          onOpenPinned={openPinnedMessage}
-          imageViewer={imageViewer}
-          setImageViewer={setImageViewer}
-          downloadAttachment={downloadAttachment}
-          serverUrl={SERVER_URL}
-          token={localStorage.getItem('spirit-token') || ''}
-        />
-        <SearchModals
-          showGlobalSearch={showGlobalSearch}
-          setShowGlobalSearch={setShowGlobalSearch}
-          channels={channels}
-          users={users}
-          myId={myId}
-          globalSearchQuery={globalSearchQuery}
-          setGlobalSearchQuery={setGlobalSearchQuery}
-          globalSearchChannel={globalSearchChannel}
-          setGlobalSearchChannel={setGlobalSearchChannel}
-          globalSearchAuthor={globalSearchAuthor}
-          setGlobalSearchAuthor={setGlobalSearchAuthor}
-          globalSearchDateFrom={globalSearchDateFrom}
-          setGlobalSearchDateFrom={setGlobalSearchDateFrom}
-          globalSearchDateTo={globalSearchDateTo}
-          setGlobalSearchDateTo={setGlobalSearchDateTo}
-          globalSearchResults={globalSearchResults}
-          globalSearchLoading={globalSearchLoading}
-          globalSearchError={globalSearchError}
-          runGlobalSearch={runGlobalSearch}
-          openSearchResult={openSearchResult}
-          showDmSearch={showDmSearch}
-          setShowDmSearch={setShowDmSearch}
-          isDmOpen={isDmOpen}
-          activeDmUser={activeDmUser}
-          dmSearchQuery={dmSearchQuery}
-          setDmSearchQuery={setDmSearchQuery}
-          dmSearchAuthor={dmSearchAuthor}
-          setDmSearchAuthor={setDmSearchAuthor}
-          dmSearchDateFrom={dmSearchDateFrom}
-          setDmSearchDateFrom={setDmSearchDateFrom}
-          dmSearchDateTo={dmSearchDateTo}
-          setDmSearchDateTo={setDmSearchDateTo}
-          dmSearchResults={dmSearchResults}
-          dmSearchLoading={dmSearchLoading}
-          dmSearchError={dmSearchError}
-          runDmSearch={runDmSearch}
-          openDmSearchResult={openDmSearchResult}
-        />
-        {imageViewer && (
-          <ImageViewer
-            images={imageViewer.images}
-            index={imageViewer.index}
-            onClose={() => setImageViewer(null)}
-            onMove={direction => setImageViewer(current => current
-              ? { ...current, index: (current.index + direction + current.images.length) % current.images.length }
-              : null)}
-            onDownload={downloadAttachment}
-            serverUrl={SERVER_URL}
-            token={localStorage.getItem('spirit-token') || ''}
-          />
-        )}
-      </main>
-
-      <MembersPanel
-        showMembers={showMembers}
-        viewMode={viewMode}
-        dmUsers={dmUsers}
-        dmUsersLoading={dmUsersLoading}
-        dmUsersError={dmUsersError}
-        users={users}
-        presenceStatus={presenceStatus}
-        name={name}
-        role={role}
-        avatarUrl={avatarUrl}
-        customStatus={customStatus}
-        serverUrl={SERVER_URL}
-        token={localStorage.getItem('spirit-token') || ''}
-        onSelectUser={setSelectedUserCard}
-        onReloadUsers={loadDmUsers}
-      />
+      <ChatWorkspace {...{
+        SERVER_URL,
+        handleDragEnter,
+        handleDragOver,
+        handleDragLeave,
+        handleFileDrop,
+        isDragActive,
+        viewMode,
+        isDmOpen,
+        activeDmUser,
+        currentTitle,
+        isOtherTyping,
+        connected,
+        setShowPinnedMessages,
+        loadAttachmentHistory,
+        setShowGlobalSearch,
+        setDmSearchQuery,
+        setDmSearchAuthor,
+        setDmSearchDateFrom,
+        setDmSearchDateTo,
+        setDmSearchResults,
+        setDmSearchError,
+        setShowDmSearch,
+        showMembers,
+        setShowMembers,
+        channelName,
+        messages,
+        dmMessages,
+        unreadChannelMessageId,
+        myId,
+        accountUsername,
+        name,
+        appearanceSettings,
+        messagesContainerRef,
+        unreadDividerRef,
+        getProfile,
+        editingDmId,
+        editingChannelId,
+        editDraft,
+        setEditDraft,
+        setEditingDmId,
+        saveDmEdit,
+        saveChannelEdit,
+        cancelEdit,
+        renderAttachments,
+        toggleDmReaction,
+        toggleChannelReaction,
+        setReplyTo,
+        openMessageMenu,
+        setOpenMessageMenu,
+        togglePinnedMessage,
+        startEditChannel,
+        deleteChannelMessage,
+        startEditDm,
+        deleteDmMessage,
+        draft,
+        dmDraft,
+        setDmDraft,
+        setDraft,
+        handleDmDraftChange,
+        send,
+        sendDm,
+        pendingFiles,
+        setPendingFiles,
+        uploadingFiles,
+        uploadSelectedFiles,
+        addChannelSticker,
+        fileInputRef,
+        stickerInputRef,
+        composerInputRef,
+        replyTo,
+        showEmojiPicker,
+        setShowEmojiPicker,
+        showGifPicker,
+        setShowGifPicker,
+        showStickerPicker,
+        setShowStickerPicker,
+        gifTab,
+        setGifTab,
+        gifQuery,
+        setGifQuery,
+        gifResults,
+        gifLoading,
+        savedGifs,
+        savedGifsLoading,
+        savingGiphyIds,
+        searchGifs,
+        loadSavedGifs,
+        selectGif,
+        toggleSearchGifFavorite,
+        selectSavedGif,
+        removeSavedGif,
+        channelStickers,
+        stickersLoading,
+        stickerUploading,
+        loadChannelStickers,
+        sendChannelSticker,
+        deleteChannelSticker,
+        showAttachmentHistory,
+        setShowAttachmentHistory,
+        attachmentHistoryScope,
+        attachmentHistory,
+        attachmentHistoryLoading,
+        attachmentHistoryError,
+        openHistoryAttachment,
+        showPinnedMessages,
+        onClosePinned,
+        onOpenPinned,
+        imageViewer,
+        setImageViewer,
+        downloadAttachment,
+        showGlobalSearch,
+        channels,
+        users,
+        globalSearchQuery,
+        setGlobalSearchQuery,
+        globalSearchChannel,
+        setGlobalSearchChannel,
+        globalSearchAuthor,
+        setGlobalSearchAuthor,
+        globalSearchDateFrom,
+        setGlobalSearchDateFrom,
+        globalSearchDateTo,
+        setGlobalSearchDateTo,
+        globalSearchResults,
+        globalSearchLoading,
+        globalSearchError,
+        runGlobalSearch,
+        openSearchResult,
+        showDmSearch,
+        activeDmUser,
+        dmSearchQuery,
+        dmSearchAuthor,
+        dmSearchDateFrom,
+        dmSearchDateTo,
+        dmSearchResults,
+        dmSearchLoading,
+        dmSearchError,
+        runDmSearch,
+        openDmSearchResult,
+        selectedUserCard,
+        setSelectedUserCard,
+        openDm,
+        showMembers,
+        dmUsers,
+        dmUsersLoading,
+        dmUsersError,
+        users,
+        presenceStatus,
+        role,
+        avatarUrl,
+        customStatus,
+        loadDmUsers
+      }} />
     </div>
   )
 }
