@@ -1,6 +1,13 @@
 import { useRef, useState } from 'react'
-import type { Channel, UserRole } from '../../types.js'
-import { loadChannelsRequest, createChannelRequest, deleteChannelRequest } from './actions.js'
+import type { Channel, ChannelCategory, UserRole } from '../../types.js'
+import {
+  loadChannelsRequest,
+  createChannelRequest,
+  deleteChannelRequest,
+  createChannelCategoryRequest,
+  renameChannelCategoryRequest,
+  deleteChannelCategoryRequest
+} from './actions.js'
 
 type UseChannelsOptions = {
   serverUrl: string
@@ -13,6 +20,7 @@ export function useChannels({
   serverUrl, role, onChannelCreated, onChannelDeleted
 }: UseChannelsOptions) {
   const [channels, setChannels] = useState<Channel[]>([])
+  const [categories, setCategories] = useState<ChannelCategory[]>([])
   const [activeChannel, setActiveChannel] = useState('general')
   const [channelsLoading, setChannelsLoading] = useState(true)
   const [channelsError, setChannelsError] = useState('')
@@ -26,14 +34,15 @@ export function useChannels({
     setChannelsLoading(true)
     setChannelsError('')
     try {
-      const loadedChannels = await loadChannelsRequest(serverUrl, token)
-      setChannels(loadedChannels)
+      const loaded = await loadChannelsRequest(serverUrl, token)
+      setChannels(loaded.channels)
+      setCategories(loaded.categories)
 
       if (
-        loadedChannels.length > 0 &&
-        !loadedChannels.some(channel => channel.id === activeChannelRef.current)
+        loaded.channels.length > 0 &&
+        !loaded.channels.some(channel => channel.id === activeChannelRef.current)
       ) {
-        setActiveChannel(loadedChannels[0].id)
+        setActiveChannel(loaded.channels[0].id)
       }
     } catch (error) {
       console.error('Ошибка загрузки каналов:', error)
@@ -71,19 +80,84 @@ export function useChannels({
       setChannels(updatedChannels)
 
       const wasActive = activeChannelRef.current === channel.id
-      if (wasActive) {
-        if (updatedChannels.length > 0) setActiveChannel(updatedChannels[0].id)
-      }
+      if (wasActive && updatedChannels.length > 0) setActiveChannel(updatedChannels[0].id)
       onChannelDeleted(channel.id, updatedChannels, wasActive)
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Ошибка удаления канала')
     }
   }
 
+  async function createCategory() {
+    if (role !== 'admin') return
+    const name = window.prompt('Название новой категории:')
+    if (!name?.trim()) return
+
+    const token = localStorage.getItem('spirit-token')
+    try {
+      const updated = await createChannelCategoryRequest(serverUrl, token || '', name.trim())
+      setCategories(updated)
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Не удалось создать категорию')
+    }
+  }
+
+  async function renameCategory(category: ChannelCategory) {
+    if (role !== 'admin') return
+    const name = window.prompt('Новое название категории:', category.name)
+    if (!name?.trim() || name.trim() === category.name) return
+
+    const token = localStorage.getItem('spirit-token')
+    try {
+      const updated = await renameChannelCategoryRequest(serverUrl, token || '', category.id, name.trim())
+      setCategories(updated)
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Не удалось переименовать категорию')
+    }
+  }
+
+  async function deleteCategory(category: ChannelCategory) {
+    if (role !== 'admin') return
+
+    const affectedChannels = channels.filter(channel => channel.categoryId === category.id)
+    const otherCategories = categories.filter(item => item.id !== category.id)
+    let moveToCategoryId: string | null = null
+
+    if (affectedChannels.length > 0) {
+      const choices = otherCategories.map((item, index) => `${index + 1} — ${item.name}`)
+      const answer = window.prompt(
+        `В категории «${category.name}» находятся каналы: ${affectedChannels.map(item => `#${item.name}`).join(', ')}.\n\nКуда перенести каналы?\n0 — Без категории\n${choices.join('\n')}`,
+        '0'
+      )
+      if (answer === null) return
+
+      const selected = Number(answer)
+      if (!Number.isInteger(selected) || selected < 0 || selected > otherCategories.length) {
+        window.alert('Укажи номер категории из списка.')
+        return
+      }
+      moveToCategoryId = selected === 0 ? null : otherCategories[selected - 1].id
+    } else if (!window.confirm(`Удалить пустую категорию «${category.name}»?`)) {
+      return
+    }
+
+    const token = localStorage.getItem('spirit-token')
+    try {
+      const result = await deleteChannelCategoryRequest(
+        serverUrl, token || '', category.id, moveToCategoryId
+      )
+      setCategories(result.categories)
+      setChannels(result.channels)
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Не удалось удалить категорию')
+    }
+  }
+
   return {
     channels, setChannels,
+    categories, setCategories,
     activeChannel, setActiveChannel, activeChannelRef,
     channelsLoading, channelsError,
-    loadChannels, createChannel, deleteChannel
+    loadChannels, createChannel, deleteChannel,
+    createCategory, renameCategory, deleteCategory
   }
 }
