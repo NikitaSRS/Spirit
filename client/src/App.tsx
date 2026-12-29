@@ -21,6 +21,7 @@ import { isEmojiOnly } from './utils/message.js'
 import { useMessageSearch } from './features/search/useMessageSearch.js'
 import { useAttachments } from './features/attachments/useAttachments.js'
 import { useAuth, type AuthUser } from './features/auth/useAuth.js'
+import AuthScreen from './features/auth/AuthScreen.js'
 import { loadChannelsRequest, createChannelRequest, deleteChannelRequest } from './features/channels/actions.js'
 import { loadDmUsersRequest, loadDmConversationsRequest, loadUnreadMessagesRequest, loadDirectMessagesRequest, markDirectMessagesReadRequest, sendDirectMessageRequest, editDirectMessageRequest, deleteDirectMessageRequest, toggleDirectMessageReactionRequest } from './features/dms/api.js'
 import { registerDirectMessageSocketHandlers } from './features/dms/socket.js'
@@ -1199,97 +1200,19 @@ function send(e: FormEvent) {
 
   if (!name) {
     return (
-      <main className="welcome">
-        <div className="welcome-card">
-          <img className="brand-mascot brand-mascot-large" src="/spirit-mascot.svg" alt="Маскот Spirit" />
-          <div className="eyebrow">PRIVATE COMMUNITY</div>
-
-          <h1>
-            Найди своё <span>пространство.</span>
-          </h1>
-
-          <p>
-            Spirit — маленькое закрытое место для большой компании.
-          </p>
-
-          <div className="auth-switch">
-            <button
-              type="button"
-              className={authMode === 'login' ? 'auth-tab active' : 'auth-tab'}
-              onClick={() => {
-                setAuthMode('login')
-                setAuthError('')
-              }}
-            >
-              Вход
-            </button>
-
-            <button
-              type="button"
-              className={authMode === 'register' ? 'auth-tab active' : 'auth-tab'}
-              onClick={() => {
-                setAuthMode('register')
-                setAuthError('')
-              }}
-            >
-              Регистрация
-            </button>
-          </div>
-
-          <form onSubmit={enter} className="join-form">
-            {authMode === 'register' && (
-              <>
-                <label htmlFor="nickname">Имя аккаунта</label>
-                <input
-                  id="nickname"
-                  value={draftName}
-                  onChange={e => setDraftName(e.target.value)}
-                  placeholder="Твоё постоянное имя"
-                  maxLength={24}
-                  minLength={2}
-                  required
-                />
-              </>
-            )}
-
-            <label htmlFor="email">Email</label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="example@mail.com"
-              required
-            />
-
-            <label htmlFor="password">Пароль</label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="Минимум 8 символов"
-              minLength={8}
-              maxLength={128}
-              required
-            />
-
-            {authError && <div className="auth-error">{authError}</div>}
-
-            <button className="primary wide" type="submit" disabled={authLoading}>
-              {authLoading
-                ? 'Подождите...'
-                : authMode === 'login'
-                  ? 'Войти в Spirit →'
-                  : 'Создать аккаунт →'}
-            </button>
-          </form>
-
-          <small>Твоё пространство. Твои люди. Твой Spirit.</small>
-        </div>
-
-        <div className="welcome-glow" />
-      </main>
+      <AuthScreen
+        authMode={authMode}
+        onModeChange={mode => { setAuthMode(mode); setAuthError('') }}
+        authError={authError}
+        authLoading={authLoading}
+        onSubmit={enter}
+        draftName={draftName}
+        onDraftNameChange={setDraftName}
+        email={email}
+        onEmailChange={setEmail}
+        password={password}
+        onPasswordChange={setPassword}
+      />
     )
   }
 
