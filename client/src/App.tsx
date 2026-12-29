@@ -33,7 +33,6 @@ import { useChannels } from './features/channels/useChannels.js'
 import { useDirectMessages } from './features/dms/useDirectMessages.js'
 import { useSpiritSocket } from './features/realtime/useSpiritSocket.js'
 import { useMessageActions } from './features/messages/useMessageActions.js'
-import {
 import { type UserRole, type ViewMode, type MessageAttachment, type ChatMessage, type PresenceUser, type DmUser } from './types.js'
 
 const SERVER_URL =
