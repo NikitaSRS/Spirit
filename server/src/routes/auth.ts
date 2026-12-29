@@ -3,6 +3,7 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { Account, Database } from '../types.js'
 import { createToken, hashPassword } from '../services/auth.js'
 import { publicAccount } from '../services/profile.js'
+import { claimUnownedLegacyWorkspace } from '../services/workspaces.js'
 
 type AuthRouterOptions = {
   database: Database
@@ -23,7 +24,7 @@ export function createAuthRouter({ database, saveDatabase }: AuthRouterOptions) 
       return res.status(400).json({ error: 'Никнейм должен содержать минимум 2 символа' })
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
       return res.status(400).json({ error: 'Укажи корректный email' })
     }
 
@@ -50,6 +51,7 @@ export function createAuthRouter({ database, saveDatabase }: AuthRouterOptions) 
     }
 
     database.accounts.push(account)
+    claimUnownedLegacyWorkspace(database, account)
     saveDatabase()
 
     res.status(201).json({
