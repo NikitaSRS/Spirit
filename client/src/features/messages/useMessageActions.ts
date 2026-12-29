@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type Dispatch, type FormEvent, type SetStateAction } from 'react'
 import type { Socket } from 'socket.io-client'
 import type { ChatMessage, DirectMessage, MessageAttachment, MessageReply, DmUser } from '../../types.js'
 import {
@@ -19,14 +19,13 @@ type Options = {
   connected: boolean
   dmDraft: string
   setDmDraft: (value: string) => void
-  dmMessages: DirectMessage[]
-  setDmMessages: React.Dispatch<React.SetStateAction<DirectMessage[]>>
+  setDmMessages: Dispatch<SetStateAction<DirectMessage[]>>
   addDmMessage: (message: DirectMessage) => void
   refreshDmData: () => void
   stopDmTyping: (targetId?: string) => void
   pendingFiles: MessageAttachment[]
-  setPendingFiles: React.Dispatch<React.SetStateAction<MessageAttachment[]>>
-  setMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>
+  setPendingFiles: Dispatch<SetStateAction<MessageAttachment[]>>
+  setMessages: Dispatch<SetStateAction<ChatMessage[]>>
 }
 
 export function useMessageActions(options: Options) {
