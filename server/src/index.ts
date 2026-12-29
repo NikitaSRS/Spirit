@@ -24,7 +24,7 @@ import { Server } from 'socket.io'
 import { randomUUID, randomBytes, timingSafeEqual } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { type Channel, type Account, type Reaction, type MessageReply, type ChatMessage, type DirectMessage, type MessageAttachment, type Database } from './types.js'
+import type { Account } from './types.js'
 import { database, saveDatabase } from './storage/jsonDatabase.js'
 import { createAuthAccess } from './middleware/auth.js'
 import { createAttachmentService } from './services/attachments.js'
@@ -271,11 +271,6 @@ app.post('/api/login', (req, res) => {
     user: publicAccount(account)
   })
 })
-
-// ================================
-// ================================
-// API КАНАЛОВ
-// ================================
 
 const port = Number(process.env.PORT || 3001)
 
