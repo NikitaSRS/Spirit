@@ -11,7 +11,7 @@
 ## Текущий прогресс
 
 - `client/src/features/messages/useMessageActions.ts` владеет состоянием черновика канала, редактирования, ответа, emoji-picker и контекстного меню сообщений; также содержит отправку сообщений и операции редактирования, удаления и реакций для каналов и ЛС. `App.tsx` передаёт зависимости и использует готовые callbacks.
-- Перенос message actions/state сократил `App.tsx` с 2 041 до 1 895 строк (минус 146 строк). Отображение ленты сообщений и composer UI пока остаются в корневом компоненте и являются следующими крупными кандидатами на выделение.
+- Перенос message actions/state сократил `App.tsx` с 2 041 до 1 900 строк (минус 141 строка на этом этапе). Затем отображение лент каналов и ЛС вынесено в `features/messages/ChannelMessageTimeline.tsx` и `features/messages/DirectMessageTimeline.tsx`; текущий `App.tsx` — около 1 565 строк. Компоненты отвечают за рендер сообщений, ответы, редактирование, реакции, контекстные действия и разделители непрочитанного.
 
 - `client/src/types.ts` содержит общие клиентские типы и настройки.
 - `client/src/utils/message.ts` и `client/src/utils/notifications.ts` содержат независимые вспомогательные функции.
@@ -21,6 +21,7 @@
 - `client/src/components/GifPicker.tsx` и `client/src/components/StickerPicker.tsx` содержат интерфейсы поиска/избранного GIF и коллекции стикеров.
 - `client/src/components/ReactionList.tsx` содержит отображение сгруппированных реакций и обработку нажатия; компонент подключён к сообщениям каналов и личных сообщений.
 - `client/src/components/MessageContextMenu.tsx` содержит общую оболочку контекстного меню и панель быстрых реакций.
+- `client/src/features/messages/ChannelMessageTimeline.tsx` и `DirectMessageTimeline.tsx` содержат отдельные ленты сообщений канала и личного диалога; callbacks и данные передаются из `App.tsx`, протоколы и бизнес-логика не дублируются.
 - `client/src/utils/messageConfig.ts` хранит переиспользуемые палитру, наборы эмодзи и стиль действий сообщений.
 - `client/src/services/search.ts` отвечает за HTTP-запросы поиска сообщений в каналах и личных диалогах.
 - `client/src/services/attachments.ts` загружает историю файлов и изображений для каналов и личных диалогов.
@@ -147,6 +148,7 @@ server/src/
 - `client/src/features/dms/useDirectMessages.ts` владеет состоянием пользователей, активного диалога, истории, непрочитанных счётчиков и последних переписок, а также загрузкой истории и отметкой прочтения.
 - `client/src/components/DirectMessagesSidebar.tsx` содержит UI поиска участников и списка последних диалогов.
 - `App.tsx` соединяет hook с Socket.IO, поиском, вложениями и отправкой сообщений; протоколы API и Socket.IO не менялись.
+- Отображение сообщений вынесено в `ChannelMessageTimeline.tsx` и `DirectMessageTimeline.tsx`; компоненты получают сообщения и обработчики через props.
 - Канальные HTTP-операции остаются в `client/src/features/messages/actions.ts`.
 
 ### Каналы — realtime-обработчики
