@@ -1,6 +1,7 @@
 import { DragEvent, FormEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { io, Socket } from 'socket.io-client'
 import AvatarImage from './components/AvatarImage.js'
+import UserCard from './components/UserCard.js'
 import AttachmentImage from './components/AttachmentImage.js'
 import ImageViewer from './components/ImageViewer.js'
 import StickerPicker from './components/StickerPicker.js'
@@ -2679,19 +2680,13 @@ function send(e: FormEvent) {
       </aside>
 
       {selectedUserCard && (
-        <div className="user-card-backdrop" role="dialog" aria-modal="true" aria-label="Карточка пользователя" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedUserCard(null) }}>
-          <section className="user-card-modal">
-            <button type="button" className="icon-button user-card-close" onClick={() => setSelectedUserCard(null)} aria-label="Закрыть">×</button>
-            <AvatarImage serverUrl={SERVER_URL} url={selectedUserCard.avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={selectedUserCard.name} className="avatar user-card-avatar" />
-            <h2>{selectedUserCard.serverName || selectedUserCard.name}</h2>
-            <p className="user-card-username">Имя аккаунта: {selectedUserCard.name}</p>
-            <div className="user-card-presence"><i className={`avatar-presence-dot ${selectedUserCard.presenceStatus || (selectedUserCard.online ? 'online' : 'invisible')}`} />{selectedUserCard.presenceStatus === 'dnd' ? 'Не беспокоить' : selectedUserCard.presenceStatus === 'away' ? 'Отошёл' : selectedUserCard.online ? 'В сети' : 'Не в сети'}</div>
-            {selectedUserCard.customStatus && <div className="user-card-section"><small>СТАТУС</small><p>{selectedUserCard.customStatus}</p></div>}
-            {selectedUserCard.bio && <div className="user-card-section"><small>О СЕБЕ</small><p>{selectedUserCard.bio}</p></div>}
-            <div className="user-card-role">{selectedUserCard.role === 'admin' ? '★ Администратор' : 'Участник'}</div>
-            <button type="button" className="primary user-card-message" onClick={() => { const user = selectedUserCard; setSelectedUserCard(null); void openDm(user) }}>Написать в ЛС</button>
-          </section>
-        </div>
+        <UserCard
+          user={selectedUserCard}
+          serverUrl={SERVER_URL}
+          token={localStorage.getItem('spirit-token') || ''}
+          onClose={() => setSelectedUserCard(null)}
+          onMessage={user => { setSelectedUserCard(null); void openDm(user) }}
+        />
       )}
 
       {showProfileSettings && (
