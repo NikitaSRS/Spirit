@@ -1,5 +1,4 @@
 import { Hash, Paperclip, Search, Users, Sparkles, MessageCircle, CircleHelp } from 'lucide-react'
-import ImageViewer from './ImageViewer.js'
 import MessageHistoryView from './MessageHistoryView.js'
 import MessageComposer from './MessageComposer.js'
 import ConversationModals from './ConversationModals.js'
@@ -388,19 +387,7 @@ export default function ChatWorkspace(props: Record<string, any>) {
           runDmSearch={runDmSearch}
           openDmSearchResult={openDmSearchResult}
         />
-        {imageViewer && (
-          <ImageViewer
-            images={imageViewer.images}
-            index={imageViewer.index}
-            onClose={() => setImageViewer(null)}
-            onMove={direction => setImageViewer(current => current
-              ? { ...current, index: (current.index + direction + current.images.length) % current.images.length }
-              : null)}
-            onDownload={downloadAttachment}
-            serverUrl={SERVER_URL}
-            token={localStorage.getItem('spirit-token') || ''}
-          />
-        )}
+
       </main>
 
       <MembersPanel
