@@ -95,9 +95,7 @@ function loadDatabase(): Database {
         order: Number.isFinite(category.order) ? category.order : index
       }))
 
-    const normalizedCategories: ChannelCategory[] = categories.length > 0
-      ? categories
-      : createDefaultCategories()
+    const normalizedCategories: ChannelCategory[] = categories
 
     const validCategoryIds = normalizedCategories.map(category => category.id)
     const storedChannels: Channel[] =
