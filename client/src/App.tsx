@@ -5,6 +5,7 @@ import AttachmentImage from './components/AttachmentImage.js'
 import ImageViewer from './components/ImageViewer.js'
 import StickerPicker from './components/StickerPicker.js'
 import ReactionList from './components/ReactionList.js'
+import MessageContextMenu from './components/MessageContextMenu.js'
 import GifPicker from './components/GifPicker.js'
 import {
   Hash, Volume2, Plus, Settings, Headphones, Send,
@@ -3183,23 +3184,11 @@ function send(e: FormEvent) {
                           </button>
 
                           {openMessageMenu === `dm:${message.id}` && (
-                            <div className="message-context-menu">
-                              <div className="message-reaction-row">
-                                {reactionEmojis.map(emoji => (
-                                  <button
-                                    key={emoji}
-                                    type="button"
-                                    title={`Поставить ${emoji}`}
-                                    onClick={() => {
-                                      toggleDmReaction(message, emoji)
-                                      setOpenMessageMenu(null)
-                                    }}
-                                    className="message-reaction-button"
-                                  >
-                                    {emoji}
-                                  </button>
-                                ))}
-                              </div>
+                            <MessageContextMenu
+                              reactionEmojis={reactionEmojis}
+                              onReact={emoji => void toggleDmReaction(message, emoji)}
+                              onClose={() => setOpenMessageMenu(null)}
+                            >
 
                               {isMine && (
                                 <>
@@ -3226,7 +3215,7 @@ function send(e: FormEvent) {
                                   </button>
                                 </>
                               )}
-                            </div>
+                            </MessageContextMenu>
                           )}
                         </div>
                       )}
@@ -3391,23 +3380,11 @@ function send(e: FormEvent) {
                         </button>
 
                         {openMessageMenu === `channel:${m.id}` && (
-                          <div className="message-context-menu">
-                            <div className="message-reaction-row">
-                              {reactionEmojis.map(emoji => (
-                                <button
-                                  key={emoji}
-                                  type="button"
-                                  title={`Поставить ${emoji}`}
-                                  onClick={() => {
-                                    toggleChannelReaction(m, emoji)
-                                    setOpenMessageMenu(null)
-                                  }}
-                                  className="message-reaction-button"
-                                >
-                                  {emoji}
-                                </button>
-                              ))}
-                            </div>
+                          <MessageContextMenu
+                            reactionEmojis={reactionEmojis}
+                            onReact={emoji => void toggleChannelReaction(m, emoji)}
+                            onClose={() => setOpenMessageMenu(null)}
+                          >
 
                             <button
                               type="button"
@@ -3442,7 +3419,7 @@ function send(e: FormEvent) {
                                 </button>
                               </>
                             )}
-                          </div>
+                          </MessageContextMenu>
                         )}
                       </div>
                     )}
