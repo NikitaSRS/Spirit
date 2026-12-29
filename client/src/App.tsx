@@ -1787,8 +1787,6 @@ function send(e: FormEvent) {
   // =================================
   // SPIRIT 1.0 — РЕДАКТИРОВАНИЕ
   // =================================
-  // SPIRIT 1.0 — РЕДАКТИРОВАНИЕ
-  // =================================
 
   function startEditChannel(message: ChatMessage) {
     if (message.authorId !== myId) return
@@ -1843,8 +1841,6 @@ function send(e: FormEvent) {
   // =================================
   // SPIRIT 1.0 — УДАЛЕНИЕ
   // =================================
-  // SPIRIT 1.0 — УДАЛЕНИЕ
-  // =================================
 
   async function deleteChannelMessage(message: ChatMessage) {
     if (message.authorId !== myId || !window.confirm('Удалить это сообщение?')) return
@@ -1875,8 +1871,6 @@ function send(e: FormEvent) {
   // =================================
   // SPIRIT 1.0 — РЕАКЦИИ
   // =================================
-  // SPIRIT 1.0 — РЕАКЦИИ
-  // =================================
 
   async function toggleChannelReaction(message: ChatMessage, emoji: string) {
     const token = localStorage.getItem('spirit-token')
@@ -1902,8 +1896,6 @@ function send(e: FormEvent) {
     }
   }
 
-  // =================================
-  // ВЫХОД
   // =================================
   // ВЫХОД
   // =================================
