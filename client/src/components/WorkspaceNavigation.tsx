@@ -4,6 +4,8 @@ import DirectMessagesSidebar from './DirectMessagesSidebar.js'
 import ProfileBar from './ProfileBar.js'
 import type { Channel, DmConversation, DmUser, UserRole, ViewMode } from '../types.js'
 
+type PresenceStatus = NonNullable<DmUser['presenceStatus']>
+
 type WorkspaceNavigationProps = {
   viewMode: ViewMode
   unreadCount: boolean
@@ -43,7 +45,7 @@ type WorkspaceNavigationProps = {
   onRetryDmConversations: () => void
   avatarUrl?: string
   name: string
-  presenceStatus?: DmUser['presenceStatus']
+  presenceStatus: PresenceStatus
   connected: boolean
   presenceMenuOpen: boolean
   onTogglePresenceMenu: () => void
