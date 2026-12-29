@@ -29,6 +29,7 @@ const SERVER_URL =
 
 export default function App() {
   const [socket, setSocket] = useState<Socket | null>(null)
+  const [isOtherTyping, setIsOtherTyping] = useState(false)
   const stopDmTypingRef = useRef<(targetId?: string | null) => void>(() => {})
   function stopDmTyping(targetId?: string | null) {
     stopDmTypingRef.current(targetId)
@@ -208,7 +209,7 @@ export default function App() {
     messagesContainerRef, unreadDividerRef, lastScrollContextRef, lastVisibleMessageIdsRef,
     pendingChannelSearchId, setPendingChannelSearchId,
     setMessages, setLoadedChannel, setPendingFiles, setReplyTo, setOpenMessageMenu,
-    stopDmTyping, setIsOtherTyping, setDmDraft, cancelEdit, setShowNewMessage, setDmSearch,
+    stopDmTyping, setDmDraft, cancelEdit, setShowNewMessage, setDmSearch,
     setShowDmSearch, setShowGlobalSearch, refreshDmData,
     myId, accountUsername, name, avatarUrl, dmUsers, users, dmSearch,
     showProfileSettings, setShowProfileSettings, showGlobalSearch, showPinnedMessages, setShowPinnedMessages,
@@ -228,6 +229,7 @@ export default function App() {
     setSocket,
     connected,
     setConnected,
+    setIsOtherTyping,
     setName,
     loadChannels,
     refreshDmData,
@@ -249,7 +251,7 @@ export default function App() {
       addDmMessage, refreshDmData, setDmMessages, setUnread
     }
   })
-  const { isOtherTyping, setIsOtherTyping, dmNotification, setDmNotification, handleDmDraftChange, resetRuntime } = runtime
+  const { dmNotification, setDmNotification, handleDmDraftChange, resetRuntime } = runtime
 
   // =================================
   // ЗАГРУЗКА ДАННЫХ
