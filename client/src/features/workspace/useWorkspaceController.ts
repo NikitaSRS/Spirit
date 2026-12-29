@@ -109,7 +109,7 @@ export function useWorkspaceController(options: Options) {
     if (viewMode === 'server' && loadedChannel !== activeChannel) return
     if (viewMode === 'dms' && activeDmUser && loadedDmUserId !== activeDmUser.id) return
 
-    const visibleMessages: ChatMessage[] = viewMode === 'dms' ? dmMessages : messages
+    const visibleMessages = viewMode === 'dms' ? dmMessages : messages
     const visibleMessageIds = visibleMessages.map(message => message.id)
     const scrollContext = [viewMode, activeChannel, activeDmUser?.id || '', unreadChannelMessageId || ''].join(':')
     const contextChanged = lastScrollContextRef.current !== scrollContext
