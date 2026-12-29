@@ -32,6 +32,7 @@ import DirectMessageTimeline from './features/messages/DirectMessageTimeline.js'
 import ChannelMessageTimeline from './features/messages/ChannelMessageTimeline.js'
 import MessageComposer from './components/MessageComposer.js'
 import WorkspaceNavigation from './components/WorkspaceNavigation.js'
+import SearchModals from './components/SearchModals.js'
 import { type UserRole, type ViewMode, type MessageAttachment, type ChatMessage, type PresenceUser, type DmUser } from './types.js'
 
 const SERVER_URL =
@@ -1151,90 +1152,45 @@ export default function App() {
             onOpen={openPinnedMessage}
           />
         )}
-        {showGlobalSearch && (
-          <div className="search-modal-backdrop" role="dialog" aria-modal="true" aria-label="Поиск по сообщениям" onMouseDown={event => { if (event.target === event.currentTarget) setShowGlobalSearch(false) }}>
-            <section className="search-modal">
-              <div className="search-modal-header">
-                <div><b>Поиск по каналам</b><small>Общая история сообщений сервера</small></div>
-                <button type="button" className="icon-button" onClick={() => setShowGlobalSearch(false)} title="Закрыть"><X size={18} /></button>
-              </div>
-              <form className="global-search-form" onSubmit={event => { event.preventDefault(); void runGlobalSearch() }}>
-                <Search size={18} />
-                <input autoFocus value={globalSearchQuery} onChange={event => setGlobalSearchQuery(event.target.value)} placeholder="Что будем искать?" maxLength={100} />
-                <button type="submit" disabled={globalSearchLoading || globalSearchQuery.trim().length < 2}>{globalSearchLoading ? 'Ищем…' : 'Найти'}</button>
-              </form>
-              <div className="search-filters">
-                <label>Канал
-                  <select value={globalSearchChannel} onChange={event => setGlobalSearchChannel(event.target.value)}>
-                    <option value="">Все каналы</option>
-                    {channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
-                  </select>
-                </label>
-                <label>Автор
-                  <select value={globalSearchAuthor} onChange={event => setGlobalSearchAuthor(event.target.value)}>
-                    <option value="">Все авторы</option>
-                    <option value={myId}>Мои сообщения</option>
-                    {users.filter(user => user.id !== myId).map(user => <option key={user.id} value={user.id}>{user.name}</option>)}
-                  </select>
-                </label>
-                <label>С даты<input type="date" value={globalSearchDateFrom} onChange={event => setGlobalSearchDateFrom(event.target.value)} /></label>
-                <label>По дату<input type="date" value={globalSearchDateTo} onChange={event => setGlobalSearchDateTo(event.target.value)} /></label>
-                <button type="button" className="search-filter-reset" onClick={() => { setGlobalSearchChannel(''); setGlobalSearchAuthor(''); setGlobalSearchDateFrom(''); setGlobalSearchDateTo(''); }}>Сбросить</button>
-              </div>
-              {globalSearchError && <p className="search-feedback error">{globalSearchError}</p>}
-              {!globalSearchError && globalSearchResults.length === 0 && !globalSearchLoading && <p className="search-feedback">Введи запрос и нажми «Найти».</p>}
-              <div className="search-results">
-                {globalSearchResults.map(result => (
-                  <button type="button" className="search-result" key={result.type + '-' + result.message.id} onClick={() => openSearchResult(result)}>
-                    <span className="search-result-meta">{result.type === 'channel' ? '#' + (result.channel?.name || result.message.channel || 'канал') : 'Личное сообщение · ' + (result.user?.name || 'пользователь')}</span>
-                    <span className="search-result-text">{result.message.text || 'Вложение'}</span>
-                    <span className="search-result-time">{result.message.time}</span>
-                  </button>
-                ))}
-              </div>
-              {globalSearchResults.length > 0 && <div className="search-result-count">Найдено: {globalSearchResults.length}{globalSearchResults.length === 100 ? ' · показаны первые 100' : ''}</div>}
-            </section>
-          </div>
-        )}
-        {showDmSearch && isDmOpen && activeDmUser && (
-          <div className="search-modal-backdrop" role="dialog" aria-modal="true" aria-label="Поиск в личном диалоге" onMouseDown={event => { if (event.target === event.currentTarget) setShowDmSearch(false) }}>
-            <section className="search-modal">
-              <div className="search-modal-header">
-                <div><b>Поиск в диалоге</b><small>Только переписка с {activeDmUser.name}</small></div>
-                <button type="button" className="icon-button" onClick={() => setShowDmSearch(false)} title="Закрыть"><X size={18} /></button>
-              </div>
-              <form className="global-search-form" onSubmit={event => { event.preventDefault(); void runDmSearch() }}>
-                <Search size={18} />
-                <input autoFocus value={dmSearchQuery} onChange={event => setDmSearchQuery(event.target.value)} placeholder="Найти сообщение в этом диалоге" maxLength={100} />
-                <button type="submit" disabled={dmSearchLoading || dmSearchQuery.trim().length < 2}>{dmSearchLoading ? 'Ищем…' : 'Найти'}</button>
-              </form>
-              <div className="search-filters">
-                <label>Автор
-                  <select value={dmSearchAuthor} onChange={event => setDmSearchAuthor(event.target.value)}>
-                    <option value="">Все участники</option>
-                    <option value="me">Мои сообщения</option>
-                    <option value="other">{activeDmUser.name}</option>
-                  </select>
-                </label>
-                <label>С даты<input type="date" value={dmSearchDateFrom} onChange={event => setDmSearchDateFrom(event.target.value)} /></label>
-                <label>По дату<input type="date" value={dmSearchDateTo} onChange={event => setDmSearchDateTo(event.target.value)} /></label>
-                <button type="button" className="search-filter-reset" onClick={() => { setDmSearchAuthor(''); setDmSearchDateFrom(''); setDmSearchDateTo(''); }}>Сбросить</button>
-              </div>
-              {dmSearchError && <p className="search-feedback error">{dmSearchError}</p>}
-              {!dmSearchError && dmSearchResults.length === 0 && !dmSearchLoading && <p className="search-feedback">Введи запрос и нажми «Найти».</p>}
-              <div className="search-results">
-                {dmSearchResults.map(result => (
-                  <button type="button" className="search-result" key={result.message.id} onClick={() => openDmSearchResult(result)}>
-                    <span className="search-result-meta">{result.message.fromId === myId ? 'Ты' : activeDmUser.name}</span>
-                    <span className="search-result-text">{result.message.text || 'Вложение'}</span>
-                    <span className="search-result-time">{result.message.time}</span>
-                  </button>
-                ))}
-              </div>
-              {dmSearchResults.length > 0 && <div className="search-result-count">Найдено: {dmSearchResults.length}{dmSearchResults.length === 100 ? ' · показаны первые 100' : ''}</div>}
-            </section>
-          </div>
-        )}
+        <SearchModals
+          showGlobalSearch={showGlobalSearch}
+          setShowGlobalSearch={setShowGlobalSearch}
+          channels={channels}
+          users={users}
+          myId={myId}
+          globalSearchQuery={globalSearchQuery}
+          setGlobalSearchQuery={setGlobalSearchQuery}
+          globalSearchChannel={globalSearchChannel}
+          setGlobalSearchChannel={setGlobalSearchChannel}
+          globalSearchAuthor={globalSearchAuthor}
+          setGlobalSearchAuthor={setGlobalSearchAuthor}
+          globalSearchDateFrom={globalSearchDateFrom}
+          setGlobalSearchDateFrom={setGlobalSearchDateFrom}
+          globalSearchDateTo={globalSearchDateTo}
+          setGlobalSearchDateTo={setGlobalSearchDateTo}
+          globalSearchResults={globalSearchResults}
+          globalSearchLoading={globalSearchLoading}
+          globalSearchError={globalSearchError}
+          runGlobalSearch={runGlobalSearch}
+          openSearchResult={openSearchResult}
+          showDmSearch={showDmSearch}
+          setShowDmSearch={setShowDmSearch}
+          isDmOpen={isDmOpen}
+          activeDmUser={activeDmUser}
+          dmSearchQuery={dmSearchQuery}
+          setDmSearchQuery={setDmSearchQuery}
+          dmSearchAuthor={dmSearchAuthor}
+          setDmSearchAuthor={setDmSearchAuthor}
+          dmSearchDateFrom={dmSearchDateFrom}
+          setDmSearchDateFrom={setDmSearchDateFrom}
+          dmSearchDateTo={dmSearchDateTo}
+          setDmSearchDateTo={setDmSearchDateTo}
+          dmSearchResults={dmSearchResults}
+          dmSearchLoading={dmSearchLoading}
+          dmSearchError={dmSearchError}
+          runDmSearch={runDmSearch}
+          openDmSearchResult={openDmSearchResult}
+        />
         {imageViewer && (
           <ImageViewer
             images={imageViewer.images}
