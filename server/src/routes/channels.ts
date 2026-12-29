@@ -90,6 +90,7 @@ export function createChannelRouter({
     const channel: Channel = {
       id: `channel-${randomUUID()}`,
       name,
+      description: '',
       createdAt: new Date().toISOString(),
       categoryId,
       order
@@ -104,6 +105,72 @@ export function createChannelRouter({
       channel,
       channels: database.channels
     })
+  })
+
+  router.patch('/channels/:id', (req, res) => {
+    const account = authAccess.getRequestAccount(req)
+
+    if (!account) {
+      return res.status(401).json({ error: 'Необходима авторизация' })
+    }
+
+    if (account.role !== 'admin') {
+      return res.status(403).json({ error: 'Изменять каналы может только администратор' })
+    }
+
+    const channel = database.channels.find(item => item.id === req.params.id)
+    if (!channel) {
+      return res.status(404).json({ error: 'Канал не найден' })
+    }
+
+    const hasName = Object.prototype.hasOwnProperty.call(req.body || {}, 'name')
+    const hasDescription = Object.prototype.hasOwnProperty.call(req.body || {}, 'description')
+    const hasCategory = Object.prototype.hasOwnProperty.call(req.body || {}, 'categoryId')
+
+    if (!hasName && !hasDescription && !hasCategory) {
+      return res.status(400).json({ error: 'Нет изменений для сохранения' })
+    }
+
+    if (hasName) {
+      const name = String(req.body.name || '').trim()
+      if (name.length < 2 || name.length > 30) {
+        return res.status(400).json({ error: 'Название канала должно содержать от 2 до 30 символов' })
+      }
+      channel.name = name
+    }
+
+    if (hasDescription) {
+      const description = String(req.body.description || '').trim()
+      if (description.length > 300) {
+        return res.status(400).json({ error: 'Описание канала не должно превышать 300 символов' })
+      }
+      channel.description = description
+    }
+
+    if (hasCategory) {
+      const categoryId = req.body.categoryId
+      if (categoryId !== null && (
+        typeof categoryId !== 'string' ||
+        !database.categories.some(category => category.id === categoryId)
+      )) {
+        return res.status(400).json({ error: 'Выбрана несуществующая категория' })
+      }
+
+      if (channel.categoryId !== categoryId) {
+        const nextOrder = Math.max(
+          -1,
+          ...database.channels
+            .filter(item => item.id !== channel.id && item.categoryId === categoryId)
+            .map(item => item.order)
+        ) + 1
+        channel.categoryId = categoryId
+        channel.order = nextOrder
+      }
+    }
+
+    saveDatabase()
+    io.emit('channels:updated', database.channels)
+    res.json({ channel, channels: database.channels })
   })
 
   router.delete('/channels/:id', async (req, res) => {
