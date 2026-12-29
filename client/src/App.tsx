@@ -1,5 +1,5 @@
 import { FormEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { io, Socket } from 'socket.io-client'
+import type { Socket } from 'socket.io-client'
 import AvatarImage from './components/AvatarImage.js'
 import UserCard from './components/UserCard.js'
 import PinnedMessagesModal from './components/PinnedMessagesModal.js'
@@ -32,9 +32,7 @@ import { useSettings } from './features/settings/useSettings.js'
 import { useChannels } from './features/channels/useChannels.js'
 import { sendDirectMessageRequest, editDirectMessageRequest, deleteDirectMessageRequest, toggleDirectMessageReactionRequest } from './features/dms/api.js'
 import { useDirectMessages } from './features/dms/useDirectMessages.js'
-import { registerDirectMessageSocketHandlers } from './features/dms/socket.js'
-import { registerChannelSocketHandlers } from './features/channels/socket.js'
-import { registerUserSocketHandlers } from './features/users/socket.js'
+import { useSpiritSocket } from './features/realtime/useSpiritSocket.js'
 import {
   editChannelMessageRequest, deleteChannelMessageRequest,
   toggleChannelReactionRequest, sendChannelMessage
@@ -208,6 +206,48 @@ export default function App() {
     isDmOpen: viewMode === 'dms' && Boolean(activeDmUser),
     socket, connected, addDmMessage, refreshDmData,
     unreadDividerRef, messagesContainerRef
+  })
+
+  useSpiritSocket({
+    serverUrl: SERVER_URL,
+    name,
+    authChecked,
+    myId,
+    setSocket,
+    setConnected,
+    onMissingToken: () => setName(''),
+    onConnected: () => {
+      setConnected(true)
+      refreshDmData()
+    },
+    onDisconnected: () => {
+      setConnected(false)
+      setIsOtherTyping(false)
+      typingTargetRef.current = null
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current)
+        typingTimeoutRef.current = null
+      }
+    },
+    onConnectError: message => {
+      setConnected(false)
+      console.error('Spirit connection error:', message)
+    },
+    channelContext: {
+      activeChannelRef, viewModeRef, presenceStatusRef, notificationSettingsRef,
+      setMessages, setChannels, setActiveChannel, setLoadedChannel,
+      setUnreadChannelMessageId, setDmNotification
+    },
+    userContext: {
+      setPresenceStatus, setUsers, setDmUsers, setDmConversations,
+      setActiveDmUser, setName, setBio, setCustomStatus, setAvatarUrl,
+      setMessages, setDmMessages
+    },
+    directMessageContext: {
+      activeDmUserRef, viewModeRef, presenceStatusRef, notificationSettingsRef,
+      addDmMessage, refreshDmData, setDmMessages, setUnread,
+      setDmNotification, setIsOtherTyping
+    }
   })
 
   useEffect(() => {
@@ -476,101 +516,6 @@ export default function App() {
   // SOCKET.IO
   // =================================
 
-  useEffect(() => {
-    if (!name || !authChecked || !myId) return
-
-    const token = localStorage.getItem('spirit-token')
-    if (!token) {
-      setName('')
-      return
-    }
-
-    const s = io(SERVER_URL, {
-      transports: ['websocket', 'polling'],
-      auth: { token }
-    })
-
-    setSocket(s)
-
-    s.on('connect', () => {
-      setConnected(true)
-      refreshDmData()
-    })
-
-    s.on('disconnect', () => {
-      setConnected(false)
-      setIsOtherTyping(false)
-      typingTargetRef.current = null
-
-      if (typingTimeoutRef.current) {
-        clearTimeout(typingTimeoutRef.current)
-        typingTimeoutRef.current = null
-      }
-    })
-
-    s.on('connect_error', error => {
-      setConnected(false)
-      console.error('Spirit connection error:', error.message)
-    })
-
-    registerChannelSocketHandlers(s, {
-      myId,
-      activeChannelRef,
-      viewModeRef,
-      presenceStatusRef,
-      notificationSettingsRef,
-      setMessages,
-      setChannels,
-      setActiveChannel,
-      setLoadedChannel,
-      setUnreadChannelMessageId,
-      setDmNotification
-    })
-
-    registerUserSocketHandlers(s, {
-      myId,
-      setPresenceStatus,
-      setUsers,
-      setDmUsers,
-      setDmConversations,
-      setActiveDmUser,
-      setName,
-      setBio,
-      setCustomStatus,
-      setAvatarUrl,
-      setMessages,
-      setDmMessages
-    })
-
-    registerDirectMessageSocketHandlers(s, {
-      serverUrl: SERVER_URL,
-      token,
-      myId,
-      activeDmUserRef,
-      viewModeRef,
-      presenceStatusRef,
-      notificationSettingsRef,
-      addDmMessage,
-      refreshDmData,
-      setDmMessages,
-      setUnread,
-      setDmNotification,
-      setIsOtherTyping
-    })
-
-    return () => {
-      if (typingTimeoutRef.current) {
-        clearTimeout(typingTimeoutRef.current)
-        typingTimeoutRef.current = null
-      }
-
-      typingTargetRef.current = null
-      setIsOtherTyping(false)
-      s.disconnect()
-      setSocket(null)
-      setConnected(false)
-    }
-  }, [name, authChecked, myId])
 
   useEffect(() => {
     if (!socket || !connected || viewMode !== 'server') return
