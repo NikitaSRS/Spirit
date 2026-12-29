@@ -91,7 +91,7 @@ export default function SettingsModal(props: SettingsModalProps) {
                 {settingsTab === 'profile' ? (
                   <>
                     <div className="profile-avatar-editor">
-                      <AvatarImage serverUrl={SERVER_URL} url={avatarUrl} token={localStorage.getItem('spirit-token') || ''} fallback={name} className="avatar profile-avatar-preview" />
+                      <AvatarImage serverUrl={serverUrl} url={avatarUrl} token={token} fallback={name} className="avatar profile-avatar-preview" />
                       <div className="profile-avatar-actions">
                         <b>Аватар профиля</b><small>PNG, JPG, GIF или WebP · до 5 МБ</small>
                         <div>
