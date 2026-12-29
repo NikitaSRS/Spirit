@@ -1,4 +1,5 @@
 import AvatarImage from './AvatarImage.js'
+import { LogOut } from 'lucide-react'
 
 type PresenceStatus = 'online' | 'dnd' | 'away' | 'invisible'
 
@@ -61,7 +62,7 @@ export default function ProfileBar({
         </div>
       </div>
       <button className="icon-button" title="Выйти" onClick={onLogout}>
-        <span aria-hidden="true">↪</span>
+        <LogOut size={17} />
       </button>
     </div>
   )
