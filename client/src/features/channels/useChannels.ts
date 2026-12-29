@@ -72,7 +72,7 @@ export function useChannels({
 
       const wasActive = activeChannelRef.current === channel.id
       if (wasActive) {
-        setActiveChannel(updatedChannels.length > 0 ? updatedChannels[0].id : 'general')
+        if (updatedChannels.length > 0) setActiveChannel(updatedChannels[0].id)
       }
       onChannelDeleted(channel.id, updatedChannels, wasActive)
     } catch (error) {
