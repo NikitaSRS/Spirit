@@ -11,6 +11,7 @@ import {
   type Database,
   type DirectMessage
 } from '../types.js'
+import { LEGACY_WORKSPACE_ID, migrateWorkspaceData } from './migrations/workspaces.js'
 
 const dataDir = path.join(process.cwd(), 'server', 'data')
 const dataFile = path.join(dataDir, 'spirit.json')
@@ -24,6 +25,7 @@ const ADMIN_EMAIL = 'admin@admin.com'
 const defaultChannels: Channel[] = [
   {
     id: 'general',
+    workspaceId: LEGACY_WORKSPACE_ID,
     name: 'общий',
     createdAt: new Date().toISOString(),
     categoryId: 'community',
@@ -31,6 +33,7 @@ const defaultChannels: Channel[] = [
   },
   {
     id: 'games',
+    workspaceId: LEGACY_WORKSPACE_ID,
     name: 'игры',
     createdAt: new Date().toISOString(),
     categoryId: 'games',
@@ -38,6 +41,7 @@ const defaultChannels: Channel[] = [
   },
   {
     id: 'memes',
+    workspaceId: LEGACY_WORKSPACE_ID,
     name: 'мемы',
     createdAt: new Date().toISOString(),
     categoryId: 'misc',
@@ -46,24 +50,31 @@ const defaultChannels: Channel[] = [
 ]
 
 function createDefaultCategories(): ChannelCategory[] {
-  return defaultChannelCategories.map(category => ({ ...category }))
+  return defaultChannelCategories.map(category => ({
+    ...category,
+    workspaceId: LEGACY_WORKSPACE_ID
+  }))
+}
+
+function createEmptyDatabaseData() {
+  return {
+    accounts: [],
+    channels: defaultChannels,
+    categories: createDefaultCategories(),
+    messages: [],
+    directMessages: [],
+    attachments: [],
+    stickers: []
+  }
 }
 
 function loadDatabase(): Database {
-  if (!fs.existsSync(dataFile)) {
-    return {
-      accounts: [],
-      messages: [],
-      channels: defaultChannels,
-      categories: createDefaultCategories(),
-      directMessages: [],
-      attachments: [],
-      stickers: []
-    }
-  }
-
   try {
-    const data = JSON.parse(fs.readFileSync(dataFile, 'utf8'))
+    const rawData = fs.existsSync(dataFile)
+      ? JSON.parse(fs.readFileSync(dataFile, 'utf8'))
+      : createEmptyDatabaseData()
+
+    const data = migrateWorkspaceData(rawData, fs.existsSync(dataFile) ? dataFile : undefined)
 
     const accounts: Account[] = (data.accounts || []).map(
       (account: Account) => ({
@@ -84,44 +95,58 @@ function loadDatabase(): Database {
       ? data.categories
       : createDefaultCategories()
 
+    const validWorkspaceIds = (data.workspaces || []).map((workspace: { id: string }) => workspace.id)
+
     const categories: ChannelCategory[] = storedCategories
-      .filter((category: { id?: unknown; name?: unknown }) =>
+      .filter((category: { id?: unknown; name?: unknown; workspaceId?: unknown }) =>
         typeof category.id === 'string' &&
-        typeof category.name === 'string'
+        typeof category.name === 'string' &&
+        typeof category.workspaceId === 'string' &&
+        validWorkspaceIds.includes(category.workspaceId)
       )
-      .map((category: { id: string; name: string; order?: number }, index: number) => ({
+      .map((category: { id: string; workspaceId: string; name: string; order?: number }, index: number) => ({
         id: category.id,
+        workspaceId: category.workspaceId,
         name: category.name,
         order: Number.isFinite(category.order) ? category.order : index
       }))
 
-    const normalizedCategories: ChannelCategory[] = categories
-
-    const validCategoryIds = normalizedCategories.map(category => category.id)
+    const validCategoryIds = categories.map(category => category.id)
     const storedChannels: Channel[] =
       Array.isArray(data.channels) && data.channels.length > 0
         ? data.channels
         : defaultChannels
 
-    const channels: Channel[] = storedChannels.map((channel, index) => {
-      const legacyCategoryId = channel.id === 'games'
-        ? 'games'
-        : channel.id === 'general'
-          ? 'community'
-          : 'misc'
-      const categoryId = typeof channel.categoryId === 'string' &&
-        validCategoryIds.includes(channel.categoryId)
-        ? channel.categoryId
-        : validCategoryIds.includes(legacyCategoryId)
-          ? legacyCategoryId
-          : null
+    const channels: Channel[] = storedChannels
+      .filter(channel =>
+        typeof channel.workspaceId === 'string' &&
+        validWorkspaceIds.includes(channel.workspaceId)
+      )
+      .map((channel, index) => {
+        const legacyCategoryId = channel.id === 'games'
+          ? 'games'
+          : channel.id === 'general'
+            ? 'community'
+            : 'misc'
+        const categoryId = typeof channel.categoryId === 'string' &&
+          validCategoryIds.includes(channel.categoryId) &&
+          categories.some(category =>
+            category.id === channel.categoryId && category.workspaceId === channel.workspaceId
+          )
+          ? channel.categoryId
+          : validCategoryIds.includes(legacyCategoryId) &&
+            categories.some(category =>
+              category.id === legacyCategoryId && category.workspaceId === channel.workspaceId
+            )
+            ? legacyCategoryId
+            : null
 
-      return {
-        ...channel,
-        categoryId,
-        order: Number.isFinite(channel.order) ? channel.order : index
-      }
-    })
+        return {
+          ...channel,
+          categoryId,
+          order: Number.isFinite(channel.order) ? channel.order : index
+        }
+      })
 
     const validChannelIds = channels.map(channel => channel.id)
 
@@ -171,24 +196,21 @@ function loadDatabase(): Database {
         : []
 
     return {
+      schemaVersion: data.schemaVersion,
       accounts,
+      workspaces: Array.isArray(data.workspaces) ? data.workspaces : [],
+      workspaceMembers: Array.isArray(data.workspaceMembers) ? data.workspaceMembers : [],
+      workspaceInvites: Array.isArray(data.workspaceInvites) ? data.workspaceInvites : [],
       messages,
       channels,
-      categories: normalizedCategories,
+      categories,
       directMessages,
       attachments: Array.isArray(data.attachments) ? data.attachments : [],
       stickers: Array.isArray(data.stickers) ? data.stickers : []
     }
-  } catch {
-    return {
-      accounts: [],
-      messages: [],
-      channels: defaultChannels,
-      categories: createDefaultCategories(),
-      directMessages: [],
-      attachments: [],
-      stickers: []
-    }
+  } catch (error) {
+    console.error('Failed to load Spirit database:', error)
+    throw error
   }
 }
 
