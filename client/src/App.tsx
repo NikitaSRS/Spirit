@@ -14,7 +14,7 @@ import { useProfile } from './features/profile/useProfile.js'
 import { useSettings } from './features/settings/useSettings.js'
 import { useChannels } from './features/channels/useChannels.js'
 import { useDirectMessages } from './features/dms/useDirectMessages.js'
-import { useSpiritSocket } from './features/realtime/useSpiritSocket.js'
+import { useAppRuntime } from './features/realtime/useAppRuntime.js'
 import { useMessageActions } from './features/messages/useMessageActions.js'
 import { useWorkspaceController } from './features/workspace/useWorkspaceController.js'
 import WorkspaceNavigation from './components/WorkspaceNavigation.js'
@@ -29,6 +29,10 @@ const SERVER_URL =
 
 export default function App() {
   const [socket, setSocket] = useState<Socket | null>(null)
+  const stopDmTypingRef = useRef<(targetId?: string | null) => void>(() => {})
+  function stopDmTyping(targetId?: string | null) {
+    stopDmTypingRef.current(targetId)
+  }
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [loadedChannel, setLoadedChannel] = useState<string | null>(null)
   const [pendingChannelSearchId, setPendingChannelSearchId] = useState<string | null>(null)
@@ -98,11 +102,6 @@ export default function App() {
   })
 
   const [selectedUserCard, setSelectedUserCard] = useState<DmUser | null>(null)
-  const [dmNotification, setDmNotification] = useState<{
-  fromName: string
-  text: string
-} | null>(null)
-
   const {
     bio, setBio, customStatus, setCustomStatus,
     presenceStatus, setPresenceStatus, presenceStatusRef,
@@ -154,10 +153,6 @@ export default function App() {
   })
   const [showNewMessage, setShowNewMessage] = useState(false)
 
-
-  const [isOtherTyping, setIsOtherTyping] = useState(false)
-  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const typingTargetRef = useRef<string | null>(null)
 
   // Spirit 1.0 — редактирование сообщений
 
@@ -224,35 +219,25 @@ export default function App() {
   const { openServer, openDmSection, changeChannel, openPinnedMessage, filteredDmUsers, getProfile } = workspace
   changeChannelRef.current = changeChannel
 
-  useSpiritSocket({
+  const runtime = useAppRuntime({
     serverUrl: SERVER_URL,
     name,
     authChecked,
     myId,
+    socket,
     setSocket,
+    connected,
     setConnected,
-    onMissingToken: () => setName(''),
-    onConnected: () => {
-      setConnected(true)
-      refreshDmData()
-    },
-    onDisconnected: () => {
-      setConnected(false)
-      setIsOtherTyping(false)
-      typingTargetRef.current = null
-      if (typingTimeoutRef.current) {
-        clearTimeout(typingTimeoutRef.current)
-        typingTimeoutRef.current = null
-      }
-    },
-    onConnectError: message => {
-      setConnected(false)
-      console.error('Spirit connection error:', message)
-    },
+    setName,
+    loadChannels,
+    refreshDmData,
+    activeDmUserRef,
+    setDmDraft,
+    stopTypingRef: stopDmTypingRef,
     channelContext: {
       activeChannelRef, viewModeRef, presenceStatusRef, notificationSettingsRef,
       setMessages, setChannels, setActiveChannel, setLoadedChannel,
-      setUnreadChannelMessageId, setDmNotification
+      setUnreadChannelMessageId
     },
     userContext: {
       setPresenceStatus, setUsers, setDmUsers, setDmConversations,
@@ -261,10 +246,10 @@ export default function App() {
     },
     directMessageContext: {
       activeDmUserRef, viewModeRef, presenceStatusRef, notificationSettingsRef,
-      addDmMessage, refreshDmData, setDmMessages, setUnread,
-      setDmNotification, setIsOtherTyping
+      addDmMessage, refreshDmData, setDmMessages, setUnread
     }
   })
+  const { isOtherTyping, setIsOtherTyping, dmNotification, setDmNotification, handleDmDraftChange, resetRuntime } = runtime
 
   // =================================
   // ЗАГРУЗКА ДАННЫХ
@@ -314,52 +299,9 @@ export default function App() {
     lastVisibleMessageIdsRef.current = []
   }
 
-  function stopDmTyping(targetId = typingTargetRef.current) {
-    if (typingTimeoutRef.current) {
-      clearTimeout(typingTimeoutRef.current)
-      typingTimeoutRef.current = null
-    }
-
-    if (targetId && socket?.connected) {
-      socket.emit('dm:typing', { toId: targetId, isTyping: false })
-    }
-
-    typingTargetRef.current = null
-  }
-
-  function handleDmDraftChange(value: string) {
-    setDmDraft(value)
-    const recipient = activeDmUserRef.current
-
-    if (!recipient || !socket?.connected || !connected) return
-
-    if (!value.trim()) {
-      stopDmTyping(recipient.id)
-      return
-    }
-
-    if (typingTargetRef.current !== recipient.id) {
-      stopDmTyping()
-      typingTargetRef.current = recipient.id
-      socket.emit('dm:typing', { toId: recipient.id, isTyping: true })
-    }
-
-    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current)
-
-    typingTimeoutRef.current = setTimeout(() => {
-      stopDmTyping(recipient.id)
-    }, 1500)
-  }
-
   // =================================
   // АВТОРИЗАЦИЯ
   // =================================
-
-  useEffect(() => {
-    if (!name || !authChecked) return
-    loadChannels()
-    refreshDmData()
-  }, [name, authChecked])
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     const saved = await saveProfileRequest(event, {
@@ -459,8 +401,7 @@ export default function App() {
     localStorage.removeItem('spirit-token')
     localStorage.removeItem('spirit-name')
 
-    socket?.disconnect()
-    setSocket(null)
+    resetRuntime()
     resetAuthState()
     setSelectedUserCard(null)
     setMessages([])
@@ -470,7 +411,6 @@ export default function App() {
     setDmSearch('')
     setShowNewMessage(false)
     setRole('member')
-    setConnected(false)
     setActiveChannel('general')
     setViewMode('server')
     cancelEdit()
