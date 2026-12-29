@@ -19,6 +19,7 @@ import { isEmojiOnly } from './utils/message.js'
 import { playNotificationSound } from './utils/notifications.js'
 import { apiGet } from './services/api.js'
 import { searchGifsRequest, uploadMediaAttachment, fetchMediaBlob } from './services/media.js'
+import { searchMessagesRequest } from './services/search.js'
 import { type NotificationSettings, type PrivacySettings, type AppearanceSettings, type KeybindAction, type KeybindSettings, defaultKeybindSettings, formatKeybind, defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type ThemeMode, type ThemePreset, themePresets, type UserRole, type ViewMode, type MessageAttachment, type SavedGif, type ChannelSticker, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type ChannelHistory, type DmUser, type DirectMessage, type DmConversation, type AttachmentHistoryItem, type SearchResult } from './types.js'
 
 const SERVER_URL =
@@ -496,17 +497,15 @@ export default function App() {
     setGlobalSearchLoading(true)
     setGlobalSearchError('')
     try {
-      const params = new URLSearchParams({ q: query, scope: 'channels' })
-      if (globalSearchChannel) params.set('channelId', globalSearchChannel)
-      if (globalSearchAuthor) params.set('authorId', globalSearchAuthor)
-      if (globalSearchDateFrom) params.set('dateFrom', globalSearchDateFrom)
-      if (globalSearchDateTo) params.set('dateTo', globalSearchDateTo)
-      const response = await fetch(`${SERVER_URL}/api/search?${params.toString()}`, {
-        headers: { Authorization: `Bearer ${token}` }
+      const results = await searchMessagesRequest(SERVER_URL, token, {
+        q: query,
+        scope: 'channels',
+        channelId: globalSearchChannel,
+        authorId: globalSearchAuthor,
+        dateFrom: globalSearchDateFrom,
+        dateTo: globalSearchDateTo
       })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось выполнить поиск')
-      setGlobalSearchResults(data.results || [])
+      setGlobalSearchResults(results)
     } catch (error) {
       setGlobalSearchError(error instanceof Error ? error.message : 'Ошибка поиска')
       setGlobalSearchResults([])
@@ -524,14 +523,15 @@ export default function App() {
     setDmSearchLoading(true)
     setDmSearchError('')
     try {
-      const params = new URLSearchParams({ q: query, scope: 'dms', userId: activeDmUser.id })
-      if (dmSearchAuthor) params.set('authorId', dmSearchAuthor === 'me' ? myId : activeDmUser.id)
-      if (dmSearchDateFrom) params.set('dateFrom', dmSearchDateFrom)
-      if (dmSearchDateTo) params.set('dateTo', dmSearchDateTo)
-      const response = await fetch(`${SERVER_URL}/api/search?${params.toString()}`, { headers: { Authorization: `Bearer ${token}` } })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось выполнить поиск')
-      setDmSearchResults(data.results || [])
+      const results = await searchMessagesRequest(SERVER_URL, token, {
+        q: query,
+        scope: 'dms',
+        userId: activeDmUser.id,
+        authorId: dmSearchAuthor ? (dmSearchAuthor === 'me' ? myId : activeDmUser.id) : '',
+        dateFrom: dmSearchDateFrom,
+        dateTo: dmSearchDateTo
+      })
+      setDmSearchResults(results)
     } catch (error) {
       setDmSearchError(error instanceof Error ? error.message : 'Ошибка поиска')
       setDmSearchResults([])
