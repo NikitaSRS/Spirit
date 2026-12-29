@@ -5,7 +5,7 @@ type PresenceStatus = 'online' | 'dnd' | 'away' | 'invisible'
 
 type ProfileBarProps = {
   serverUrl: string
-  avatarUrl: string
+  avatarUrl?: string
   token: string
   name: string
   presenceStatus: PresenceStatus
