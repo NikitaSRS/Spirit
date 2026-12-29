@@ -248,9 +248,9 @@ export default function App() {
     // При входе в чат показываем границу непрочитанного.
     // Новое сообщение в уже открытом чате отправляет вниз.
     if (contextChanged) {
-      // Личные диалоги всегда открываем с последнего сообщения.
-      // Разделитель непрочитанного используем только в каналах.
-      const divider = viewMode === 'server' ? unreadDividerRef.current : null
+      // В обоих режимах сохраняем одну логику: непрочитанное — к разделителю,
+      // иначе — к последнему сообщению.
+      const divider = unreadDividerRef.current
       if (divider) {
         divider.scrollIntoView({ block: 'start', behavior: 'auto' })
       } else {
@@ -260,36 +260,6 @@ export default function App() {
       container.scrollTop = container.scrollHeight
     }
   }, [messages, dmMessages, unreadChannelMessageId, viewMode, activeChannel, activeDmUser?.id, loadedChannel, loadedDmUserId])
-
-  // GIF и другие изображения могут получить фактическую высоту уже после
-  // первой прокрутки. Следим за размером последнего сообщения при открытии
-  // диалога и повторяем прокрутку, когда браузер закончит раскладку медиа.
-  useEffect(() => {
-    if (viewMode !== 'dms' || !activeDmUser || loadedDmUserId !== activeDmUser.id) return
-    const latestMessage = dmMessages[dmMessages.length - 1]
-    if (!latestMessage?.attachments?.some(file => file.mimeType.startsWith('image/'))) return
-
-    const container = messagesContainerRef.current
-    const messageElement = container?.querySelector<HTMLElement>(
-      '[data-message-id="' + latestMessage.id + '"]'
-    )
-    if (!container || !messageElement || typeof ResizeObserver === 'undefined') return
-
-    let frame = 0
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        if (messagesContainerRef.current === container) {
-          container.scrollTop = container.scrollHeight
-        }
-      })
-    })
-    observer.observe(messageElement)
-    return () => {
-      observer.disconnect()
-      cancelAnimationFrame(frame)
-    }
-  }, [viewMode, activeDmUser?.id, loadedDmUserId, dmMessages])
 
   useEffect(() => {
     if (!pendingChannelSearchId || viewMode !== 'server' || loadedChannel !== activeChannel) return
@@ -1343,6 +1313,9 @@ export default function App() {
     const visibleMessages = viewMode === 'dms' ? dmMessages : messages
     const latestMessage = visibleMessages[visibleMessages.length - 1]
     if (!latestMessage?.attachments?.some(file => file.id === attachmentId)) return
+    // Если есть непрочитанные сообщения, сохраняем позицию на разделителе.
+    // Догрузка GIF не должна перебрасывать пользователя в конец.
+    if (unreadDividerRef.current) return
     const container = messagesContainerRef.current
     if (!container) return
     // Изображение меняет высоту сообщения только после загрузки blob.
