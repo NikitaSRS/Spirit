@@ -64,7 +64,7 @@ export default function App() {
   const {
     channels, setChannels, categories, setCategories,
     activeChannel, setActiveChannel, activeChannelRef,
-    channelsLoading, channelsError, loadChannels, createChannel, deleteChannel,
+    channelsLoading, channelsError, loadChannels, createChannel, editChannel, deleteChannel,
     createCategory, renameCategory, deleteCategory
   } = useChannels({
     serverUrl: SERVER_URL,
@@ -348,6 +348,7 @@ export default function App() {
         onDeleteCategory={deleteCategory}
         onSelectChannel={changeChannel}
         onDeleteChannel={deleteChannel}
+        onEditChannel={editChannel}
         onReloadChannels={loadChannels}
         serverUrl={SERVER_URL}
         token={localStorage.getItem('spirit-token') || ''}
