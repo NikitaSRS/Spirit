@@ -1,4 +1,4 @@
-import { FormEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import type { Socket } from 'socket.io-client'
 import AvatarImage from './components/AvatarImage.js'
 import UserCard from './components/UserCard.js'
@@ -30,13 +30,10 @@ import DirectMessagesSidebar from './components/DirectMessagesSidebar.js'
 import { useProfile } from './features/profile/useProfile.js'
 import { useSettings } from './features/settings/useSettings.js'
 import { useChannels } from './features/channels/useChannels.js'
-import { sendDirectMessageRequest, editDirectMessageRequest, deleteDirectMessageRequest, toggleDirectMessageReactionRequest } from './features/dms/api.js'
 import { useDirectMessages } from './features/dms/useDirectMessages.js'
 import { useSpiritSocket } from './features/realtime/useSpiritSocket.js'
+import { useMessageActions } from './features/messages/useMessageActions.js'
 import {
-  editChannelMessageRequest, deleteChannelMessageRequest,
-  toggleChannelReactionRequest, sendChannelMessage
-} from './features/messages/actions.js'
 import { type UserRole, type ViewMode, type MessageAttachment, type MessageReply, type ChatMessage, type PresenceUser, type DmUser, type DirectMessage } from './types.js'
 
 const SERVER_URL =
@@ -56,7 +53,6 @@ export default function App() {
   const [showProfileSettings, setShowProfileSettings] = useState(false)
   const [role, setRole] = useState<UserRole>('member')
 
-  const [draft, setDraft] = useState('')
   const [connected, setConnected] = useState(false)
   const [showMembers, setShowMembers] = useState(true)
 
@@ -172,12 +168,6 @@ export default function App() {
   const typingTargetRef = useRef<string | null>(null)
 
   // Spirit 1.0 — редактирование сообщений
-  const [editingChannelId, setEditingChannelId] = useState<string | null>(null)
-  const [editingDmId, setEditingDmId] = useState<string | null>(null)
-  const [editDraft, setEditDraft] = useState('')
-  const [replyTo, setReplyTo] = useState<MessageReply | null>(null)
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
-  const [openMessageMenu, setOpenMessageMenu] = useState<string | null>(null)
 
   const viewModeRef = useRef(viewMode)
   viewModeRef.current = viewMode
@@ -207,6 +197,21 @@ export default function App() {
     socket, connected, addDmMessage, refreshDmData,
     unreadDividerRef, messagesContainerRef
   })
+
+  const messageActions = useMessageActions({
+    serverUrl: SERVER_URL, myId, activeChannel, activeDmUser,
+    socket, connected, dmDraft, setDmDraft, setDmMessages,
+    addDmMessage, refreshDmData, stopDmTyping, pendingFiles,
+    setPendingFiles, setMessages
+  })
+  const {
+    draft, setDraft, editingChannelId, editingDmId, editDraft, setEditDraft,
+    replyTo, setReplyTo, showEmojiPicker, setShowEmojiPicker,
+    openMessageMenu, setOpenMessageMenu, cancelEdit,
+    send, sendDm, startEditChannel, startEditDm,
+    saveChannelEdit, saveDmEdit, deleteChannelMessage,
+    deleteDmMessage, toggleChannelReaction, toggleDmReaction
+  } = messageActions
 
   useSpiritSocket({
     serverUrl: SERVER_URL,
@@ -628,157 +633,6 @@ export default function App() {
         )
       })}
     </div>
-  }
-
-  // =================================
-  // ОТПРАВКА СООБЩЕНИЙ
-  // =================================
-
-function send(e: FormEvent) {
-  e.preventDefault()
-  const text = draft.trim()
-  if ((!text && pendingFiles.length === 0) || !socket || !connected) return
-  sendChannelMessage(socket, activeChannel, text, replyTo?.messageId || null, pendingFiles)
-  setPendingFiles([])
-  setDraft('')
-  setReplyTo(null)
-}
-
-
-  async function sendDm(e: FormEvent) {
-    e.preventDefault()
-    const text = dmDraft.trim()
-    const recipient = activeDmUser
-    if ((!text && pendingFiles.length === 0) || !recipient || !connected) return
-    stopDmTyping(recipient.id)
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-    setDmDraft('')
-    try {
-      const message = await sendDirectMessageRequest(SERVER_URL, token, recipient.id, {
-        text, replyToMessageId: replyTo?.messageId || null,
-        attachmentIds: pendingFiles.map(file => file.id)
-      })
-      addDmMessage(message)
-      setPendingFiles([])
-      setReplyTo(null)
-      refreshDmData()
-    } catch (error) {
-      setDmDraft(text)
-      window.alert(error instanceof Error ? error.message : 'Ошибка отправки сообщения')
-    }
-  }
-
-  // =================================
-  // SPIRIT 1.0 — РЕДАКТИРОВАНИЕ
-  // =================================
-
-  function startEditChannel(message: ChatMessage) {
-    if (message.authorId !== myId) return
-    setEditingChannelId(message.id)
-    setEditingDmId(null)
-    setEditDraft(message.text)
-  }
-
-  function startEditDm(message: DirectMessage) {
-    if (message.fromId !== myId) return
-    setEditingDmId(message.id)
-    setEditingChannelId(null)
-    setEditDraft(message.text)
-  }
-
-  function cancelEdit() {
-    setEditingChannelId(null)
-    setEditingDmId(null)
-    setEditDraft('')
-  }
-
-  async function saveChannelEdit(messageId: string) {
-    const text = editDraft.trim()
-    if (!text) return
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-    try {
-      const message = await editChannelMessageRequest(SERVER_URL, token, messageId, text)
-      setMessages(prev => prev.map(item => item.id === messageId ? message : item))
-      cancelEdit()
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Ошибка редактирования')
-    }
-  }
-
-
-  async function saveDmEdit(message: DirectMessage) {
-    const text = editDraft.trim()
-    if (!text || !activeDmUser) return
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-    try {
-      const updatedMessage = await editDirectMessageRequest(SERVER_URL, token, activeDmUser.id, message.id, text)
-      setDmMessages(prev => prev.map(item => item.id === message.id ? updatedMessage : item))
-      cancelEdit()
-      refreshDmData()
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Ошибка редактирования')
-    }
-  }
-
-  // =================================
-  // SPIRIT 1.0 — УДАЛЕНИЕ
-  // =================================
-
-  async function deleteChannelMessage(message: ChatMessage) {
-    if (message.authorId !== myId || !window.confirm('Удалить это сообщение?')) return
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-    try {
-      await deleteChannelMessageRequest(SERVER_URL, token, message.id)
-      setMessages(prev => prev.filter(item => item.id !== message.id))
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Ошибка удаления')
-    }
-  }
-
-
-  async function deleteDmMessage(message: DirectMessage) {
-    if (message.fromId !== myId || !activeDmUser || !window.confirm('Удалить это личное сообщение?')) return
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-    try {
-      await deleteDirectMessageRequest(SERVER_URL, token, activeDmUser.id, message.id)
-      setDmMessages(prev => prev.filter(item => item.id !== message.id))
-      refreshDmData()
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Ошибка удаления')
-    }
-  }
-
-  // =================================
-  // SPIRIT 1.0 — РЕАКЦИИ
-  // =================================
-
-  async function toggleChannelReaction(message: ChatMessage, emoji: string) {
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-    try {
-      const updatedMessage = await toggleChannelReactionRequest(SERVER_URL, token, message.id, emoji)
-      setMessages(prev => prev.map(item => item.id === message.id ? updatedMessage : item))
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Ошибка реакции')
-    }
-  }
-
-
-  async function toggleDmReaction(message: DirectMessage, emoji: string) {
-    if (!activeDmUser) return
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-    try {
-      const updatedMessage = await toggleDirectMessageReactionRequest(SERVER_URL, token, activeDmUser.id, message.id, emoji)
-      setDmMessages(prev => prev.map(item => item.id === message.id ? updatedMessage : item))
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Ошибка реакции')
-    }
   }
 
   // =================================
