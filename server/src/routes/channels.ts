@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { Server } from 'socket.io'
 import type { Request } from 'express'
 import type { Account, Channel, ChatMessage, Database } from '../types.js'
+import { LEGACY_WORKSPACE_ID } from '../storage/migrations/workspaces.js'
 
 type AuthAccess = {
   getRequestAccount(req: Request): Account | null
@@ -91,6 +92,7 @@ export function createChannelRouter({
 
     const channel: Channel = {
       id: `channel-${randomUUID()}`,
+      workspaceId: LEGACY_WORKSPACE_ID,
       name,
       description: '',
       createdAt: new Date().toISOString(),
@@ -153,7 +155,9 @@ export function createChannelRouter({
       const categoryId = req.body.categoryId
       if (categoryId !== null && (
         typeof categoryId !== 'string' ||
-        !database.categories.some(category => category.id === categoryId)
+        !database.categories.some(category =>
+          category.id === categoryId && category.workspaceId === channel.workspaceId
+        )
       )) {
         return res.status(400).json({ error: 'Выбрана несуществующая категория' })
       }
@@ -162,7 +166,9 @@ export function createChannelRouter({
         const nextOrder = Math.max(
           -1,
           ...database.channels
-            .filter(item => item.id !== channel.id && item.categoryId === categoryId)
+            .filter(item => item.id !== channel.id &&
+              item.workspaceId === channel.workspaceId &&
+              item.categoryId === categoryId)
             .map(item => item.order)
         ) + 1
         channel.categoryId = categoryId
@@ -201,7 +207,9 @@ export function createChannelRouter({
       })
     }
 
-    if (database.channels.length <= 1) {
+    if (database.channels.filter(channel =>
+      channel.workspaceId === database.channels[channelIndex].workspaceId
+    ).length <= 1) {
       return res.status(400).json({
         error: 'Нельзя удалить последний канал'
       })
