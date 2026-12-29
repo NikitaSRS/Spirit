@@ -56,6 +56,7 @@ export function useSpiritSocket({
     })
 
     return () => {
+      onDisconnected()
       socket.disconnect()
       setSocket(null)
       setConnected(false)
