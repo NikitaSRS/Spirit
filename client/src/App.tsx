@@ -20,6 +20,7 @@ import { playNotificationSound } from './utils/notifications.js'
 import { apiGet } from './services/api.js'
 import { searchGifsRequest, uploadMediaAttachment, fetchMediaBlob } from './services/media.js'
 import { searchMessagesRequest } from './services/search.js'
+import { loadAttachmentHistoryRequest } from './services/attachments.js'
 import { type NotificationSettings, type PrivacySettings, type AppearanceSettings, type KeybindAction, type KeybindSettings, defaultKeybindSettings, formatKeybind, defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type ThemeMode, type ThemePreset, themePresets, type UserRole, type ViewMode, type MessageAttachment, type SavedGif, type ChannelSticker, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type ChannelHistory, type DmUser, type DirectMessage, type DmConversation, type AttachmentHistoryItem, type SearchResult } from './types.js'
 
 const SERVER_URL =
@@ -427,12 +428,8 @@ export default function App() {
     setAttachmentHistoryLoading(true)
     setAttachmentHistoryError('')
     try {
-      const response = await fetch(`${SERVER_URL}/api/attachment-history?scope=${scope}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось загрузить историю вложений')
-      setAttachmentHistory(data.items || [])
+      const items = await loadAttachmentHistoryRequest(SERVER_URL, token, scope)
+      setAttachmentHistory(items)
     } catch (error) {
       setAttachmentHistoryError(error instanceof Error ? error.message : 'Ошибка загрузки истории')
       setAttachmentHistory([])
