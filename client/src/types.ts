@@ -116,6 +116,7 @@ export type ChannelCategory = {
 export type Channel = {
   id: string
   name: string
+  description?: string
   createdAt: string
   categoryId: string | null
   order: number
