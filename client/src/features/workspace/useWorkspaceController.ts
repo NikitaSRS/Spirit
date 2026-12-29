@@ -15,7 +15,7 @@ export function useWorkspaceController(options: Options) {
     stopDmTyping, setIsOtherTyping, setDmDraft, cancelEdit, setShowNewMessage,
     setDmSearch, setShowDmSearch, setShowGlobalSearch, refreshDmData,
     myId, accountUsername, name, avatarUrl, dmUsers, users,
-    showProfileSettings, showGlobalSearch, showPinnedMessages, showAttachmentHistory, showNewMessage,
+    showProfileSettings, showGlobalSearch, showDmSearch, showPinnedMessages, showAttachmentHistory, showNewMessage,
     showEmojiPicker, setShowEmojiPicker, keybinds, recordingShortcut, setRecordingShortcut, setKeybinds,
     openGeneralSettings, setShowPinnedMessages
   } = options
@@ -110,7 +110,7 @@ export function useWorkspaceController(options: Options) {
     if (viewMode === 'dms' && activeDmUser && loadedDmUserId !== activeDmUser.id) return
 
     const visibleMessages = viewMode === 'dms' ? dmMessages : messages
-    const visibleMessageIds = visibleMessages.map(message => message.id)
+    const visibleMessageIds = visibleMessages.map((message: { id: string }) => message.id)
     const scrollContext = [viewMode, activeChannel, activeDmUser?.id || '', unreadChannelMessageId || ''].join(':')
     const contextChanged = lastScrollContextRef.current !== scrollContext
     const previousIds: string[] = lastVisibleMessageIdsRef.current
