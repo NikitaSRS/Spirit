@@ -107,10 +107,18 @@ export type PresenceUser = {
   presenceStatus?: 'online' | 'dnd' | 'away' | 'invisible'
 }
 
+export type ChannelCategory = {
+  id: string
+  name: string
+  order: number
+}
+
 export type Channel = {
   id: string
   name: string
   createdAt: string
+  categoryId: string | null
+  order: number
 }
 
 export type ChannelHistory = {
