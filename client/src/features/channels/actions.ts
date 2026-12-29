@@ -36,14 +36,35 @@ export async function loadChannelsRequest(
 export async function createChannelRequest(
   serverUrl: string,
   token: string,
-  name: string
+  name: string,
+  categoryId: string | null
 ): Promise<{ channels: Channel[]; channel: Channel }> {
   const data = await channelRequest<{ channels?: Channel[]; channel: Channel }>(
     serverUrl,
     token,
     '/api/channels',
-    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) },
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, categoryId }) },
     'Не удалось создать канал'
+  )
+  return { channels: Array.isArray(data.channels) ? data.channels : [], channel: data.channel }
+}
+
+export async function updateChannelRequest(
+  serverUrl: string,
+  token: string,
+  channelId: string,
+  updates: { name: string; description: string; categoryId: string | null }
+): Promise<{ channels: Channel[]; channel: Channel }> {
+  const data = await channelRequest<{ channels?: Channel[]; channel: Channel }>(
+    serverUrl,
+    token,
+    `/api/channels/${encodeURIComponent(channelId)}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates)
+    },
+    'Не удалось сохранить канал'
   )
   return { channels: Array.isArray(data.channels) ? data.channels : [], channel: data.channel }
 }
