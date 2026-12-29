@@ -150,8 +150,6 @@ export default function App() {
   })
   const [showNewMessage, setShowNewMessage] = useState(false)
 
-
-
   const viewModeRef = useRef(viewMode)
   viewModeRef.current = viewMode
 
@@ -292,8 +290,6 @@ export default function App() {
     channels.find(channel => channel.id === activeChannel)?.name || 'общий'
 
   const isDmOpen = viewMode === 'dms' && Boolean(activeDmUser)
-
-
 
   if (!authChecked) {
     return (
