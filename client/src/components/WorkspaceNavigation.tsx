@@ -25,6 +25,7 @@ type WorkspaceNavigationProps = {
   onDeleteCategory: (category: ChannelCategory) => void
   onSelectChannel: (channelId: string) => void
   onDeleteChannel: (channel: Channel) => void
+  onEditChannel: (channel: Channel) => void
   onReloadChannels: () => void
   serverUrl: string
   token: string
@@ -61,7 +62,7 @@ export default function WorkspaceNavigation({
   viewMode, unreadCount, onOpenHome, onOpenServer, onOpenDmSection, onOpenSettings,
   channels, categories, activeChannel, role, channelsLoading, channelsError, onCreateChannel,
   onCreateCategory, onRenameCategory, onDeleteCategory,
-  onSelectChannel, onDeleteChannel, onReloadChannels, serverUrl, token, myId,
+  onSelectChannel, onDeleteChannel, onEditChannel, onReloadChannels, serverUrl, token, myId,
   dmSearch, onDmSearchChange, showNewMessage, onStartNewMessage, onCloseNewMessage,
   onClearDmSearch, dmUsers, filteredDmUsers, dmUsersLoading, dmUsersError,
   dmConversations, dmConversationsLoading, dmConversationsError, activeDmUserId,
@@ -115,6 +116,7 @@ export default function WorkspaceNavigation({
                 onDeleteCategory={onDeleteCategory}
                 onSelect={onSelectChannel}
                 onDelete={onDeleteChannel}
+                onEdit={onEditChannel}
                 onReload={onReloadChannels}
               />
               <div className="section-label voice-label" style={{ marginTop: 25 }}>
