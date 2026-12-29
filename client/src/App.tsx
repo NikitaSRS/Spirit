@@ -208,7 +208,7 @@ export default function App() {
     pendingChannelSearchId, setPendingChannelSearchId,
     setMessages, setLoadedChannel, setPendingFiles, setReplyTo, setOpenMessageMenu,
     stopDmTyping, setIsOtherTyping, setDmDraft, cancelEdit, setShowNewMessage, setDmSearch,
-    setShowDmSearch, setShowGlobalSearch, refreshDmData,
+    showDmSearch, setShowDmSearch, setShowGlobalSearch, refreshDmData,
     myId, accountUsername, name, avatarUrl, dmUsers, users, dmSearch,
     showProfileSettings, setShowProfileSettings, showGlobalSearch, showPinnedMessages, setShowPinnedMessages,
     showAttachmentHistory, setShowAttachmentHistory, showNewMessage,
