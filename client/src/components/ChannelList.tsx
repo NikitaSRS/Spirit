@@ -1,91 +1,100 @@
-import { Hash, Plus, Trash2 } from 'lucide-react'
-import type { Channel, UserRole } from '../types.js'
+import { FolderPlus, Plus } from 'lucide-react'
+import ChannelCategorySection from './ChannelCategorySection.js'
+import type { Channel, ChannelCategory, UserRole } from '../types.js'
+import './channelCategories.css'
 
 type ChannelListProps = {
   channels: Channel[]
+  categories: ChannelCategory[]
   activeChannel: string
   role: UserRole
   loading: boolean
   error: string
   onCreate: () => void
+  onCreateCategory: () => void
+  onRenameCategory: (category: ChannelCategory) => void
+  onDeleteCategory: (category: ChannelCategory) => void
   onSelect: (channelId: string) => void
   onDelete: (channel: Channel) => void
   onReload: () => void | Promise<void>
 }
 
 export default function ChannelList({
-  channels, activeChannel, role, loading, error,
-  onCreate, onSelect, onDelete, onReload
+  channels,
+  categories,
+  activeChannel,
+  role,
+  loading,
+  error,
+  onCreate,
+  onCreateCategory,
+  onRenameCategory,
+  onDeleteCategory,
+  onSelect,
+  onDelete,
+  onReload
 }: ChannelListProps) {
+  const sortedCategories = [...categories].sort((a, b) => a.order - b.order)
+  const sortedChannels = [...channels].sort((a, b) => a.order - b.order)
+  const uncategorizedChannels = sortedChannels.filter(channel =>
+    !channel.categoryId || !sortedCategories.some(category => category.id === channel.categoryId)
+  )
+
   return (
     <>
       <div className="section-label">
-        ТВОИ КАНАЛЫ
+        КАНАЛЫ
         {role === 'admin' && (
-          <button title="Создать канал" onClick={onCreate}>
-            <Plus size={15} />
-          </button>
-        )}
-      </div>
-
-      <div className="channel-group">
-        {channels.map(channel => (
-          <div
-            key={channel.id}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 3,
-              width: '100%'
-            }}
-          >
-            <button
-              className={`channel ${activeChannel === channel.id ? 'selected' : ''}`}
-              onClick={() => onSelect(channel.id)}
-              style={{ flex: 1, minWidth: 0 }}
-            >
-              <Hash size={17} />
-              {channel.name}
+          <span className="channel-list-heading-actions">
+            <button type="button" title="Создать категорию" onClick={onCreateCategory}>
+              <FolderPlus size={15} />
             </button>
-
-            {role === 'admin' && (
-              <button
-                type="button"
-                title={`Удалить канал ${channel.name}`}
-                onClick={() => onDelete(channel)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                  width: 27,
-                  height: 27,
-                  border: 'none',
-                  borderRadius: 6,
-                  background: 'transparent',
-                  color: '#8e88a6',
-                  cursor: 'pointer'
-                }}
-              >
-                <Trash2 size={14} />
-              </button>
-            )}
-          </div>
-        ))}
-
-        {loading && channels.length === 0 && (
-          <div className="sidebar-state"><span className="state-spinner" />Загружаем каналы…</div>
-        )}
-        {!loading && error && (
-          <div className="sidebar-state sidebar-state-error">
-            <span>{error}</span>
-            <button type="button" onClick={() => void onReload()}>Повторить</button>
-          </div>
-        )}
-        {!loading && !error && channels.length === 0 && (
-          <div className="sidebar-state">Пока нет каналов.</div>
+            <button type="button" title="Создать канал" onClick={onCreate}>
+              <Plus size={15} />
+            </button>
+          </span>
         )}
       </div>
+
+      {sortedCategories.map(category => (
+        <ChannelCategorySection
+          key={category.id}
+          category={category}
+          channels={sortedChannels.filter(channel => channel.categoryId === category.id)}
+          activeChannel={activeChannel}
+          role={role}
+          onSelect={onSelect}
+          onDeleteChannel={onDelete}
+          onRenameCategory={onRenameCategory}
+          onDeleteCategory={onDeleteCategory}
+        />
+      ))}
+
+      {uncategorizedChannels.length > 0 && (
+        <ChannelCategorySection
+          category={null}
+          channels={uncategorizedChannels}
+          activeChannel={activeChannel}
+          role={role}
+          onSelect={onSelect}
+          onDeleteChannel={onDelete}
+          onRenameCategory={onRenameCategory}
+          onDeleteCategory={onDeleteCategory}
+        />
+      )}
+
+      {loading && channels.length === 0 && (
+        <div className="sidebar-state"><span className="state-spinner" />Загружаем каналы…</div>
+      )}
+      {!loading && error && (
+        <div className="sidebar-state sidebar-state-error">
+          <span>{error}</span>
+          <button type="button" onClick={() => void onReload()}>Повторить</button>
+        </div>
+      )}
+      {!loading && !error && channels.length === 0 && (
+        <div className="sidebar-state">Пока нет каналов.</div>
+      )}
     </>
   )
 }
