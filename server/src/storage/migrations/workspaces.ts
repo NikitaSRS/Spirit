@@ -24,7 +24,7 @@ type LegacyData = {
   [key: string]: unknown
 }
 
-const fallbackCategories: Omit<ChannelCategory, 'workspaceId'>[] = [
+const fallbackCategories: Array<Omit<ChannelCategory, 'workspaceId'> & { workspaceId?: string }> = [
   { id: 'community', name: 'Общение', order: 0 },
   { id: 'games', name: 'Игры', order: 1 },
   { id: 'news', name: 'Новости', order: 2 },
