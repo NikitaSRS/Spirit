@@ -3,6 +3,7 @@ import { io, Socket } from 'socket.io-client'
 import AvatarImage from './components/AvatarImage.js'
 import AttachmentImage from './components/AttachmentImage.js'
 import ImageViewer from './components/ImageViewer.js'
+import StickerPicker from './components/StickerPicker.js'
 import {
   Hash, Volume2, Plus, Settings, Headphones, Send,
   Smile, Users, Search, ChevronDown, Radio,
@@ -3568,14 +3569,20 @@ function renderReactions(
                   {composerEmojis.map((emoji, index) => <button type="button" key={emoji + index} onMouseDown={event => event.preventDefault()} onClick={() => { if (isDmOpen) setDmDraft(value => value + emoji); else setDraft(value => value + emoji); setShowEmojiPicker(false); composerInputRef.current?.focus() }} aria-label={`Добавить эмодзи ${emoji}`}>{emoji}</button>)}
                 </div>
               </div>}
-{showStickerPicker && <div className="sticker-picker" role="dialog" aria-label="Стикеры канала">
-                <div className="gif-picker-heading"><b>Стикеры · #{channelName}</b><button type="button" onClick={() => setShowStickerPicker(false)} aria-label="Закрыть стикеры">×</button></div>
-                <div className="sticker-picker-actions"><span>Общая коллекция канала. Добавлять и удалять могут все участники.</span><button type="button" onClick={() => stickerInputRef.current?.click()} disabled={stickerUploading}>{stickerUploading ? 'Загрузка…' : '+ Добавить'}</button></div>
-                {stickersLoading ? <div className="gif-empty">Загружаю стикеры…</div> : channelStickers.length ? <div className="sticker-picker-grid">{channelStickers.map(sticker => <div className="sticker-picker-item" key={sticker.id}>
-                  <button type="button" className="sticker-send" title={'Отправить ' + sticker.name} onClick={() => void sendChannelSticker(sticker)}><AttachmentImage url={SERVER_URL + sticker.attachment.url} token={localStorage.getItem('spirit-token') || ''} alt={sticker.name} /></button>
-                  <button type="button" className="sticker-delete" title="Удалить стикер" aria-label={'Удалить ' + sticker.name} onClick={() => void deleteChannelSticker(sticker)}>×</button>
-                </div>)}</div> : <div className="gif-empty">В этом канале пока нет стикеров. Добавь первый!</div>}
-              </div>}
+{showStickerPicker && (
+                <StickerPicker
+                  channelName={channelName}
+                  stickers={channelStickers}
+                  loading={stickersLoading}
+                  uploading={stickerUploading}
+                  serverUrl={SERVER_URL}
+                  token={localStorage.getItem('spirit-token') || ''}
+                  onClose={() => setShowStickerPicker(false)}
+                  onAdd={() => stickerInputRef.current?.click()}
+                  onSend={sendChannelSticker}
+                  onDelete={deleteChannelSticker}
+                />
+              )}
               {showGifPicker && <div className="gif-picker" role="dialog" aria-label="GIF и личная коллекция">
                 <div className="gif-picker-heading"><b>GIF</b><button type="button" onClick={() => setShowGifPicker(false)} aria-label="Закрыть GIF">×</button></div>
                 <div className="gif-library-tabs">
@@ -3678,14 +3685,20 @@ function renderReactions(
                   {composerEmojis.map((emoji, index) => <button type="button" key={emoji + index} onMouseDown={event => event.preventDefault()} onClick={() => { if (isDmOpen) setDmDraft(value => value + emoji); else setDraft(value => value + emoji); setShowEmojiPicker(false); composerInputRef.current?.focus() }} aria-label={`Добавить эмодзи ${emoji}`}>{emoji}</button>)}
                 </div>
               </div>}
-{showStickerPicker && <div className="sticker-picker" role="dialog" aria-label="Стикеры канала">
-                <div className="gif-picker-heading"><b>Стикеры · #{channelName}</b><button type="button" onClick={() => setShowStickerPicker(false)} aria-label="Закрыть стикеры">×</button></div>
-                <div className="sticker-picker-actions"><span>Общая коллекция канала. Добавлять и удалять могут все участники.</span><button type="button" onClick={() => stickerInputRef.current?.click()} disabled={stickerUploading}>{stickerUploading ? 'Загрузка…' : '+ Добавить'}</button></div>
-                {stickersLoading ? <div className="gif-empty">Загружаю стикеры…</div> : channelStickers.length ? <div className="sticker-picker-grid">{channelStickers.map(sticker => <div className="sticker-picker-item" key={sticker.id}>
-                  <button type="button" className="sticker-send" title={'Отправить ' + sticker.name} onClick={() => void sendChannelSticker(sticker)}><AttachmentImage url={SERVER_URL + sticker.attachment.url} token={localStorage.getItem('spirit-token') || ''} alt={sticker.name} /></button>
-                  <button type="button" className="sticker-delete" title="Удалить стикер" aria-label={'Удалить ' + sticker.name} onClick={() => void deleteChannelSticker(sticker)}>×</button>
-                </div>)}</div> : <div className="gif-empty">В этом канале пока нет стикеров. Добавь первый!</div>}
-              </div>}
+{showStickerPicker && (
+                <StickerPicker
+                  channelName={channelName}
+                  stickers={channelStickers}
+                  loading={stickersLoading}
+                  uploading={stickerUploading}
+                  serverUrl={SERVER_URL}
+                  token={localStorage.getItem('spirit-token') || ''}
+                  onClose={() => setShowStickerPicker(false)}
+                  onAdd={() => stickerInputRef.current?.click()}
+                  onSend={sendChannelSticker}
+                  onDelete={deleteChannelSticker}
+                />
+              )}
               {showGifPicker && <div className="gif-picker" role="dialog" aria-label="GIF и личная коллекция">
                 <div className="gif-picker-heading"><b>GIF</b><button type="button" onClick={() => setShowGifPicker(false)} aria-label="Закрыть GIF">×</button></div>
                 <div className="gif-library-tabs">
