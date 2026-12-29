@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import type { Account, Database } from '../types.js'
+import type { Database } from '../types.js'
 import type { createAuthAccess } from '../middleware/auth.js'
 import type { OnlineUser } from '../socket/runtime.js'
 
@@ -111,7 +111,7 @@ export function createDiscoveryRouter({
   // API ПОЛЬЗОВАТЕЛЕЙ
   // ================================
   
-  router.get('/api/users', (req, res) => {
+  router.get('/users', (req, res) => {
     const account = authAccess.getRequestAccount(req)
   
     if (!account) {
