@@ -87,10 +87,7 @@ export default function App() {
   } = useChannels({
     serverUrl: SERVER_URL,
     role,
-    onChannelCreated: () => {
-      setViewMode('server')
-      setActiveDmUser(null)
-    },
+    onChannelCreated: handleChannelCreated,
     onChannelDeleted: (_channelId, _remainingChannels, wasActive) => {
       if (wasActive) {
         setMessages([])
@@ -111,21 +108,9 @@ export default function App() {
   } = useDirectMessages({
     serverUrl: SERVER_URL,
     stopTyping: stopDmTyping,
-    beforeOpen: () => {
-      setShowDmSearch(false)
-      setReplyTo(null)
-      setPendingFiles([])
-      setOpenMessageMenu(null)
-      setIsOtherTyping(false)
-      setViewMode('dms')
-      setShowNewMessage(false)
-      setDmSearch('')
-    },
+    beforeOpen: prepareToOpenDm,
     cancelEdit,
-    resetScrollContext: () => {
-      lastScrollContextRef.current = ''
-      lastVisibleMessageIdsRef.current = []
-    }
+    resetScrollContext: resetDmScrollContext
   })
 
   const [selectedUserCard, setSelectedUserCard] = useState<DmUser | null>(null)
@@ -393,6 +378,27 @@ export default function App() {
   // =================================
   // ИНДИКАТОР НАБОРА ТЕКСТА
   // =================================
+
+  function handleChannelCreated() {
+    setViewMode('server')
+    setActiveDmUser(null)
+  }
+
+  function prepareToOpenDm() {
+    setShowDmSearch(false)
+    setReplyTo(null)
+    setPendingFiles([])
+    setOpenMessageMenu(null)
+    setIsOtherTyping(false)
+    setViewMode('dms')
+    setShowNewMessage(false)
+    setDmSearch('')
+  }
+
+  function resetDmScrollContext() {
+    lastScrollContextRef.current = ''
+    lastVisibleMessageIdsRef.current = []
+  }
 
   function stopDmTyping(targetId = typingTargetRef.current) {
     if (typingTimeoutRef.current) {
@@ -1091,7 +1097,6 @@ function send(e: FormEvent) {
                 onRetryUsers={loadDmUsers}
                 onRetryConversations={loadDmConversations}
               />
-              </div>
             </>
           )}
         </div>
