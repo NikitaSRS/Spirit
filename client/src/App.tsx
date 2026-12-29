@@ -14,6 +14,7 @@ import {
   UserPlus, X, Paperclip, BookmarkPlus
 } from 'lucide-react'
 
+import { palette, reactionEmojis, composerEmojis, messageActionStyle } from './utils/messageConfig.js'
 import { isEmojiOnly } from './utils/message.js'
 import { playNotificationSound } from './utils/notifications.js'
 import { apiGet } from './services/api.js'
@@ -24,22 +25,7 @@ const SERVER_URL =
   import.meta.env.VITE_SERVER_URL ||
   `${window.location.protocol}//${window.location.hostname}:3001`
 
-const palette = ['#9c82ff', '#55c6b0', '#f0a36d', '#e879a9', '#70a5f5']
-const reactionEmojis = ['❤️', '😂', '👍', '🔥', '🎉', '👀']
-const composerEmojis = ['😀', '😃', '😄', '😁', '😆', '😅', '🤣', '😂', '🙂', '😉', '😊', '😍', '🥰', '😘', '😎', '🤔', '🥳', '😭', '😱', '😴', '🙄', '😤', '🤝', '🙏', '👏', '👍', '👎', '❤️', '💜', '💖', '🔥', '✨', '🎉', '🎂', '👀', '💯', '🚀', '🌟', '🐱', '🐸', '🍕', '☕']
-const messageActionStyle: React.CSSProperties = {
-  display: 'block',
-  width: '100%',
-  border: 'none',
-  background: 'transparent',
-  color: '#b8accf',
-  cursor: 'pointer',
-  padding: '7px 9px',
-  borderRadius: 5,
-  fontSize: 11,
-  lineHeight: 1.35,
-  textAlign: 'left'
-}
+
 
 export default function App() {
   const [socket, setSocket] = useState<Socket | null>(null)
