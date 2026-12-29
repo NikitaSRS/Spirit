@@ -23,6 +23,7 @@ import { useAttachments } from './features/attachments/useAttachments.js'
 import { useAuth, type AuthUser } from './features/auth/useAuth.js'
 import AuthScreen from './features/auth/AuthScreen.js'
 import SettingsModal from './components/SettingsModal.js'
+import { useSettings } from './features/settings/useSettings.js'
 import { loadChannelsRequest, createChannelRequest, deleteChannelRequest } from './features/channels/actions.js'
 import { loadDmUsersRequest, loadDmConversationsRequest, loadUnreadMessagesRequest, loadDirectMessagesRequest, markDirectMessagesReadRequest, sendDirectMessageRequest, editDirectMessageRequest, deleteDirectMessageRequest, toggleDirectMessageReactionRequest } from './features/dms/api.js'
 import { registerDirectMessageSocketHandlers } from './features/dms/socket.js'
@@ -32,7 +33,7 @@ import {
   editChannelMessageRequest, deleteChannelMessageRequest,
   toggleChannelReactionRequest, sendChannelMessage
 } from './features/messages/actions.js'
-import { type NotificationSettings, type PrivacySettings, type AppearanceSettings, type KeybindAction, type KeybindSettings, defaultKeybindSettings, defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type ThemeMode, type ThemePreset, themePresets, type UserRole, type ViewMode, type MessageAttachment, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type DmUser, type DirectMessage, type DmConversation } from './types.js'
+import { type UserRole, type ViewMode, type MessageAttachment, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type DmUser, type DirectMessage, type DmConversation } from './types.js'
 
 const SERVER_URL =
   import.meta.env.VITE_SERVER_URL ||
@@ -53,12 +54,6 @@ export default function App() {
   const [customStatus, setCustomStatus] = useState('')
   const [presenceStatus, setPresenceStatus] = useState<'online' | 'dnd' | 'away' | 'invisible'>('online')
   const [presenceMenuOpen, setPresenceMenuOpen] = useState(false)
-  const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(defaultNotificationSettings)
-  const [notificationSaving, setNotificationSaving] = useState(false)
-  const [privacySettings, setPrivacySettings] = useState<PrivacySettings>(defaultPrivacySettings)
-  const [privacySaving, setPrivacySaving] = useState(false)
-  const notificationSettingsRef = useRef(notificationSettings)
-  notificationSettingsRef.current = notificationSettings
   const presenceStatusRef = useRef(presenceStatus)
   presenceStatusRef.current = presenceStatus
 
@@ -66,32 +61,28 @@ export default function App() {
   const [avatarUploading, setAvatarUploading] = useState(false)
   const avatarInputRef = useRef<HTMLInputElement | null>(null)
   const [showProfileSettings, setShowProfileSettings] = useState(false)
-  const [settingsTab, setSettingsTab] = useState<'profile' | 'notifications' | 'privacy' | 'themes' | 'appearance' | 'keybinds' | 'about'>('profile')
-  const [appearanceSettings, setAppearanceSettings] = useState<AppearanceSettings>(defaultAppearanceSettings)
-  const [appearanceSaving, setAppearanceSaving] = useState(false)
-  const [themeMode, setThemeMode] = useState<ThemeMode>(() => localStorage.getItem('spirit-theme-mode') === 'light' ? 'light' : 'dark')
-  const [themePreset, setThemePreset] = useState<ThemePreset>(() => {
-    const saved = localStorage.getItem('spirit-theme-preset')
-    return saved === 'custom' || themePresets.some(item => item.id === saved) ? saved as ThemePreset : 'violet'
-  })
-  const [themeCustomAccent, setThemeCustomAccent] = useState(() => localStorage.getItem('spirit-theme-custom-accent') || '#9670f5')
-  const [profileNameDraft, setProfileNameDraft] = useState('')
-  const [profileBioDraft, setProfileBioDraft] = useState('')
-  const [profileStatusDraft, setProfileStatusDraft] = useState('')
   const [profileSaving, setProfileSaving] = useState(false)
-  useEffect(() => {
-    const preset = themePresets.find(item => item.id === themePreset) || themePresets[0]
-    const accent = themePreset === 'custom' ? themeCustomAccent : preset.accent
-    const root = document.documentElement
-    root.dataset.theme = themeMode
-    root.style.setProperty('--purple', accent)
-    root.style.setProperty('--purple-light', `color-mix(in srgb, ${accent} 72%, white)`)
-    root.style.setProperty('--accent-soft', `color-mix(in srgb, ${accent} 14%, transparent)`)
-    localStorage.setItem('spirit-theme-mode', themeMode)
-    localStorage.setItem('spirit-theme-preset', themePreset)
-    localStorage.setItem('spirit-theme-custom-accent', themeCustomAccent)
-  }, [themeMode, themePreset, themeCustomAccent])
   const [profileError, setProfileError] = useState('')
+
+  const {
+    notificationSettings, setNotificationSettings, notificationSaving,
+    privacySettings, setPrivacySettings, privacySaving,
+    appearanceSettings, setAppearanceSettings, appearanceSaving,
+    settingsTab, setSettingsTab,
+    profileNameDraft, setProfileNameDraft, profileBioDraft, setProfileBioDraft,
+    profileStatusDraft, setProfileStatusDraft,
+    themeMode, setThemeMode, themePreset, setThemePreset, themeCustomAccent, setThemeCustomAccent,
+    keybinds, setKeybinds, recordingShortcut, setRecordingShortcut,
+    applyUserSettings, saveNotificationSettings, savePrivacySettings, saveAppearanceSettings
+  } = useSettings({
+    serverUrl: SERVER_URL,
+    onError: setProfileError,
+    onPrivacySaved: async () => {
+      await Promise.all([loadDmUsers(), loadDmConversations()])
+    }
+  })
+  const notificationSettingsRef = useRef(notificationSettings)
+  notificationSettingsRef.current = notificationSettings
   const [role, setRole] = useState<UserRole>('member')
 
 
@@ -106,9 +97,7 @@ export default function App() {
     setBio(user.bio || '')
     setCustomStatus(user.customStatus || '')
     setPresenceStatus(user.presenceStatus || 'online')
-    setNotificationSettings({ ...defaultNotificationSettings, ...(user.notificationSettings || {}) })
-    setPrivacySettings({ ...defaultPrivacySettings, ...(user.privacySettings || {}) })
-    setAppearanceSettings({ ...defaultAppearanceSettings, ...(user.appearanceSettings || {}) })
+    applyUserSettings(user)
     setAvatarUrl(user.avatarUrl || '')
     setRole(user.role || 'member')
   }
@@ -159,21 +148,7 @@ export default function App() {
     setPendingChannelSearchId, setShowGlobalSearch
   })
   const [showNewMessage, setShowNewMessage] = useState(false)
-  const [keybinds, setKeybinds] = useState<KeybindSettings>(() => {
-    try {
-      const saved = localStorage.getItem('spirit-keybinds')
-      return saved ? { ...defaultKeybindSettings, ...JSON.parse(saved) } : defaultKeybindSettings
-    } catch { return defaultKeybindSettings }
-  })
-  const [recordingShortcut, setRecordingShortcut] = useState<KeybindAction | null>(null)
 
-  useEffect(() => {
-    localStorage.setItem('spirit-keybinds', JSON.stringify(keybinds))
-  }, [keybinds])
-
-  useEffect(() => {
-    if (!showProfileSettings) setRecordingShortcut(null)
-  }, [showProfileSettings])
 
   const [isOtherTyping, setIsOtherTyping] = useState(false)
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -573,69 +548,6 @@ export default function App() {
     refreshDmData()
   }, [name, authChecked])
 
-  async function saveNotificationSettings() {
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-    setNotificationSaving(true)
-    setProfileError('')
-    try {
-      const response = await fetch(`${SERVER_URL}/api/me/notifications`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(notificationSettings)
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось сохранить настройки уведомлений')
-      setNotificationSettings({ ...defaultNotificationSettings, ...data.notificationSettings })
-    } catch (error) {
-      setProfileError(error instanceof Error ? error.message : 'Ошибка сохранения настроек уведомлений')
-    } finally {
-      setNotificationSaving(false)
-    }
-  }
-
-  async function savePrivacySettings() {
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-    setPrivacySaving(true)
-    setProfileError('')
-    try {
-      const response = await fetch(`${SERVER_URL}/api/me/privacy`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(privacySettings)
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось сохранить настройки приватности')
-      setPrivacySettings({ ...defaultPrivacySettings, ...data.privacySettings })
-      await Promise.all([loadDmUsers(), loadDmConversations()])
-    } catch (error) {
-      setProfileError(error instanceof Error ? error.message : 'Ошибка сохранения настроек приватности')
-    } finally {
-      setPrivacySaving(false)
-    }
-  }
-
-  async function saveAppearanceSettings() {
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-    setAppearanceSaving(true)
-    setProfileError('')
-    try {
-      const response = await fetch(`${SERVER_URL}/api/me/appearance`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(appearanceSettings)
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось сохранить настройки интерфейса')
-      setAppearanceSettings({ ...defaultAppearanceSettings, ...data.appearanceSettings })
-    } catch (error) {
-      setProfileError(error instanceof Error ? error.message : 'Ошибка сохранения настроек интерфейса')
-    } finally {
-      setAppearanceSaving(false)
-    }
-  }
   async function saveProfile(e: FormEvent) {
     e.preventDefault()
     setProfileError('')
