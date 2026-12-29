@@ -13,13 +13,11 @@ import type {
 export const LEGACY_WORKSPACE_ID = 'legacy-workspace'
 export const CURRENT_DATABASE_SCHEMA_VERSION = 1
 
-type LegacyChannel = Omit<Channel, 'workspaceId'> & { workspaceId?: string }
-type LegacyCategory = Omit<ChannelCategory, 'workspaceId'> & { workspaceId?: string }
 type LegacyData = {
   schemaVersion?: number
   accounts?: Account[]
-  channels?: LegacyChannel[]
-  categories?: LegacyCategory[]
+  channels?: Channel[]
+  categories?: ChannelCategory[]
   workspaces?: Workspace[]
   workspaceMembers?: WorkspaceMember[]
   workspaceInvites?: WorkspaceInvite[]
