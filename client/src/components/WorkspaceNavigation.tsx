@@ -2,7 +2,7 @@ import { ChevronDown, MessageCircle, Plus, Radio, Settings, Sparkles, Volume2 } 
 import ChannelList from './ChannelList.js'
 import DirectMessagesSidebar from './DirectMessagesSidebar.js'
 import ProfileBar from './ProfileBar.js'
-import type { Channel, DmConversation, DmUser, UserRole, ViewMode } from '../types.js'
+import type { Channel, ChannelCategory, DmConversation, DmUser, UserRole, ViewMode } from '../types.js'
 
 type PresenceStatus = NonNullable<DmUser['presenceStatus']>
 
@@ -14,11 +14,15 @@ type WorkspaceNavigationProps = {
   onOpenDmSection: () => void
   onOpenSettings: () => void
   channels: Channel[]
+  categories: ChannelCategory[]
   activeChannel: string
   role: UserRole
   channelsLoading: boolean
   channelsError: string
   onCreateChannel: () => void
+  onCreateCategory: () => void
+  onRenameCategory: (category: ChannelCategory) => void
+  onDeleteCategory: (category: ChannelCategory) => void
   onSelectChannel: (channelId: string) => void
   onDeleteChannel: (channel: Channel) => void
   onReloadChannels: () => void
@@ -55,7 +59,8 @@ type WorkspaceNavigationProps = {
 
 export default function WorkspaceNavigation({
   viewMode, unreadCount, onOpenHome, onOpenServer, onOpenDmSection, onOpenSettings,
-  channels, activeChannel, role, channelsLoading, channelsError, onCreateChannel,
+  channels, categories, activeChannel, role, channelsLoading, channelsError, onCreateChannel,
+  onCreateCategory, onRenameCategory, onDeleteCategory,
   onSelectChannel, onDeleteChannel, onReloadChannels, serverUrl, token, myId,
   dmSearch, onDmSearchChange, showNewMessage, onStartNewMessage, onCloseNewMessage,
   onClearDmSearch, dmUsers, filteredDmUsers, dmUsersLoading, dmUsersError,
@@ -99,11 +104,15 @@ export default function WorkspaceNavigation({
             <>
               <ChannelList
                 channels={channels}
+                categories={categories}
                 activeChannel={activeChannel}
                 role={role}
                 loading={channelsLoading}
                 error={channelsError}
                 onCreate={onCreateChannel}
+                onCreateCategory={onCreateCategory}
+                onRenameCategory={onRenameCategory}
+                onDeleteCategory={onDeleteCategory}
                 onSelect={onSelectChannel}
                 onDelete={onDeleteChannel}
                 onReload={onReloadChannels}
