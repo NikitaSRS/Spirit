@@ -4,6 +4,7 @@ import AvatarImage from './components/AvatarImage.js'
 import AttachmentImage from './components/AttachmentImage.js'
 import ImageViewer from './components/ImageViewer.js'
 import StickerPicker from './components/StickerPicker.js'
+import GifPicker from './components/GifPicker.js'
 import {
   Hash, Volume2, Plus, Settings, Headphones, Send,
   Smile, Users, Search, ChevronDown, Radio,
@@ -3583,34 +3584,29 @@ function renderReactions(
                   onDelete={deleteChannelSticker}
                 />
               )}
-              {showGifPicker && <div className="gif-picker" role="dialog" aria-label="GIF и личная коллекция">
-                <div className="gif-picker-heading"><b>GIF</b><button type="button" onClick={() => setShowGifPicker(false)} aria-label="Закрыть GIF">×</button></div>
-                <div className="gif-library-tabs">
-                  <button type="button" className={gifTab === 'search' ? 'active' : ''} onClick={() => setGifTab('search')}>Поиск</button>
-                  <button type="button" className={gifTab === 'saved' ? 'active' : ''} onClick={() => { setGifTab('saved'); void loadSavedGifs() }}>Мои GIF ({savedGifs.length})</button>
-                </div>
-                {gifTab === 'search' ? <>
-                  <form className="gif-search" onSubmit={event => { event.preventDefault(); void searchGifs() }}>
-                    <input value={gifQuery} onChange={event => setGifQuery(event.target.value)} placeholder="Найти GIF..." maxLength={100} />
-                    <button type="submit" disabled={gifLoading || gifQuery.trim().length < 2}>{gifLoading ? '...' : 'Найти'}</button>
-                  </form>
-                  <div className="gif-picker-grid">{gifResults.map(gif => <div className="gif-search-item" key={gif.id}>
-                    <button type="button" className="gif-search-send" title="Отправить GIF" onClick={() => void selectGif(gif)} disabled={uploadingFiles}><img src={gif.previewUrl} alt={gif.title} loading="lazy" /></button>
-                    <button type="button" className={`gif-search-save ${savedGifs.some(item => item.originalName === 'giphy-' + gif.id + '.gif') ? 'is-saved' : ''}`} title={savedGifs.some(item => item.originalName === 'giphy-' + gif.id + '.gif') ? "Убрать из избранного" : "Сохранить в избранное"} aria-label={savedGifs.some(item => item.originalName === 'giphy-' + gif.id + '.gif') ? "Убрать GIF из избранного" : "Сохранить GIF в избранное"} onClick={() => void toggleSearchGifFavorite(gif)} disabled={uploadingFiles || savingGiphyIds.includes(gif.id)}>{savedGifs.some(item => item.originalName === 'giphy-' + gif.id + '.gif') ? '★' : <BookmarkPlus size={15} />}</button>
-                  </div>)}</div>
-                  {!gifLoading && gifQuery.trim().length >= 2 && gifResults.length === 0 && <div className="gif-empty">Ничего не найдено. Попробуй другой запрос.</div>}
-                  <div className="gif-attribution">Powered by GIPHY</div>
-                </> : <>
-                  {savedGifsLoading ? <div className="gif-empty">Загружаю коллекцию…</div> : savedGifs.length ? (
-                    <div className="gif-picker-grid">{savedGifs.map(gif => <div className="saved-gif-item" key={gif.id}>
-                      <button type="button" title="Отправить GIF" onClick={() => void selectSavedGif(gif)}>
-                        <AttachmentImage url={SERVER_URL + gif.url} token={localStorage.getItem('spirit-token') || ''} alt="Сохранённый GIF" />
-                      </button>
-                      <button type="button" className="saved-gif-remove" title="Убрать из коллекции" aria-label="Убрать из коллекции" onClick={() => void removeSavedGif(gif.id)}>×</button>
-                    </div>)}</div>
-                  ) : <div className="gif-empty">Здесь пока пусто. Сохраняй GIF из сообщений кнопкой закладки.</div>}
-                </>}
-              </div>}
+              {showGifPicker && (
+                <GifPicker
+                  tab={gifTab}
+                  onTabChange={setGifTab}
+                  query={gifQuery}
+                  onQueryChange={setGifQuery}
+                  results={gifResults}
+                  loading={gifLoading}
+                  savedGifs={savedGifs}
+                  savedLoading={savedGifsLoading}
+                  uploading={uploadingFiles}
+                  savingGiphyIds={savingGiphyIds}
+                  serverUrl={SERVER_URL}
+                  token={localStorage.getItem('spirit-token') || ''}
+                  onClose={() => setShowGifPicker(false)}
+                  onSearch={searchGifs}
+                  onLoadSaved={loadSavedGifs}
+                  onSelect={selectGif}
+                  onToggleFavorite={toggleSearchGifFavorite}
+                  onSelectSaved={selectSavedGif}
+                  onRemoveSaved={removeSavedGif}
+                />
+              )}
               <form className="composer" onSubmit={sendDm}>
                 <button type="button" className="composer-plus" title="Прикрепить файл" disabled={uploadingFiles} onClick={() => fileInputRef.current?.click()}>
                   <Plus size={20} />
@@ -3699,34 +3695,29 @@ function renderReactions(
                   onDelete={deleteChannelSticker}
                 />
               )}
-              {showGifPicker && <div className="gif-picker" role="dialog" aria-label="GIF и личная коллекция">
-                <div className="gif-picker-heading"><b>GIF</b><button type="button" onClick={() => setShowGifPicker(false)} aria-label="Закрыть GIF">×</button></div>
-                <div className="gif-library-tabs">
-                  <button type="button" className={gifTab === 'search' ? 'active' : ''} onClick={() => setGifTab('search')}>Поиск</button>
-                  <button type="button" className={gifTab === 'saved' ? 'active' : ''} onClick={() => { setGifTab('saved'); void loadSavedGifs() }}>Мои GIF ({savedGifs.length})</button>
-                </div>
-                {gifTab === 'search' ? <>
-                  <form className="gif-search" onSubmit={event => { event.preventDefault(); void searchGifs() }}>
-                    <input value={gifQuery} onChange={event => setGifQuery(event.target.value)} placeholder="Найти GIF..." maxLength={100} />
-                    <button type="submit" disabled={gifLoading || gifQuery.trim().length < 2}>{gifLoading ? '...' : 'Найти'}</button>
-                  </form>
-                  <div className="gif-picker-grid">{gifResults.map(gif => <div className="gif-search-item" key={gif.id}>
-                    <button type="button" className="gif-search-send" title="Отправить GIF" onClick={() => void selectGif(gif)} disabled={uploadingFiles}><img src={gif.previewUrl} alt={gif.title} loading="lazy" /></button>
-                    <button type="button" className="gif-search-save" title="Сохранить в избранное" aria-label="Сохранить GIF в избранное" onClick={() => void selectGif(gif, true)} disabled={uploadingFiles}><BookmarkPlus size={15} /></button>
-                  </div>)}</div>
-                  {!gifLoading && gifQuery.trim().length >= 2 && gifResults.length === 0 && <div className="gif-empty">Ничего не найдено. Попробуй другой запрос.</div>}
-                  <div className="gif-attribution">Powered by GIPHY</div>
-                </> : <>
-                  {savedGifsLoading ? <div className="gif-empty">Загружаю коллекцию…</div> : savedGifs.length ? (
-                    <div className="gif-picker-grid">{savedGifs.map(gif => <div className="saved-gif-item" key={gif.id}>
-                      <button type="button" title="Отправить GIF" onClick={() => void selectSavedGif(gif)}>
-                        <AttachmentImage url={SERVER_URL + gif.url} token={localStorage.getItem('spirit-token') || ''} alt="Сохранённый GIF" />
-                      </button>
-                      <button type="button" className="saved-gif-remove" title="Убрать из коллекции" aria-label="Убрать из коллекции" onClick={() => void removeSavedGif(gif.id)}>×</button>
-                    </div>)}</div>
-                  ) : <div className="gif-empty">Здесь пока пусто. Сохраняй GIF из сообщений кнопкой закладки.</div>}
-                </>}
-              </div>}
+              {showGifPicker && (
+                <GifPicker
+                  tab={gifTab}
+                  onTabChange={setGifTab}
+                  query={gifQuery}
+                  onQueryChange={setGifQuery}
+                  results={gifResults}
+                  loading={gifLoading}
+                  savedGifs={savedGifs}
+                  savedLoading={savedGifsLoading}
+                  uploading={uploadingFiles}
+                  savingGiphyIds={savingGiphyIds}
+                  serverUrl={SERVER_URL}
+                  token={localStorage.getItem('spirit-token') || ''}
+                  onClose={() => setShowGifPicker(false)}
+                  onSearch={searchGifs}
+                  onLoadSaved={loadSavedGifs}
+                  onSelect={selectGif}
+                  onToggleFavorite={toggleSearchGifFavorite}
+                  onSelectSaved={selectSavedGif}
+                  onRemoveSaved={removeSavedGif}
+                />
+              )}
               <form className="composer" onSubmit={send}>
                 <button type="button" className="composer-plus" title="Прикрепить файл" disabled={uploadingFiles} onClick={() => fileInputRef.current?.click()}>
                   <Plus size={20} />
