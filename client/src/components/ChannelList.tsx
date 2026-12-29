@@ -81,6 +81,7 @@ export default function ChannelList({
           role={role}
           onSelect={onSelect}
           onDeleteChannel={onDelete}
+          onEditChannel={onEdit}
           onRenameCategory={onRenameCategory}
           onDeleteCategory={onDeleteCategory}
         />
