@@ -24,7 +24,7 @@ export function createAuthRouter({ database, saveDatabase }: AuthRouterOptions) 
       return res.status(400).json({ error: 'Никнейм должен содержать минимум 2 символа' })
     }
 
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ error: 'Укажи корректный email' })
     }
 
