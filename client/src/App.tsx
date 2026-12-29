@@ -1309,20 +1309,17 @@ export default function App() {
     }
   }
 
-  function scrollToLatestAttachment(attachmentId: string) {
-    const visibleMessages = viewMode === 'dms' ? dmMessages : messages
-    const latestMessage = visibleMessages[visibleMessages.length - 1]
-    if (!latestMessage?.attachments?.some(file => file.id === attachmentId)) return
-    // Если есть непрочитанные сообщения, сохраняем позицию на разделителе.
-    // Догрузка GIF не должна перебрасывать пользователя в конец.
+  function scrollToLatestAttachment(_attachmentId: string) {
+    // Любое изображение в истории может загрузиться позже последнего сообщения
+    // и увеличить высоту списка. Если непрочитанного разделителя нет,
+    // повторно фиксируем прокрутку внизу после каждого такого изменения.
+    // При наличии разделителя позицию чтения не трогаем.
     if (unreadDividerRef.current) return
     const container = messagesContainerRef.current
     if (!container) return
-    // Изображение меняет высоту сообщения только после загрузки blob.
-    // Два кадра дают React и браузеру завершить пересчёт layout.
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
-        if (messagesContainerRef.current === container) {
+        if (messagesContainerRef.current === container && !unreadDividerRef.current) {
           container.scrollTop = container.scrollHeight
         }
       })
