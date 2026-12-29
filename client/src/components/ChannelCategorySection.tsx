@@ -8,6 +8,7 @@ type ChannelCategorySectionProps = {
   role: UserRole
   onSelect: (channelId: string) => void
   onDeleteChannel: (channel: Channel) => void
+  onEditChannel: (channel: Channel) => void
   onRenameCategory: (category: ChannelCategory) => void
   onDeleteCategory: (category: ChannelCategory) => void
 }
@@ -19,6 +20,7 @@ export default function ChannelCategorySection({
   role,
   onSelect,
   onDeleteChannel,
+  onEditChannel,
   onRenameCategory,
   onDeleteCategory
 }: ChannelCategorySectionProps) {
@@ -48,17 +50,27 @@ export default function ChannelCategorySection({
               onClick={() => onSelect(channel.id)}
             >
               <Hash size={17} />
-              <span>{channel.name}</span>
+              <span title={channel.description || undefined}>{channel.name}</span>
             </button>
             {role === 'admin' && (
-              <button
-                type="button"
-                className="channel-category-delete"
-                title={`Удалить канал ${channel.name}`}
-                onClick={() => onDeleteChannel(channel)}
-              >
-                <Trash2 size={14} />
-              </button>
+              <span className="channel-category-channel-actions">
+                <button
+                  type="button"
+                  className="channel-category-edit"
+                  title={`Настроить канал ${channel.name}`}
+                  onClick={() => onEditChannel(channel)}
+                >
+                  <Pencil size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="channel-category-delete"
+                  title={`Удалить канал ${channel.name}`}
+                  onClick={() => onDeleteChannel(channel)}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </span>
             )}
           </div>
         ))}
