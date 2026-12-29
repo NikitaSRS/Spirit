@@ -1174,6 +1174,7 @@ export default function App() {
           connected={connected}
           draft={draft}
           dmDraft={dmDraft}
+          setDmDraft={setDmDraft}
           setDraft={setDraft}
           onDmDraftChange={handleDmDraftChange}
           onSendChannel={send}
