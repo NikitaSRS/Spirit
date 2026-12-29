@@ -137,7 +137,7 @@ export default function App() {
     globalSearchDateTo, setGlobalSearchDateTo, globalSearchResults, globalSearchLoading,
     globalSearchError, showDmSearch, setShowDmSearch, dmSearchQuery, setDmSearchQuery,
     dmSearchAuthor, setDmSearchAuthor, dmSearchDateFrom, setDmSearchDateFrom,
-    dmSearchDateTo, setDmSearchDateTo, dmSearchResults, dmSearchLoading, dmSearchError,
+    dmSearchDateTo, setDmSearchDateTo, dmSearchResults, setDmSearchResults, dmSearchLoading, dmSearchError, setDmSearchError,
     runGlobalSearch, runDmSearch, openSearchResult, openDmSearchResult
   } = useMessageSearch({
     serverUrl: SERVER_URL, myId, activeDmUser, channels, dmUsers, openDm, changeChannel,
