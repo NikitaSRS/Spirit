@@ -2,6 +2,7 @@ import { DragEvent, FormEvent, Fragment, useEffect, useMemo, useRef, useState } 
 import { io, Socket } from 'socket.io-client'
 import AvatarImage from './components/AvatarImage.js'
 import AttachmentImage from './components/AttachmentImage.js'
+import ImageViewer from './components/ImageViewer.js'
 import {
   Hash, Volume2, Plus, Settings, Headphones, Send,
   Smile, Users, Search, ChevronDown, Radio,
@@ -328,17 +329,6 @@ export default function App() {
     window.addEventListener('keydown', handleAppShortcuts, true)
     return () => window.removeEventListener('keydown', handleAppShortcuts, true)
   }, [showGlobalSearch, showDmSearch, showProfileSettings, showPinnedMessages, showAttachmentHistory, showNewMessage, showEmojiPicker, name, bio, customStatus, keybinds, recordingShortcut])
-  useEffect(() => {
-    if (!imageViewer) return
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setImageViewer(null)
-      if (event.key === 'ArrowLeft') setImageViewer(current => current ? { ...current, index: (current.index - 1 + current.images.length) % current.images.length } : null)
-      if (event.key === 'ArrowRight') setImageViewer(current => current ? { ...current, index: (current.index + 1) % current.images.length } : null)
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [imageViewer])
-
   // =================================
   // ЗАГРУЗКА ДАННЫХ
   // =================================
@@ -3890,30 +3880,19 @@ function renderReactions(
             </section>
           </div>
         )}
-        {imageViewer && (() => {
-          const currentImage = imageViewer.images[imageViewer.index]
-          if (!currentImage) return null
-          const moveImage = (direction: number) => setImageViewer(current => current
-            ? { ...current, index: (current.index + direction + current.images.length) % current.images.length }
-            : null)
-          return (
-            <div className="image-viewer" role="dialog" aria-modal="true" aria-label={`Просмотр изображения: ${currentImage.originalName}`}
-              onMouseDown={event => { if (event.target === event.currentTarget) setImageViewer(null) }}>
-              <div className="image-viewer-toolbar">
-                <span title={currentImage.originalName}>{currentImage.originalName} · {imageViewer.index + 1} / {imageViewer.images.length}</span>
-                <div>
-                  <button type="button" onClick={() => void downloadAttachment(currentImage)} title="Скачать оригинал" aria-label="Скачать оригинал">↓</button>
-                  <button type="button" onClick={() => setImageViewer(null)} title="Закрыть" aria-label="Закрыть просмотр">×</button>
-                </div>
-              </div>
-              {imageViewer.images.length > 1 && <>
-                <button type="button" className="image-viewer-nav image-viewer-prev" onClick={() => moveImage(-1)} aria-label="Предыдущее изображение" title="Предыдущее изображение">‹</button>
-                <button type="button" className="image-viewer-nav image-viewer-next" onClick={() => moveImage(1)} aria-label="Следующее изображение" title="Следующее изображение">›</button>
-              </>}
-              <AttachmentImage url={`${SERVER_URL}${currentImage.url}`} token={localStorage.getItem('spirit-token') || ''} alt={currentImage.originalName} large />
-            </div>
-          )
-        })()}
+        {imageViewer && (
+          <ImageViewer
+            images={imageViewer.images}
+            index={imageViewer.index}
+            onClose={() => setImageViewer(null)}
+            onMove={direction => setImageViewer(current => current
+              ? { ...current, index: (current.index + direction + current.images.length) % current.images.length }
+              : null)}
+            onDownload={downloadAttachment}
+            serverUrl={SERVER_URL}
+            token={localStorage.getItem('spirit-token') || ''}
+          />
+        )}
       </main>
 
       {/* СПИСОК УЧАСТНИКОВ */}
