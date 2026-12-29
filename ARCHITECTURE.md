@@ -5,7 +5,7 @@
 ## Текущее состояние после выполненных переносов
 
 - `client/src/App.tsx` — около 603 строк после текущих переносов: корневой React-компонент, состояние приложения и композиция UI; часть предметной логики вынесена в feature-модули.
-- `server/src/index.ts` — около 280 строк после выноса профильного API, маршрутов каналов, полного HTTP API личных сообщений и Socket.IO runtime: конфигурация и оставшиеся HTTP-маршруты.
+- `server/src/index.ts` — около 151 строки: загрузка конфигурации, инициализация Express/Socket.IO, подключение роутеров и запуск сервера.
 - `server/src/storage/jsonDatabase.ts` — загрузка, нормализация и сохранение `spirit.json`; формат файла и правила совместимости со старыми записями сохранены.
 - `server/src/services/auth.ts` — хеширование паролей, создание и проверка токенов. Секрет читается при вызове, чтобы сохранить загрузку `.env` до инициализации конфигурации.
 - `server/src/middleware/auth.ts` — извлечение Bearer-токена из HTTP-запроса и поиск аккаунта по проверенному токену. Доступ к базе передаётся явно через `createAuthAccess(database)`.
@@ -241,3 +241,6 @@ server/src/
 - `server/src/routes/media.ts` — upload/download of attachments, channel stickers and attachment history. Storage, validation and access decisions are preserved from the previous handlers.
 - `server/src/routes/discovery.ts` — message search and user directory, including existing DM participant filtering and public-presence/privacy fields.
 - Both routers are mounted under `/api`; their internal route paths are relative to that prefix.
+
+- `server/src/routes/auth.ts` — регистрация и вход; сохранены валидация полей, назначение стартовой роли, хеширование пароля и сравнение хеша через `timingSafeEqual`.
+- `server/src/routes/giphy.ts` — поиск GIF через GIPHY; API-ключ остаётся только в серверной переменной окружения.
