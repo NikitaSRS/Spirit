@@ -23,6 +23,7 @@ import { apiGet } from './services/api.js'
 import { searchGifsRequest, uploadMediaAttachment, fetchMediaBlob } from './services/media.js'
 import { searchMessagesRequest } from './services/search.js'
 import { loadAttachmentHistoryRequest } from './services/attachments.js'
+import { loadChannelsRequest, createChannelRequest, deleteChannelRequest } from './features/channels/actions.js'
 import {
   sendDirectMessageRequest, editChannelMessageRequest, editDirectMessageRequest,
   deleteChannelMessageRequest, deleteDirectMessageRequest,
@@ -339,12 +340,7 @@ export default function App() {
     setChannelsLoading(true)
     setChannelsError('')
     try {
-      const response = await apiGet(SERVER_URL, '/api/channels', token)
-
-      if (!response.ok) throw new Error('Не удалось загрузить каналы')
-
-      const data = await response.json()
-      const loadedChannels: Channel[] = data.channels || []
+      const loadedChannels = await loadChannelsRequest(SERVER_URL, token)
       setChannels(loadedChannels)
 
       if (
@@ -360,6 +356,7 @@ export default function App() {
       setChannelsLoading(false)
     }
   }
+
 
   async function loadDmUsers() {
     const token = localStorage.getItem('spirit-token')
@@ -948,19 +945,8 @@ export default function App() {
     const token = localStorage.getItem('spirit-token')
 
     try {
-      const response = await fetch(`${SERVER_URL}/api/channels`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ name: channelName.trim() })
-      })
-
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось создать канал')
-
-      setChannels(data.channels || [])
+      const data = await createChannelRequest(SERVER_URL, token || '', channelName.trim())
+      setChannels(data.channels)
       setViewMode('server')
       setActiveDmUser(null)
       activeDmUserRef.current = null
@@ -980,18 +966,7 @@ export default function App() {
     const token = localStorage.getItem('spirit-token')
 
     try {
-      const response = await fetch(
-        `${SERVER_URL}/api/channels/${encodeURIComponent(channel.id)}`,
-        {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` }
-        }
-      )
-
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось удалить канал')
-
-      const updatedChannels: Channel[] = data.channels || []
+      const updatedChannels = await deleteChannelRequest(SERVER_URL, token || '', channel.id)
       setChannels(updatedChannels)
 
       if (activeChannelRef.current === channel.id) {
@@ -1003,6 +978,8 @@ export default function App() {
     }
   }
 
+  // =================================
+  // SOCKET.IO
   // =================================
   // SOCKET.IO
   // =================================
