@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import type { Socket } from 'socket.io-client'
 import type { DmUser } from '../../types.js'
 import { useSpiritSocket } from './useSpiritSocket.js'
@@ -14,6 +14,7 @@ type Options = {
   setSocket: SocketOptions['setSocket']
   connected: boolean
   setConnected: SocketOptions['setConnected']
+  setIsOtherTyping: Dispatch<SetStateAction<boolean>>
   setName: (name: string) => void
   loadChannels: () => void
   refreshDmData: () => void
@@ -29,12 +30,11 @@ type Options = {
 // уведомления и первичная загрузка рабочих данных.
 export function useAppRuntime(options: Options) {
   const {
-    serverUrl, name, authChecked, myId, socket, setSocket, connected, setConnected,
+    serverUrl, name, authChecked, myId, socket, setSocket, connected, setConnected, setIsOtherTyping,
     setName, loadChannels, refreshDmData, activeDmUserRef, setDmDraft, stopTypingRef,
     channelContext, userContext, directMessageContext
   } = options
 
-  const [isOtherTyping, setIsOtherTyping] = useState(false)
   const [dmNotification, setDmNotification] = useState<{
     fromName: string
     text: string
@@ -126,8 +126,6 @@ export function useAppRuntime(options: Options) {
   }
 
   return {
-    isOtherTyping,
-    setIsOtherTyping,
     dmNotification,
     setDmNotification,
     handleDmDraftChange,
