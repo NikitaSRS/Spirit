@@ -10,9 +10,9 @@ import ReactionList from './components/ReactionList.js'
 import MessageContextMenu from './components/MessageContextMenu.js'
 import GifPicker from './components/GifPicker.js'
 import {
-  Hash, Volume2, Plus, Settings, Headphones, Send,
+  Hash, Volume2, Plus, Settings, Send,
   Smile, Users, Search, ChevronDown, Radio,
-  MessageCircle, Sparkles, CircleHelp, LogOut, Trash2,
+  MessageCircle, Sparkles, CircleHelp, Trash2,
   UserPlus, X, Paperclip, BookmarkPlus
 } from 'lucide-react'
 
@@ -90,7 +90,7 @@ export default function App() {
     profileSaving, profileError, setProfileError,
     applyProfileUser, saveProfile: saveProfileRequest, uploadAvatar, removeAvatar
   } = useProfile({
-    serverUrl: SERVER_URL, name, setName, myId, socket, setDmUsers,
+    serverUrl: SERVER_URL, setName, myId, socket, setDmUsers,
     refreshUsers: loadDmUsers
   })
 
