@@ -31,6 +31,7 @@ import { createAuthAccess } from './middleware/auth.js'
 import { createAttachmentService } from './services/attachments.js'
 import { publicAccount } from './services/profile.js'
 import { createProfileRouter } from './routes/profile.js'
+import { createChannelRouter } from './routes/channels.js'
 import { createToken, hashPassword } from './services/auth.js'
 
 const ADMIN_EMAIL = 'admin@admin.com'
@@ -144,6 +145,14 @@ app.use('/api', createProfileRouter({
   io,
   users,
   broadcastPresence
+}))
+
+app.use('/api', createChannelRouter({
+  database,
+  saveDatabase,
+  authAccess,
+  io,
+  removeUnusedAttachments
 }))
 
 function getOnlineAccountIds() {
@@ -681,116 +690,6 @@ app.get('/api/search', (req, res) => {
   })
 })
 
-app.get('/api/channels', (req, res) => {
-  const account = authAccess.getRequestAccount(req)
-
-  if (!account) {
-    return res.status(401).json({
-      error: 'Необходима авторизация'
-    })
-  }
-
-  res.json({
-    channels: database.channels
-  })
-})
-
-app.post('/api/channels', (req, res) => {
-  const account = authAccess.getRequestAccount(req)
-
-  if (!account) {
-    return res.status(401).json({
-      error: 'Необходима авторизация'
-    })
-  }
-
-  if (account.role !== 'admin') {
-    return res.status(403).json({
-      error: 'Создавать каналы может только администратор'
-    })
-  }
-
-  const name = String(req.body?.name || '').trim()
-
-  if (name.length < 2 || name.length > 30) {
-    return res.status(400).json({
-      error: 'Название канала должно содержать от 2 до 30 символов'
-    })
-  }
-
-  const channel: Channel = {
-    id: `channel-${randomUUID()}`,
-    name,
-    createdAt: new Date().toISOString()
-  }
-
-  database.channels.push(channel)
-  saveDatabase()
-
-  io.emit('channels:updated', database.channels)
-
-  res.status(201).json({
-    channel,
-    channels: database.channels
-  })
-})
-
-app.delete('/api/channels/:id', async (req, res) => {
-  const account = authAccess.getRequestAccount(req)
-
-  if (!account) {
-    return res.status(401).json({
-      error: 'Необходима авторизация'
-    })
-  }
-
-  if (account.role !== 'admin') {
-    return res.status(403).json({
-      error: 'Удалять каналы может только администратор'
-    })
-  }
-
-  const channelId = req.params.id
-  const channelIndex = database.channels.findIndex(
-    channel => channel.id === channelId
-  )
-
-  if (channelIndex === -1) {
-    return res.status(404).json({
-      error: 'Канал не найден'
-    })
-  }
-
-  if (database.channels.length <= 1) {
-    return res.status(400).json({
-      error: 'Нельзя удалить последний канал'
-    })
-  }
-
-  database.channels.splice(channelIndex, 1)
-
-  const removedMessages = database.messages.filter(message => message.channel === channelId)
-  const removedAttachmentIds = removedMessages.flatMap(message =>
-    (message.attachments || []).map(file => file.id)
-  )
-  database.messages = database.messages.filter(
-    message => message.channel !== channelId
-  )
-
-  saveDatabase()
-  await removeUnusedAttachments(removedAttachmentIds)
-
-  io.in(channelId).socketsLeave(channelId)
-
-  io.emit('channel:deleted', { channelId })
-  io.emit('channels:updated', database.channels)
-
-  res.json({
-    ok: true,
-    channels: database.channels
-  })
-})
-
 // ================================
 // API ПОЛЬЗОВАТЕЛЕЙ
 // ================================
@@ -824,204 +723,6 @@ app.get('/api/users', (req, res) => {
     }))
 
   res.json({ users: result })
-})
-
-// ================================
-// SPIRIT 1.0 — РЕДАКТИРОВАНИЕ СООБЩЕНИЙ КАНАЛОВ
-// ================================
-
-app.patch('/api/messages/:messageId', (req, res) => {
-  const account = authAccess.getRequestAccount(req)
-
-  if (!account) {
-    return res.status(401).json({
-      error: 'Необходима авторизация'
-    })
-  }
-
-  const message = database.messages.find(
-    item => item.id === req.params.messageId
-  )
-
-  if (!message) {
-    return res.status(404).json({
-      error: 'Сообщение не найдено'
-    })
-  }
-
-  if (message.authorId !== account.id) {
-    return res.status(403).json({
-      error: 'Редактировать можно только свои сообщения'
-    })
-  }
-
-  const text = String(req.body?.text || '').trim()
-
-  if (!text || text.length > 2000) {
-    return res.status(400).json({
-      error: 'Сообщение должно содержать от 1 до 2000 символов'
-    })
-  }
-
-  message.text = text
-  message.editedAt = new Date().toISOString()
-
-  saveDatabase()
-  emitChannelMessageUpdate(message)
-
-  res.json({ message })
-})
-
-// ================================
-// УДАЛЕНИЕ СООБЩЕНИЙ КАНАЛОВ
-// ================================
-
-app.delete('/api/messages/:messageId', async (req, res) => {
-  const account = authAccess.getRequestAccount(req)
-
-  if (!account) {
-    return res.status(401).json({
-      error: 'Необходима авторизация'
-    })
-  }
-
-  const index = database.messages.findIndex(
-    item => item.id === req.params.messageId
-  )
-
-  if (index === -1) {
-    return res.status(404).json({
-      error: 'Сообщение не найдено'
-    })
-  }
-
-  const message = database.messages[index]
-
-  if (message.authorId !== account.id) {
-    return res.status(403).json({
-      error: 'Удалять можно только свои сообщения'
-    })
-  }
-
-  database.messages.splice(index, 1)
-  saveDatabase()
-  await removeUnusedAttachments((message.attachments || []).map(file => file.id))
-
-  emitChannelMessageDelete(message.channel, message.id)
-
-  res.json({ ok: true })
-})
-
-// ================================
-// ЗАКРЕПЛЕНИЕ СООБЩЕНИЙ КАНАЛОВ
-// ================================
-
-app.patch('/api/messages/:messageId/pin', (req, res) => {
-  const account = authAccess.getRequestAccount(req)
-
-  if (!account) {
-    return res.status(401).json({ error: 'Необходима авторизация' })
-  }
-
-  const message = database.messages.find(item => item.id === req.params.messageId)
-  if (!message) {
-    return res.status(404).json({ error: 'Сообщение не найдено' })
-  }
-
-  const pinned = req.body?.pinned
-  if (typeof pinned !== 'boolean') {
-    return res.status(400).json({ error: 'Некорректное действие' })
-  }
-
-  if (pinned) {
-    const channelPins = database.messages.filter(item => item.channel === message.channel && item.pinnedAt)
-    if (!message.pinnedAt && channelPins.length >= 50) {
-      return res.status(400).json({ error: 'В канале может быть не более 50 закреплённых сообщений' })
-    }
-    message.pinnedAt = new Date().toISOString()
-    message.pinnedBy = account.id
-  } else {
-    message.pinnedAt = null
-    message.pinnedBy = undefined
-  }
-
-  saveDatabase()
-  emitChannelMessageUpdate(message)
-  res.json({ message })
-})
-
-// ================================
-// РЕАКЦИИ НА СООБЩЕНИЯ КАНАЛОВ
-// ================================
-
-app.post('/api/messages/:messageId/reactions', (req, res) => {
-  const account = authAccess.getRequestAccount(req)
-
-  if (!account) {
-    return res.status(401).json({
-      error: 'Необходима авторизация'
-    })
-  }
-
-  const message = database.messages.find(
-    item => item.id === req.params.messageId
-  )
-
-  if (!message) {
-    return res.status(404).json({
-      error: 'Сообщение не найдено'
-    })
-  }
-
-  const emoji = normalizeEmoji(req.body?.emoji)
-
-  if (!emoji || emoji.length > 16) {
-    return res.status(400).json({
-      error: 'Некорректная реакция'
-    })
-  }
-
-  if (!message.reactions) {
-    message.reactions = []
-  }
-
-  const existingIndex = message.reactions.findIndex(
-    reaction =>
-      reaction.userId === account.id &&
-      reaction.emoji === emoji
-  )
-
-  let added = false
-
-  if (existingIndex !== -1) {
-    message.reactions.splice(existingIndex, 1)
-  } else {
-    const userReactionCount = message.reactions.filter(
-      reaction => reaction.userId === account.id
-    ).length
-
-    if (userReactionCount >= 20) {
-      return res.status(400).json({
-        error: 'Можно поставить не более 20 реакций на одно сообщение'
-      })
-    }
-
-    message.reactions.push({
-      userId: account.id,
-      userName: account.name,
-      emoji
-    })
-
-    added = true
-  }
-
-  saveDatabase()
-  emitChannelMessageUpdate(message)
-
-  res.json({
-    added,
-    message
-  })
 })
 
 // ================================
