@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Hash, MessageCircle } from 'lucide-react'
 import AvatarImage from './AvatarImage.js'
 import DirectMessageTimeline from '../features/messages/DirectMessageTimeline.js'
 import ChannelMessageTimeline from '../features/messages/ChannelMessageTimeline.js'
@@ -25,7 +26,7 @@ type Props = {
   accountUsername: string
   name: string
   appearanceSettings: AppearanceSettings
-  messagesContainerRef: { current: HTMLDivElement | null }
+  messagesContainerRef: { current: HTMLElement | null }
   unreadDividerRef: { current: HTMLDivElement | null }
   getProfile: (accountId?: string) => MessageProfile | undefined
   editingDmId: string | null
@@ -149,7 +150,7 @@ export default function MessageHistoryView({
 
               <ChannelMessageTimeline
                 messages={messages}
-                unreadMessageId={unreadChannelMessageId}
+                unreadMessageId={unreadMessageId}
                 myId={myId}
                 serverUrl={serverUrl}
                 appearanceSettings={appearanceSettings}
