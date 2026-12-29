@@ -10,7 +10,7 @@ export function useAppActions(options: AppActionsOptions) {
     serverUrl, setMessages, setOpenMessageMenu,
     saveProfileRequest, profileNameDraft, profileBioDraft, profileStatusDraft,
     setShowProfileSettings, setPendingFiles, setReplyTo, setSelectedUserCard,
-    setMessages: clearMessages, setUsers, setChannels, resetRuntime, resetAuthState,
+    setUsers, setChannels, resetRuntime, resetAuthState,
     resetDirectMessages, setDmSearch, setShowNewMessage, setRole,
     setActiveChannel, setViewMode, cancelEdit,
     setImageViewer, scrollToLatestAttachment, savedGifs, savingGifIds,
@@ -28,7 +28,7 @@ export function useAppActions(options: AppActionsOptions) {
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Не удалось изменить закрепление')
-      setMessages(prev => prev.map(item => item.id === data.message.id ? data.message : item))
+      setMessages((prev: ChatMessage[]) => prev.map((item: ChatMessage) => item.id === data.message.id ? data.message : item))
       setOpenMessageMenu(null)
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Ошибка закрепления')
@@ -51,7 +51,7 @@ export function useAppActions(options: AppActionsOptions) {
     const images = attachments.filter(file => file.mimeType.startsWith('image/'))
     return <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
       {attachments.map(file => {
-        const url = `${SERVER_URL}${file.url}`
+        const url = `${serverUrl}${file.url}`
         const token = localStorage.getItem('spirit-token') || ''
         const isImage = file.mimeType.startsWith('image/')
         const isSticker = file.originalName.startsWith('sticker-')
