@@ -11,7 +11,7 @@
 ## Текущий прогресс
 
 - `client/src/features/messages/useMessageActions.ts` владеет состоянием черновика канала, редактирования, ответа, emoji-picker и контекстного меню сообщений; также содержит отправку сообщений и операции редактирования, удаления и реакций для каналов и ЛС. `App.tsx` передаёт зависимости и использует готовые callbacks.
-- Перенос message actions/state сократил `App.tsx` с 2 041 до 1 900 строк (минус 141 строка на этом этапе). Затем отображение лент каналов и ЛС вынесено в `features/messages/ChannelMessageTimeline.tsx` и `features/messages/DirectMessageTimeline.tsx`; текущий `App.tsx` — около 1 565 строк. Компоненты отвечают за рендер сообщений, ответы, редактирование, реакции, контекстные действия и разделители непрочитанного.
+- Перенос message actions/state сократил `App.tsx` с 2 041 до 1 900 строк (минус 141 строка на этом этапе). Затем отображение лент каналов и ЛС вынесено в `features/messages/ChannelMessageTimeline.tsx` и `features/messages/DirectMessageTimeline.tsx`; после переноса лент `App.tsx` был сокращён примерно до 1 565 строк; последующий перенос composer уменьшил его ещё примерно на 190 строк. Компоненты отвечают за рендер сообщений, ответы, редактирование, реакции, контекстные действия и разделители непрочитанного.
 
 - `client/src/types.ts` содержит общие клиентские типы и настройки.
 - `client/src/utils/message.ts` и `client/src/utils/notifications.ts` содержат независимые вспомогательные функции.
@@ -22,6 +22,7 @@
 - `client/src/components/ReactionList.tsx` содержит отображение сгруппированных реакций и обработку нажатия; компонент подключён к сообщениям каналов и личных сообщений.
 - `client/src/components/MessageContextMenu.tsx` содержит общую оболочку контекстного меню и панель быстрых реакций.
 - `client/src/features/messages/ChannelMessageTimeline.tsx` и `DirectMessageTimeline.tsx` содержат отдельные ленты сообщений канала и личного диалога; callbacks и данные передаются из `App.tsx`, протоколы и бизнес-логика не дублируются.
+- `client/src/components/MessageComposer.tsx` объединяет интерфейс отправки в каналах и ЛС: черновики, вложения, ответы, emoji/GIF/sticker pickers и отправку; состояние и обработчики передаются через props.
 - `client/src/utils/messageConfig.ts` хранит переиспользуемые палитру, наборы эмодзи и стиль действий сообщений.
 - `client/src/services/search.ts` отвечает за HTTP-запросы поиска сообщений в каналах и личных диалогах.
 - `client/src/services/attachments.ts` загружает историю файлов и изображений для каналов и личных диалогов.
