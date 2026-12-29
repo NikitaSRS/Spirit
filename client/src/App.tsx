@@ -4,6 +4,7 @@ import AvatarImage from './components/AvatarImage.js'
 import AttachmentImage from './components/AttachmentImage.js'
 import ImageViewer from './components/ImageViewer.js'
 import StickerPicker from './components/StickerPicker.js'
+import ReactionList from './components/ReactionList.js'
 import GifPicker from './components/GifPicker.js'
 import {
   Hash, Volume2, Plus, Settings, Headphones, Send,
@@ -16,7 +17,7 @@ import { isEmojiOnly } from './utils/message.js'
 import { playNotificationSound } from './utils/notifications.js'
 import { apiGet } from './services/api.js'
 import { searchGifsRequest, uploadMediaAttachment, fetchMediaBlob } from './services/media.js'
-import { type NotificationSettings, type PrivacySettings, type AppearanceSettings, type KeybindAction, type KeybindSettings, defaultKeybindSettings, formatKeybind, defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type ThemeMode, type ThemePreset, themePresets, type UserRole, type ViewMode, type MessageAttachment, type SavedGif, type ChannelSticker, type Reaction, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type ChannelHistory, type DmUser, type DirectMessage, type DmConversation, type AttachmentHistoryItem, type SearchResult } from './types.js'
+import { type NotificationSettings, type PrivacySettings, type AppearanceSettings, type KeybindAction, type KeybindSettings, defaultKeybindSettings, formatKeybind, defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type ThemeMode, type ThemePreset, themePresets, type UserRole, type ViewMode, type MessageAttachment, type SavedGif, type ChannelSticker, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type ChannelHistory, type DmUser, type DirectMessage, type DmConversation, type AttachmentHistoryItem, type SearchResult } from './types.js'
 
 const SERVER_URL =
   import.meta.env.VITE_SERVER_URL ||
@@ -2018,66 +2019,6 @@ function send(e: FormEvent) {
     }
   }
 
-function renderReactions(
-  reactions: Reaction[] | undefined,
-  onReact: (emoji: string) => void
-) {
-  const grouped = (reactions || []).reduce<
-    { emoji: string; count: number; mine: boolean }[]
-  >((result, reaction) => {
-    const existing = result.find(item => item.emoji === reaction.emoji)
-
-    if (existing) {
-      existing.count += 1
-      if (reaction.userId === myId) existing.mine = true
-    } else {
-      result.push({
-        emoji: reaction.emoji,
-        count: 1,
-        mine: reaction.userId === myId
-      })
-    }
-
-    return result
-  }, [])
-
-  if (grouped.length === 0) return null
-
-  return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      flexWrap: 'wrap',
-      gap: 5,
-      marginTop: 7
-    }}>
-      {grouped.map(item => (
-        <button
-          key={item.emoji}
-          type="button"
-          onClick={() => onReact(item.emoji)}
-          title="Убрать или поставить реакцию"
-          style={{
-            border: item.mine
-              ? '1px solid #9c82ff'
-              : '1px solid rgba(255,255,255,0.1)',
-            background: item.mine
-              ? 'rgba(156,130,255,0.22)'
-              : 'rgba(255,255,255,0.05)',
-            color: '#eee9ff',
-            borderRadius: 12,
-            padding: '4px 9px',
-            cursor: 'pointer',
-            fontSize: 12
-          }}
-        >
-          {item.emoji} {item.count}
-        </button>
-      ))}
-    </div>
-  )
-}
-
   // =================================
   // ВЫХОД
   // =================================
@@ -3198,10 +3139,11 @@ function renderReactions(
                         </>
                       )}
 
-                      {renderReactions(
-                        message.reactions,
-                        emoji => toggleDmReaction(message, emoji)
-                      )}
+                      <ReactionList
+                        reactions={message.reactions}
+                        myId={myId}
+                        onReact={emoji => void toggleDmReaction(message, emoji)}
+                      />
                       
                       {editingDmId !== message.id && (
                         <div className="message-inline-actions">
@@ -3403,9 +3345,12 @@ function renderReactions(
                       </>
                     )}
 
-                    {!m.system && renderReactions(
-                      m.reactions,
-                      emoji => toggleChannelReaction(m, emoji)
+                    {!m.system && (
+                      <ReactionList
+                        reactions={m.reactions}
+                        myId={myId}
+                        onReact={emoji => void toggleChannelReaction(m, emoji)}
+                      />
                     )}
 
                     {!m.system && editingChannelId !== m.id && (
