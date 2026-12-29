@@ -1,10 +1,11 @@
+import type { Socket } from 'socket.io-client'
 import type { ChatMessage, DirectMessage, MessageAttachment } from '../../types.js'
 
 async function requestMessageAction<T>(
   serverUrl: string,
   token: string,
   path: string,
-  options: RequestInit,
+  options: Omit<RequestInit, 'headers'> & { headers?: Record<string, string> },
   fallback: string
 ): Promise<T> {
   const response = await fetch(serverUrl + path, {
@@ -133,7 +134,7 @@ export async function toggleDirectMessageReactionRequest(
 }
 
 export async function sendChannelMessage(
-  socket: { emit: (event: string, payload: unknown) => void },
+  socket: Socket,
   channelId: string,
   text: string,
   replyToMessageId: string | null,
