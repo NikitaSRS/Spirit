@@ -25,6 +25,7 @@ import AuthScreen from './features/auth/AuthScreen.js'
 import SettingsModal from './components/SettingsModal.js'
 import ProfileBar from './components/ProfileBar.js'
 import MembersPanel from './components/MembersPanel.js'
+import ChannelList from './components/ChannelList.js'
 import { useProfile } from './features/profile/useProfile.js'
 import { useSettings } from './features/settings/useSettings.js'
 import { useChannels } from './features/channels/useChannels.js'
@@ -1117,73 +1118,17 @@ function send(e: FormEvent) {
         <div className="sidebar-scroll">
           {viewMode === 'server' ? (
             <>
-              <div className="section-label">
-                ТВОИ КАНАЛЫ
-                {role === 'admin' && (
-                  <button title="Создать канал" onClick={createChannel}>
-                    <Plus size={15} />
-                  </button>
-                )}
-              </div>
-
-              <div className="channel-group">
-                {channels.map(channel => (
-                  <div
-                    key={channel.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 3,
-                      width: '100%'
-                    }}
-                  >
-                    <button
-                      className={`channel ${activeChannel === channel.id && viewMode === 'server' ? 'selected' : ''}`}
-                      onClick={() => changeChannel(channel.id)}
-                      style={{ flex: 1, minWidth: 0 }}
-                    >
-                      <Hash size={17} />
-                      {channel.name}
-                    </button>
-
-                    {role === 'admin' && (
-                      <button
-                        type="button"
-                        title={`Удалить канал ${channel.name}`}
-                        onClick={() => deleteChannel(channel)}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                          width: 27,
-                          height: 27,
-                          border: 'none',
-                          borderRadius: 6,
-                          background: 'transparent',
-                          color: '#8e88a6',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    )}
-                  </div>
-                ))}
-
-                {channelsLoading && channels.length === 0 && (
-                  <div className="sidebar-state"><span className="state-spinner" />Загружаем каналы…</div>
-                )}
-                {!channelsLoading && channelsError && (
-                  <div className="sidebar-state sidebar-state-error">
-                    <span>{channelsError}</span>
-                    <button type="button" onClick={() => void loadChannels()}>Повторить</button>
-                  </div>
-                )}
-                {!channelsLoading && !channelsError && channels.length === 0 && (
-                  <div className="sidebar-state">Пока нет каналов.</div>
-                )}
-              </div>
+              <ChannelList
+                channels={channels}
+                activeChannel={activeChannel}
+                role={role}
+                loading={channelsLoading}
+                error={channelsError}
+                onCreate={createChannel}
+                onSelect={changeChannel}
+                onDelete={deleteChannel}
+                onReload={loadChannels}
+              />
 
               <div className="section-label voice-label" style={{ marginTop: 25 }}>
                 ГОЛОСОВЫЕ КОМНАТЫ
