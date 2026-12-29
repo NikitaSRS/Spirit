@@ -1472,7 +1472,7 @@ export default function App() {
             <div key={file.id} className="message-gif-wrap">
               <button type="button" onClick={() => setImageViewer({ images, index: images.findIndex(image => image.id === file.id) })}
                 aria-label="Открыть GIF" className="message-gif-attachment"
-                style={{ display: 'block', width: 'min(420px, 100%)', maxWidth: '100%', padding: 0, border: 0, borderRadius: 0, background: 'transparent', cursor: 'zoom-in', textAlign: 'left' }}>
+                style={{ display: 'inline-block', width: 'fit-content', maxWidth: '100%', padding: 0, border: 0, borderRadius: 0, background: 'transparent', cursor: 'zoom-in', textAlign: 'left', verticalAlign: 'top' }}>
                 <AttachmentImage url={url} token={token} alt="GIF" large onLoad={() => scrollToLatestAttachment(file.id)} />
               </button>
               <button type="button" className={`message-gif-save ${savedGifs.some(gif => gif.id === file.id) ? 'is-saved' : ''}`} onClick={() => void toggleMessageGifFavorite(file.id)}
