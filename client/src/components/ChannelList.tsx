@@ -16,6 +16,7 @@ type ChannelListProps = {
   onDeleteCategory: (category: ChannelCategory) => void
   onSelect: (channelId: string) => void
   onDelete: (channel: Channel) => void
+  onEdit: (channel: Channel) => void
   onReload: () => void | Promise<void>
 }
 
@@ -32,6 +33,7 @@ export default function ChannelList({
   onDeleteCategory,
   onSelect,
   onDelete,
+  onEdit,
   onReload
 }: ChannelListProps) {
   const sortedCategories = [...categories].sort((a, b) => a.order - b.order)
@@ -65,6 +67,7 @@ export default function ChannelList({
           role={role}
           onSelect={onSelect}
           onDeleteChannel={onDelete}
+          onEditChannel={onEdit}
           onRenameCategory={onRenameCategory}
           onDeleteCategory={onDeleteCategory}
         />
