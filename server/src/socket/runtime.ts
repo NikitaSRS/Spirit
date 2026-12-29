@@ -38,15 +38,6 @@ export function createSocketRuntime({
   getMessageAttachments,
   formatTime
 }: SocketRuntimeOptions) {
-  type OnlineUser = {
-    id: string
-    accountId: string
-    name: string
-    color: string
-    avatarUrl: string
-    presenceStatus: 'online' | 'dnd' | 'away' | 'invisible'
-  }
-  
   const users = new Map<string, OnlineUser>()
   
   function getPublicPresence() {
