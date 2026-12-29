@@ -1,12 +1,42 @@
+import type { DragEvent, Dispatch, SetStateAction } from 'react'
 import { Hash, Paperclip, Search, Users, Sparkles, MessageCircle, CircleHelp } from 'lucide-react'
+import type { ViewMode } from '../types.js'
 import MessageHistoryView from './MessageHistoryView.js'
 import MessageComposer from './MessageComposer.js'
 import ConversationModals from './ConversationModals.js'
 import SearchModals from './SearchModals.js'
 import MembersPanel from './MembersPanel.js'
 
+type Props =
+  Parameters<typeof MessageHistoryView>[0] &
+  Parameters<typeof MessageComposer>[0] &
+  Parameters<typeof ConversationModals>[0] &
+  Parameters<typeof SearchModals>[0] &
+  Parameters<typeof MembersPanel>[0] & {
+    SERVER_URL: string
+    handleDragEnter: (event: DragEvent<HTMLElement>) => void
+    handleDragOver: (event: DragEvent<HTMLElement>) => void
+    handleDragLeave: (event: DragEvent<HTMLElement>) => void
+    handleFileDrop: (event: DragEvent<HTMLElement>) => void
+    isDragActive: boolean
+    currentTitle: string
+    isOtherTyping: boolean
+    connected: boolean
+    setShowPinnedMessages: Dispatch<SetStateAction<boolean>>
+    setDmSearchQuery: (value: string) => void
+    setDmSearchAuthor: (value: string) => void
+    setDmSearchDateFrom: (value: string) => void
+    setDmSearchDateTo: (value: string) => void
+    setDmSearchResults: (value: Parameters<typeof SearchModals>[0]['dmSearchResults']) => void
+    setDmSearchError: (value: string) => void
+    setShowMembers: Dispatch<SetStateAction<boolean>>
+    activeChannel: string
+    setSelectedUserCard: (user: Parameters<typeof MembersPanel>[0]['dmUsers'][number]) => void
+    loadDmUsers: () => void | Promise<void>
+  }
+
 // The workspace receives the already-connected application state and callbacks.
-export default function ChatWorkspace(props: Record<string, any>) {
+export default function ChatWorkspace(props: Props) {
   const {
   SERVER_URL,
   handleDragEnter,
