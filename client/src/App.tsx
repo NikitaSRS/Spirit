@@ -2,6 +2,7 @@ import { DragEvent, FormEvent, Fragment, useEffect, useMemo, useRef, useState } 
 import { io, Socket } from 'socket.io-client'
 import AvatarImage from './components/AvatarImage.js'
 import UserCard from './components/UserCard.js'
+import PinnedMessagesModal from './components/PinnedMessagesModal.js'
 import AttachmentImage from './components/AttachmentImage.js'
 import ImageViewer from './components/ImageViewer.js'
 import StickerPicker from './components/StickerPicker.js'
@@ -3682,23 +3683,12 @@ function send(e: FormEvent) {
           </div>
         )}
         {showPinnedMessages && viewMode === 'server' && (
-          <div className="search-modal-backdrop" role="dialog" aria-modal="true" aria-label="Закреплённые сообщения" onMouseDown={event => { if (event.target === event.currentTarget) setShowPinnedMessages(false) }}>
-            <section className="search-modal">
-              <div className="search-modal-header">
-                <div><b>📌 Закреплённые сообщения</b><small>Канал #{channelName}</small></div>
-                <button type="button" className="icon-button" onClick={() => setShowPinnedMessages(false)} title="Закрыть"><X size={18} /></button>
-              </div>
-              <div className="search-results">
-                {messages.filter(message => message.pinnedAt).sort((a, b) => Date.parse(b.pinnedAt || '') - Date.parse(a.pinnedAt || '')).map(message => (
-                  <button type="button" className="search-result" key={message.id} onClick={() => openPinnedMessage(message)}>
-                    <span className="search-result-meta">{message.user} · {message.time}</span>
-                    <span className="search-result-text">{message.text || 'Вложение'}</span>
-                  </button>
-                ))}
-                {messages.every(message => !message.pinnedAt) && <p className="search-feedback">В этом канале пока нет закреплённых сообщений.</p>}
-              </div>
-            </section>
-          </div>
+          <PinnedMessagesModal
+            messages={messages}
+            channelName={channelName}
+            onClose={() => setShowPinnedMessages(false)}
+            onOpen={openPinnedMessage}
+          />
         )}
         {showGlobalSearch && (
           <div className="search-modal-backdrop" role="dialog" aria-modal="true" aria-label="Поиск по сообщениям" onMouseDown={event => { if (event.target === event.currentTarget) setShowGlobalSearch(false) }}>
