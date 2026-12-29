@@ -24,14 +24,16 @@ import { Server } from 'socket.io'
 import { randomUUID, randomBytes, timingSafeEqual } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { saveUploadedFile, deleteStoredFile, getStoredFilePath, MAX_UPLOAD_SIZE } from './fileStorage.js'
+import { saveUploadedFile, getStoredFilePath, MAX_UPLOAD_SIZE } from './fileStorage.js'
 import { defaultAppearanceSettings, defaultPrivacySettings, defaultNotificationSettings, type Channel, type NotificationSettings, type PrivacySettings, type AppearanceSettings, type Account, type Reaction, type MessageReply, type ChatMessage, type DirectMessage, type Attachment, type MessageAttachment, type ChannelSticker, type Database } from './types.js'
 import { database, saveDatabase } from './storage/jsonDatabase.js'
 import { createAuthAccess } from './middleware/auth.js'
+import { createAttachmentService } from './services/attachments.js'
 import { createToken, hashPassword } from './services/auth.js'
 
 const ADMIN_EMAIL = 'admin@admin.com'
 const authAccess = createAuthAccess(database)
+const { removeUnusedAttachments, getMessageAttachments } = createAttachmentService(database, saveDatabase)
 
 const app = express()
 
@@ -41,31 +43,6 @@ app.use(express.json())
 // ================================
 // БАЗА ДАННЫХ
 // ================================
-
-async function removeUnusedAttachments(attachmentIds: string[]) {
-  const uniqueIds = [...new Set(attachmentIds)]
-  const stillReferenced = new Set([
-    ...database.messages.flatMap(message => (message.attachments || []).map(file => file.id)),
-    ...database.directMessages.flatMap(message => (message.attachments || []).map(file => file.id)),
-    ...database.accounts.flatMap(account => account.savedGifIds || [])
-  ])
-  const removable = database.attachments.filter(item =>
-    uniqueIds.includes(item.id) && !stillReferenced.has(item.id)
-  )
-  if (!removable.length) return
-
-  const removableIds = new Set(removable.map(item => item.id))
-  database.attachments = database.attachments.filter(item => !removableIds.has(item.id))
-  saveDatabase()
-
-  await Promise.all(removable.map(async item => {
-    try {
-      await deleteStoredFile(item.storedName)
-    } catch (error) {
-      console.error('Не удалось удалить файл вложения:', item.id, error)
-    }
-  }))
-}
 
 saveDatabase()
 
@@ -110,27 +87,6 @@ function formatTime() {
     hour: '2-digit',
     minute: '2-digit'
   })
-}
-
-function getMessageAttachments(ids: unknown, ownerId: string, targetType: 'channel' | 'dm', targetId: string): MessageAttachment[] | null {
-  if (ids === undefined || ids === null) return []
-  if (!Array.isArray(ids) || ids.length > 10) return null
-
-  const uniqueIds = [...new Set(ids.filter((id): id is string => typeof id === 'string'))]
-  if (uniqueIds.length !== ids.length) return null
-
-  const found = uniqueIds.map(id => database.attachments.find(item =>
-    item.id === id && item.ownerId === ownerId && item.targetType === targetType && item.targetId === targetId
-  ))
-
-  if (found.some(item => !item)) return null
-  return found.map(item => ({
-    id: item!.id,
-    originalName: item!.originalName,
-    mimeType: item!.mimeType,
-    size: item!.size,
-    url: `/api/attachments/${item!.id}`
-  }))
 }
 
 // ================================
