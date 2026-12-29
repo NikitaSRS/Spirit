@@ -1,11 +1,47 @@
+export type Workspace = {
+  id: string
+  name: string
+  description?: string
+  icon: string | null
+  ownerId: string | null
+  createdAt: string
+}
+
+export type WorkspaceMember = {
+  id: string
+  workspaceId: string
+  accountId: string
+  joinedAt: string
+}
+
+export type WorkspaceInviteStatus =
+  | 'pending'
+  | 'accepted'
+  | 'declined'
+  | 'revoked'
+  | 'expired'
+
+export type WorkspaceInvite = {
+  id: string
+  workspaceId: string
+  invitedUserId: string
+  invitedBy: string
+  status: WorkspaceInviteStatus
+  createdAt: string
+  expiresAt: string
+  respondedAt: string | null
+}
+
 export type ChannelCategory = {
   id: string
+  workspaceId: string
   name: string
   order: number
 }
 
 export type Channel = {
   id: string
+  workspaceId: string
   name: string
   description?: string
   createdAt: string
@@ -59,7 +95,7 @@ export const defaultNotificationSettings: NotificationSettings = {
   sound: 'soft'
 }
 
-export const defaultChannelCategories: ChannelCategory[] = [
+export const defaultChannelCategories: Omit<ChannelCategory, 'workspaceId'>[] = [
   { id: 'community', name: 'Общение', order: 0 },
   { id: 'games', name: 'Игры', order: 1 },
   { id: 'news', name: 'Новости', order: 2 },
@@ -154,7 +190,11 @@ export type MessageAttachment = {
 export type ChannelSticker = { id: string; channelId: string; attachmentId: string; name: string; createdBy: string; createdAt: string }
 
 export type Database = {
+  schemaVersion: number
   accounts: Account[]
+  workspaces: Workspace[]
+  workspaceMembers: WorkspaceMember[]
+  workspaceInvites: WorkspaceInvite[]
   messages: ChatMessage[]
   channels: Channel[]
   categories: ChannelCategory[]
