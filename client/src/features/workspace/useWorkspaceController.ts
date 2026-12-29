@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import type { ChatMessage, DmUser, PresenceUser, ViewMode } from '../../types.js'
+import type { ChatMessage, DmUser, PresenceUser } from '../../types.js'
 
 type Options = Record<string, any>
 
@@ -7,7 +7,7 @@ type Options = Record<string, any>
 // переходы к найденным/закреплённым сообщениям и горячие клавиши.
 export function useWorkspaceController(options: Options) {
   const {
-    serverUrl, viewMode, setViewMode, viewModeRef,
+    viewMode, setViewMode,
     activeChannel, setActiveChannel, activeDmUser, setActiveDmUser, activeDmUserRef,
     messages, dmMessages, loadedChannel, loadedDmUserId, unreadChannelMessageId,
     messagesContainerRef, unreadDividerRef, pendingChannelSearchId, setPendingChannelSearchId,
