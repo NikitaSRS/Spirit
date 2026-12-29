@@ -270,5 +270,4 @@ export default function SettingsModal(props: SettingsModalProps) {
               </form>
             </div>
           )
-  )
 }
