@@ -1,8 +1,17 @@
 import { X } from 'lucide-react'
 import UserCard from './UserCard.js'
-import SettingsModal from './SettingsModal.js'
+import SettingsModal, { type SettingsModalProps } from './SettingsModal.js'
+import type { Dispatch, SetStateAction } from 'react'
+import type { DmUser } from '../types.js'
 
-type AppOverlaysProps = Record<string, any>
+type AppOverlaysProps = Omit<SettingsModalProps, 'serverUrl' | 'token'> & {
+  dmNotification: { fromName: string; text: string } | null
+  setDmNotification: Dispatch<SetStateAction<{ fromName: string; text: string } | null>>
+  selectedUserCard: DmUser | null
+  setSelectedUserCard: Dispatch<SetStateAction<DmUser | null>>
+  SERVER_URL: string
+  openDm: (user: DmUser) => void | Promise<void>
+}
 
 export default function AppOverlays(props: AppOverlaysProps) {
   const {
