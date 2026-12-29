@@ -27,7 +27,7 @@ import ProfileBar from './components/ProfileBar.js'
 import MembersPanel from './components/MembersPanel.js'
 import { useProfile } from './features/profile/useProfile.js'
 import { useSettings } from './features/settings/useSettings.js'
-import { loadChannelsRequest, createChannelRequest, deleteChannelRequest } from './features/channels/actions.js'
+import { useChannels } from './features/channels/useChannels.js'
 import { loadDmUsersRequest, loadDmConversationsRequest, loadUnreadMessagesRequest, loadDirectMessagesRequest, markDirectMessagesReadRequest, sendDirectMessageRequest, editDirectMessageRequest, deleteDirectMessageRequest, toggleDirectMessageReactionRequest } from './features/dms/api.js'
 import { registerDirectMessageSocketHandlers } from './features/dms/socket.js'
 import { registerChannelSocketHandlers } from './features/channels/socket.js'
@@ -51,15 +51,32 @@ export default function App() {
   const [pendingChannelSearchId, setPendingChannelSearchId] = useState<string | null>(null)
   const [unreadChannelMessageId, setUnreadChannelMessageId] = useState<string | null>(null)
   const [users, setUsers] = useState<PresenceUser[]>([])
-  const [channels, setChannels] = useState<Channel[]>([])
 
   const [showProfileSettings, setShowProfileSettings] = useState(false)
   const [role, setRole] = useState<UserRole>('member')
 
+  const {
+    channels, setChannels, activeChannel, setActiveChannel, activeChannelRef,
+    channelsLoading, channelsError, loadChannels, createChannel, deleteChannel
+  } = useChannels({
+    serverUrl: SERVER_URL,
+    role,
+    onChannelCreated: () => {
+      setViewMode('server')
+      setActiveDmUser(null)
+      activeDmUserRef.current = null
+    },
+    onChannelDeleted: (_channelId, _remainingChannels, wasActive) => {
+      if (wasActive) {
+        setMessages([])
+        setLoadedChannel(null)
+      }
+    }
+  })
+
 
   const [draft, setDraft] = useState('')
   const [connected, setConnected] = useState(false)
-  const [activeChannel, setActiveChannel] = useState('general')
   const [showMembers, setShowMembers] = useState(true)
 
   const [viewMode, setViewMode] = useState<ViewMode>('whatsNew')
@@ -130,8 +147,6 @@ export default function App() {
   const [dmConversations, setDmConversations] = useState<DmConversation[]>([])
   const [dmConversationsLoading, setDmConversationsLoading] = useState(true)
   const [dmConversationsError, setDmConversationsError] = useState('')
-  const [channelsLoading, setChannelsLoading] = useState(true)
-  const [channelsError, setChannelsError] = useState('')
   const [dmSearch, setDmSearch] = useState('')
   const [showGlobalSearch, setShowGlobalSearch] = useState(false)
   const [showPinnedMessages, setShowPinnedMessages] = useState(false)
@@ -161,9 +176,6 @@ export default function App() {
   const [replyTo, setReplyTo] = useState<MessageReply | null>(null)
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const [openMessageMenu, setOpenMessageMenu] = useState<string | null>(null)
-
-  const activeChannelRef = useRef(activeChannel)
-  activeChannelRef.current = activeChannel
 
   const activeDmUserRef = useRef(activeDmUser)
   activeDmUserRef.current = activeDmUser
@@ -312,31 +324,6 @@ export default function App() {
   // =================================
   // ЗАГРУЗКА ДАННЫХ
   // =================================
-
-  async function loadChannels() {
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-
-    setChannelsLoading(true)
-    setChannelsError('')
-    try {
-      const loadedChannels = await loadChannelsRequest(SERVER_URL, token)
-      setChannels(loadedChannels)
-
-      if (
-        loadedChannels.length > 0 &&
-        !loadedChannels.some(channel => channel.id === activeChannelRef.current)
-      ) {
-        setActiveChannel(loadedChannels[0].id)
-      }
-    } catch (error) {
-      console.error('Ошибка загрузки каналов:', error)
-      setChannelsError(error instanceof Error ? error.message : 'Не удалось загрузить каналы')
-    } finally {
-      setChannelsLoading(false)
-    }
-  }
-
 
   async function loadDmUsers() {
     const token = localStorage.getItem('spirit-token')
@@ -569,48 +556,6 @@ export default function App() {
   // =================================
   // КАНАЛЫ
   // =================================
-
-  async function createChannel() {
-    if (role !== 'admin') return
-
-    const channelName = window.prompt('Название нового канала:')
-    if (!channelName || !channelName.trim()) return
-
-    const token = localStorage.getItem('spirit-token')
-
-    try {
-      const data = await createChannelRequest(SERVER_URL, token || '', channelName.trim())
-      setChannels(data.channels)
-      setViewMode('server')
-      setActiveDmUser(null)
-      activeDmUserRef.current = null
-      setActiveChannel(data.channel.id)
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Ошибка создания канала')
-    }
-  }
-
-  async function deleteChannel(channel: Channel) {
-    if (role !== 'admin') return
-
-    if (!window.confirm(
-      `Удалить канал #${channel.name}?\n\nВсе сообщения этого канала также будут удалены. Это действие нельзя отменить.`
-    )) return
-
-    const token = localStorage.getItem('spirit-token')
-
-    try {
-      const updatedChannels = await deleteChannelRequest(SERVER_URL, token || '', channel.id)
-      setChannels(updatedChannels)
-
-      if (activeChannelRef.current === channel.id) {
-        setMessages([])
-        if (updatedChannels.length > 0) setActiveChannel(updatedChannels[0].id)
-      }
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Ошибка удаления канала')
-    }
-  }
 
   // =================================
   // SOCKET.IO
