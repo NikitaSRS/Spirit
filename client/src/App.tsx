@@ -62,8 +62,10 @@ export default function App() {
   })
 
   const {
-    channels, setChannels, activeChannel, setActiveChannel, activeChannelRef,
-    channelsLoading, channelsError, loadChannels, createChannel, deleteChannel
+    channels, setChannels, categories, setCategories,
+    activeChannel, setActiveChannel, activeChannelRef,
+    channelsLoading, channelsError, loadChannels, createChannel, deleteChannel,
+    createCategory, renameCategory, deleteCategory
   } = useChannels({
     serverUrl: SERVER_URL,
     role,
@@ -231,7 +233,7 @@ export default function App() {
     stopTypingRef: stopDmTypingRef,
     channelContext: {
       activeChannelRef, viewModeRef, presenceStatusRef, notificationSettingsRef,
-      setMessages, setChannels, setActiveChannel, setLoadedChannel,
+      setMessages, setChannels, setCategories, setActiveChannel, setLoadedChannel,
       setUnreadChannelMessageId
     },
     userContext: {
@@ -335,11 +337,15 @@ export default function App() {
         onOpenDmSection={openDmSection}
         onOpenSettings={openGeneralSettings}
         channels={channels}
+        categories={categories}
         activeChannel={activeChannel}
         role={role}
         channelsLoading={channelsLoading}
         channelsError={channelsError}
         onCreateChannel={createChannel}
+        onCreateCategory={createCategory}
+        onRenameCategory={renameCategory}
+        onDeleteCategory={deleteCategory}
         onSelectChannel={changeChannel}
         onDeleteChannel={deleteChannel}
         onReloadChannels={loadChannels}
