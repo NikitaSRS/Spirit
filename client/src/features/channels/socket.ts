@@ -1,5 +1,5 @@
 import type { Socket } from 'socket.io-client'
-import type { Channel, ChannelHistory, ChatMessage, NotificationSettings, ViewMode } from '../../types.js'
+import type { Channel, ChannelCategory, ChannelHistory, ChatMessage, NotificationSettings, ViewMode } from '../../types.js'
 import { playNotificationSound } from '../../utils/notifications.js'
 
 type RefLike<T> = { current: T }
@@ -12,6 +12,7 @@ type ChannelSocketContext = {
   notificationSettingsRef: RefLike<NotificationSettings>
   setMessages: (updater: ChatMessage[] | ((messages: ChatMessage[]) => ChatMessage[])) => void
   setChannels: (channels: Channel[]) => void
+  setCategories: (categories: ChannelCategory[]) => void
   setActiveChannel: (channelId: string) => void
   setLoadedChannel: (channelId: string) => void
   setUnreadChannelMessageId: (messageId: string | null) => void
@@ -21,7 +22,7 @@ type ChannelSocketContext = {
 export function registerChannelSocketHandlers(socket: Socket, context: ChannelSocketContext) {
   const {
     myId, activeChannelRef, viewModeRef, presenceStatusRef, notificationSettingsRef,
-    setMessages, setChannels, setActiveChannel, setLoadedChannel,
+    setMessages, setChannels, setCategories, setActiveChannel, setLoadedChannel,
     setUnreadChannelMessageId, setDmNotification
   } = context
 
@@ -65,5 +66,9 @@ export function registerChannelSocketHandlers(socket: Socket, context: ChannelSo
       setMessages([])
       setActiveChannel(updatedChannels[0].id)
     }
+  })
+
+  socket.on('channel-categories:updated', (updatedCategories: ChannelCategory[]) => {
+    setCategories(updatedCategories)
   })
 }
