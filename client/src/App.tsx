@@ -629,6 +629,11 @@ export default function App() {
     setDmSearch('')
     setActiveDmUser(user)
     activeDmUserRef.current = user
+    // При повторном открытии того же диалога контекст мог совпасть
+    // с предыдущим посещением, из-за чего начальная прокрутка пропускалась.
+    // Сбрасываем маркеры, чтобы после загрузки истории снова уйти вниз.
+    lastScrollContextRef.current = ''
+    lastVisibleMessageIdsRef.current = []
     setLoadedDmUserId(null)
     setDmMessages([])
     setDmDraft('')
