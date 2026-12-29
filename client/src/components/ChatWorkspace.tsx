@@ -3,7 +3,6 @@ import MessageHistoryView from './MessageHistoryView.js'
 import MessageComposer from './MessageComposer.js'
 import ConversationModals from './ConversationModals.js'
 import SearchModals from './SearchModals.js'
-import ImageViewer from './ImageViewer.js'
 import MembersPanel from './MembersPanel.js'
 
 // The workspace receives the already-connected application state and callbacks.
