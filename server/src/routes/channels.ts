@@ -76,10 +76,12 @@ export function createChannelRouter({
     }
 
     const requestedCategoryId = req.body?.categoryId
-    const categoryId = typeof requestedCategoryId === 'string' &&
-      database.categories.some(category => category.id === requestedCategoryId)
-      ? requestedCategoryId
-      : database.categories[0]?.id || null
+    const categoryId = requestedCategoryId === null
+      ? null
+      : typeof requestedCategoryId === 'string' &&
+        database.categories.some(category => category.id === requestedCategoryId)
+        ? requestedCategoryId
+        : database.categories[0]?.id || null
     const order = Math.max(
       -1,
       ...database.channels
