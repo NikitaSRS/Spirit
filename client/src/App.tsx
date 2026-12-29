@@ -516,7 +516,7 @@ export default function App() {
       dmNotification, setDmNotification, selectedUserCard, setSelectedUserCard,
       SERVER_URL, openDm, showProfileSettings, setShowProfileSettings,
       settingsTab, setSettingsTab, saveProfile, avatarUrl,
-      token: localStorage.getItem('spirit-token') || '', name, accountUsername,
+      name, accountUsername,
       avatarInputRef, avatarUploading, uploadAvatar, removeAvatar,
       profileNameDraft, setProfileNameDraft, profileBioDraft, setProfileBioDraft,
       profileStatusDraft, setProfileStatusDraft, profileError, profileSaving,
