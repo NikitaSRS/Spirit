@@ -37,7 +37,7 @@ import {
   editChannelMessageRequest, deleteChannelMessageRequest,
   toggleChannelReactionRequest, sendChannelMessage
 } from './features/messages/actions.js'
-import { type UserRole, type ViewMode, type MessageAttachment, type MessageReply, type ChatMessage, type PresenceUser, type Channel, type DmUser, type DirectMessage, type DmConversation } from './types.js'
+import { type UserRole, type ViewMode, type MessageAttachment, type MessageReply, type ChatMessage, type PresenceUser, type DmUser, type DirectMessage, type DmConversation } from './types.js'
 
 const SERVER_URL =
   import.meta.env.VITE_SERVER_URL ||
