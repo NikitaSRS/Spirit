@@ -2,12 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { Socket } from 'socket.io-client'
 import UserCard from './components/UserCard.js'
 import AttachmentImage from './components/AttachmentImage.js'
-import {
-  Hash, Volume2, Plus, Settings,
-  Users, Search, ChevronDown, Radio,
-  MessageCircle, Sparkles, CircleHelp,
-  X, Paperclip, BookmarkPlus
-} from 'lucide-react'
+import { X, BookmarkPlus } from 'lucide-react'
 
 import { palette } from './utils/messageConfig.js'
 import { useMessageSearch } from './features/search/useMessageSearch.js'
@@ -30,7 +25,6 @@ import WorkspaceNavigation from './components/WorkspaceNavigation.js'
 import SearchModals from './components/SearchModals.js'
 import MessageHistoryView from './components/MessageHistoryView.js'
 import ConversationModals from './components/ConversationModals.js'
-import ChatWorkspace from './components/ChatWorkspace.js'
 import ChatWorkspace from './components/ChatWorkspace.js'
 import { type UserRole, type ViewMode, type MessageAttachment, type ChatMessage, type PresenceUser, type DmUser } from './types.js'
 
