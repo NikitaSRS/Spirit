@@ -90,6 +90,11 @@ export default function App() {
     }
   })
 
+  const messageActionsRef = useRef<{ cancelEdit: () => void }>({ cancelEdit: () => {} })
+  function cancelEdit() {
+    messageActionsRef.current.cancelEdit()
+  }
+
   const {
     dmUsers, setDmUsers, dmUsersLoading, dmUsersError,
     activeDmUser, setActiveDmUser, activeDmUserRef,
@@ -207,11 +212,12 @@ export default function App() {
   const {
     draft, setDraft, editingChannelId, editingDmId, editDraft, setEditDraft,
     replyTo, setReplyTo, showEmojiPicker, setShowEmojiPicker,
-    openMessageMenu, setOpenMessageMenu, cancelEdit,
+    openMessageMenu, setOpenMessageMenu,
     send, sendDm, startEditChannel, startEditDm,
     saveChannelEdit, saveDmEdit, deleteChannelMessage,
     deleteDmMessage, toggleChannelReaction, toggleDmReaction
   } = messageActions
+  messageActionsRef.current.cancelEdit = messageActions.cancelEdit
 
   useSpiritSocket({
     serverUrl: SERVER_URL,
