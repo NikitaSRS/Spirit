@@ -55,26 +55,6 @@ export default function App() {
   const [showProfileSettings, setShowProfileSettings] = useState(false)
   const [role, setRole] = useState<UserRole>('member')
 
-  const {
-    channels, setChannels, activeChannel, setActiveChannel, activeChannelRef,
-    channelsLoading, channelsError, loadChannels, createChannel, deleteChannel
-  } = useChannels({
-    serverUrl: SERVER_URL,
-    role,
-    onChannelCreated: () => {
-      setViewMode('server')
-      setActiveDmUser(null)
-      activeDmUserRef.current = null
-    },
-    onChannelDeleted: (_channelId, _remainingChannels, wasActive) => {
-      if (wasActive) {
-        setMessages([])
-        setLoadedChannel(null)
-      }
-    }
-  })
-
-
   const [draft, setDraft] = useState('')
   const [connected, setConnected] = useState(false)
   const [showMembers, setShowMembers] = useState(true)
@@ -134,6 +114,25 @@ export default function App() {
   const [dmUsersLoading, setDmUsersLoading] = useState(true)
   const [dmUsersError, setDmUsersError] = useState('')
   const [activeDmUser, setActiveDmUser] = useState<DmUser | null>(null)
+  const {
+    channels, setChannels, activeChannel, setActiveChannel, activeChannelRef,
+    channelsLoading, channelsError, loadChannels, createChannel, deleteChannel
+  } = useChannels({
+    serverUrl: SERVER_URL,
+    role,
+    onChannelCreated: () => {
+      setViewMode('server')
+      setActiveDmUser(null)
+    },
+    onChannelDeleted: (_channelId, _remainingChannels, wasActive) => {
+      if (wasActive) {
+        setMessages([])
+        setLoadedChannel(null)
+      }
+    }
+  })
+
+
   const [loadedDmUserId, setLoadedDmUserId] = useState<string | null>(null)
   const [selectedUserCard, setSelectedUserCard] = useState<DmUser | null>(null)
   const [dmMessages, setDmMessages] = useState<DirectMessage[]>([])
