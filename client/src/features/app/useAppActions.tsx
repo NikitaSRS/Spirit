@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react'
 import AttachmentImage from '../../components/AttachmentImage.js'
 import { BookmarkPlus } from 'lucide-react'
-import type { ChatMessage, MessageAttachment } from '../../types.js'
+import type { ChatMessage, MessageAttachment, SavedGif } from '../../types.js'
 
 type AppActionsOptions = Record<string, any>
 
@@ -63,9 +63,9 @@ export function useAppActions(options: AppActionsOptions) {
                 style={{ display: 'inline-block', width: 'fit-content', maxWidth: '100%', padding: 0, border: 0, borderRadius: 0, background: 'transparent', cursor: 'zoom-in', textAlign: 'left', verticalAlign: 'top' }}>
                 <AttachmentImage url={url} token={token} alt="GIF" large onLoad={() => scrollToLatestAttachment(file.id)} />
               </button>
-              <button type="button" className={`message-gif-save ${savedGifs.some(gif => gif.id === file.id) ? 'is-saved' : ''}`} onClick={() => void toggleMessageGifFavorite(file.id)}
-                disabled={savingGifIds.includes(file.id)} title={savedGifs.some(gif => gif.id === file.id) ? "Убрать из избранного" : "Сохранить в мои GIF"} aria-label={savedGifs.some(gif => gif.id === file.id) ? "Убрать GIF из избранного" : "Сохранить GIF"}>
-                {savingGifIds.includes(file.id) ? '…' : savedGifs.some(gif => gif.id === file.id) ? '★' : <BookmarkPlus size={15} />}
+              <button type="button" className={`message-gif-save ${savedGifs.some((gif: SavedGif) => gif.id === file.id) ? 'is-saved' : ''}`} onClick={() => void toggleMessageGifFavorite(file.id)}
+                disabled={savingGifIds.includes(file.id)} title={savedGifs.some((gif: SavedGif) => gif.id === file.id) ? "Убрать из избранного" : "Сохранить в мои GIF"} aria-label={savedGifs.some((gif: SavedGif) => gif.id === file.id) ? "Убрать GIF из избранного" : "Сохранить GIF"}>
+                {savingGifIds.includes(file.id) ? '…' : savedGifs.some((gif: SavedGif) => gif.id === file.id) ? '★' : <BookmarkPlus size={15} />}
               </button>
             </div>
           ) : (
