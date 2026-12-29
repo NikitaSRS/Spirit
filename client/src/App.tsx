@@ -382,6 +382,7 @@ export default function App() {
   function handleChannelCreated() {
     setViewMode('server')
     setActiveDmUser(null)
+    activeDmUserRef.current = null
   }
 
   function prepareToOpenDm() {
