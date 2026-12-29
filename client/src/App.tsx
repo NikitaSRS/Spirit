@@ -148,7 +148,7 @@ export default function App() {
     dmSearchDateTo, setDmSearchDateTo, dmSearchResults, setDmSearchResults, dmSearchLoading, dmSearchError, setDmSearchError,
     runGlobalSearch, runDmSearch, openSearchResult, openDmSearchResult
   } = useMessageSearch({
-    serverUrl: SERVER_URL, myId, activeDmUser, channels, dmUsers, openDm, changeChannel,
+    serverUrl: SERVER_URL, myId, activeDmUser, channels, dmUsers, openDm,
     setPendingChannelSearchId, setShowGlobalSearch,
     changeChannel: (channelId: string) => changeChannelRef.current(channelId)
   })
@@ -216,7 +216,7 @@ export default function App() {
     stopDmTyping, setIsOtherTyping, setDmDraft, cancelEdit, setShowNewMessage, setDmSearch,
     setShowDmSearch, setShowGlobalSearch, refreshDmData,
     myId, accountUsername, name, avatarUrl, dmUsers, users, dmSearch,
-    showProfileSettings, setShowProfileSettings, showPinnedMessages, setShowPinnedMessages,
+    showProfileSettings, setShowProfileSettings, showGlobalSearch, showPinnedMessages, setShowPinnedMessages,
     showAttachmentHistory, setShowAttachmentHistory, showNewMessage,
     showEmojiPicker, setShowEmojiPicker, keybinds, recordingShortcut, setRecordingShortcut,
     setKeybinds, openGeneralSettings, socket, connected
