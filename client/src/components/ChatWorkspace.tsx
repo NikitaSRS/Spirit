@@ -161,8 +161,7 @@ export default function ChatWorkspace(props: Record<string, any>) {
   } = props
 
   return (
-      {/* ЦЕНТРАЛЬНАЯ ОБЛАСТЬ */}
-      <main className="chat-area" onDragEnter={handleDragEnter} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleFileDrop}>
+    <main className="chat-area" onDragEnter={handleDragEnter} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleFileDrop}>
         {isDragActive && <div className="file-drop-overlay" aria-live="polite"><div className="file-drop-message"><Paperclip size={25} /><b>Отпустите файлы, чтобы прикрепить</b><span>До 10 файлов на сообщение</span></div></div>}
         <header className="topbar">
           <div className="channel-heading">
