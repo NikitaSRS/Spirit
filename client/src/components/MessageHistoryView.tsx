@@ -83,7 +83,7 @@ export default function MessageHistoryView({
           ) : isDmOpen ? (
             <>
               <div className="channel-intro">
-                <AvatarImage serverUrl={SERVER_URL}
+                <AvatarImage serverUrl={serverUrl}
                 url={activeDmUser?.avatarUrl}
                 token={localStorage.getItem('spirit-token') || ''}
                 fallback={activeDmUser?.name || '?'}
@@ -105,7 +105,7 @@ export default function MessageHistoryView({
                 myId={myId}
                 accountUsername={accountUsername}
                 name={name}
-                serverUrl={SERVER_URL}
+                serverUrl={serverUrl}
                 appearanceSettings={appearanceSettings}
                 unreadDividerRef={unreadDividerRef}
                 getProfile={getProfile}
@@ -151,7 +151,7 @@ export default function MessageHistoryView({
                 messages={messages}
                 unreadMessageId={unreadChannelMessageId}
                 myId={myId}
-                serverUrl={SERVER_URL}
+                serverUrl={serverUrl}
                 appearanceSettings={appearanceSettings}
                 unreadDividerRef={unreadDividerRef}
                 getProfile={getProfile}
