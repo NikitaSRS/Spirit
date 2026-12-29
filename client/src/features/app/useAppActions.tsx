@@ -1,9 +1,38 @@
-import type { FormEvent } from 'react'
+import type { Dispatch, FormEvent, SetStateAction } from 'react'
 import AttachmentImage from '../../components/AttachmentImage.js'
 import { BookmarkPlus } from 'lucide-react'
-import type { ChatMessage, MessageAttachment, SavedGif } from '../../types.js'
+import type { ChatMessage, MessageAttachment, SavedGif, MessageReply, DmUser, PresenceUser, Channel, UserRole, ViewMode } from '../../types.js'
 
-type AppActionsOptions = Record<string, any>
+type AppActionsOptions = {
+  serverUrl: string
+  setMessages: Dispatch<SetStateAction<ChatMessage[]>>
+  setOpenMessageMenu: Dispatch<SetStateAction<string | null>>
+  saveProfileRequest: (event: FormEvent<HTMLFormElement>, drafts: { name: string; bio: string; customStatus: string }) => Promise<boolean>
+  profileNameDraft: string
+  profileBioDraft: string
+  profileStatusDraft: string
+  setShowProfileSettings: Dispatch<SetStateAction<boolean>>
+  setPendingFiles: Dispatch<SetStateAction<MessageAttachment[]>>
+  setReplyTo: Dispatch<SetStateAction<MessageReply | null>>
+  setSelectedUserCard: Dispatch<SetStateAction<DmUser | null>>
+  setUsers: Dispatch<SetStateAction<PresenceUser[]>>
+  setChannels: Dispatch<SetStateAction<Channel[]>>
+  resetRuntime: () => void
+  resetAuthState: () => void
+  resetDirectMessages: () => void
+  setDmSearch: Dispatch<SetStateAction<string>>
+  setShowNewMessage: Dispatch<SetStateAction<boolean>>
+  setRole: Dispatch<SetStateAction<UserRole>>
+  setActiveChannel: Dispatch<SetStateAction<string>>
+  setViewMode: Dispatch<SetStateAction<ViewMode>>
+  cancelEdit: () => void
+  setImageViewer: Dispatch<SetStateAction<{ images: MessageAttachment[]; index: number } | null>>
+  scrollToLatestAttachment: (attachmentId: string) => void
+  savedGifs: SavedGif[]
+  savingGifIds: string[]
+  toggleMessageGifFavorite: (attachmentId: string) => void | Promise<void>
+  downloadAttachment: (attachment: MessageAttachment) => void | Promise<void>
+}
 
 export function useAppActions(options: AppActionsOptions) {
   const {
