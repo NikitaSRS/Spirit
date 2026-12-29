@@ -29,7 +29,8 @@ import ChannelList from './components/ChannelList.js'
 import { useProfile } from './features/profile/useProfile.js'
 import { useSettings } from './features/settings/useSettings.js'
 import { useChannels } from './features/channels/useChannels.js'
-import { loadDmUsersRequest, loadDmConversationsRequest, loadUnreadMessagesRequest, loadDirectMessagesRequest, markDirectMessagesReadRequest, sendDirectMessageRequest, editDirectMessageRequest, deleteDirectMessageRequest, toggleDirectMessageReactionRequest } from './features/dms/api.js'
+import { sendDirectMessageRequest, editDirectMessageRequest, deleteDirectMessageRequest, toggleDirectMessageReactionRequest } from './features/dms/api.js'
+import { useDirectMessages } from './features/dms/useDirectMessages.js'
 import { registerDirectMessageSocketHandlers } from './features/dms/socket.js'
 import { registerChannelSocketHandlers } from './features/channels/socket.js'
 import { registerUserSocketHandlers } from './features/users/socket.js'
@@ -79,7 +80,59 @@ export default function App() {
     onAuthenticated: () => setViewMode('server')
   })
 
-  const [dmUsers, setDmUsers] = useState<DmUser[]>([])
+  const {
+    channels, setChannels, activeChannel, setActiveChannel, activeChannelRef,
+    channelsLoading, channelsError, loadChannels, createChannel, deleteChannel
+  } = useChannels({
+    serverUrl: SERVER_URL,
+    role,
+    onChannelCreated: () => {
+      setViewMode('server')
+      setActiveDmUser(null)
+    },
+    onChannelDeleted: (_channelId, _remainingChannels, wasActive) => {
+      if (wasActive) {
+        setMessages([])
+        setLoadedChannel(null)
+      }
+    }
+  })
+
+  const {
+    dmUsers, setDmUsers, dmUsersLoading, dmUsersError,
+    activeDmUser, setActiveDmUser, activeDmUserRef,
+    loadedDmUserId, setLoadedDmUserId,
+    dmMessages, setDmMessages, dmDraft, setDmDraft,
+    unread, setUnread, dmConversations, setDmConversations,
+    dmConversationsLoading, dmConversationsError,
+    loadDmUsers, loadDmConversations, loadUnread, refreshDmData,
+    openDm, addDmMessage, resetDirectMessages
+  } = useDirectMessages({
+    serverUrl: SERVER_URL,
+    stopTyping: stopDmTyping,
+    beforeOpen: () => {
+      setShowDmSearch(false)
+      setReplyTo(null)
+      setPendingFiles([])
+      setOpenMessageMenu(null)
+      setIsOtherTyping(false)
+      setViewMode('dms')
+      setShowNewMessage(false)
+      setDmSearch('')
+    },
+    cancelEdit,
+    resetScrollContext: () => {
+      lastScrollContextRef.current = ''
+      lastVisibleMessageIdsRef.current = []
+    }
+  })
+
+  const [selectedUserCard, setSelectedUserCard] = useState<DmUser | null>(null), setSelectedUserCard] = useState<DmUser | null>(null)
+  const [dmNotification, setDmNotification] = useState<{
+  fromName: string
+  text: string
+} | null>(null)
+
   const {
     bio, setBio, customStatus, setCustomStatus,
     presenceStatus, setPresenceStatus, presenceStatusRef,
@@ -112,41 +165,6 @@ export default function App() {
   const notificationSettingsRef = useRef(notificationSettings)
   notificationSettingsRef.current = notificationSettings
 
-  const [dmUsersLoading, setDmUsersLoading] = useState(true)
-  const [dmUsersError, setDmUsersError] = useState('')
-  const [activeDmUser, setActiveDmUser] = useState<DmUser | null>(null)
-  const {
-    channels, setChannels, activeChannel, setActiveChannel, activeChannelRef,
-    channelsLoading, channelsError, loadChannels, createChannel, deleteChannel
-  } = useChannels({
-    serverUrl: SERVER_URL,
-    role,
-    onChannelCreated: () => {
-      setViewMode('server')
-      setActiveDmUser(null)
-    },
-    onChannelDeleted: (_channelId, _remainingChannels, wasActive) => {
-      if (wasActive) {
-        setMessages([])
-        setLoadedChannel(null)
-      }
-    }
-  })
-
-
-  const [loadedDmUserId, setLoadedDmUserId] = useState<string | null>(null)
-  const [selectedUserCard, setSelectedUserCard] = useState<DmUser | null>(null)
-  const [dmMessages, setDmMessages] = useState<DirectMessage[]>([])
-  const [dmDraft, setDmDraft] = useState('')
-  const [unread, setUnread] = useState<Record<string, number>>({})
-  const [dmNotification, setDmNotification] = useState<{
-  fromName: string
-  text: string
-} | null>(null)
-
-  const [dmConversations, setDmConversations] = useState<DmConversation[]>([])
-  const [dmConversationsLoading, setDmConversationsLoading] = useState(true)
-  const [dmConversationsError, setDmConversationsError] = useState('')
   const [dmSearch, setDmSearch] = useState('')
   const [showGlobalSearch, setShowGlobalSearch] = useState(false)
   const [showPinnedMessages, setShowPinnedMessages] = useState(false)
@@ -176,9 +194,6 @@ export default function App() {
   const [replyTo, setReplyTo] = useState<MessageReply | null>(null)
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const [openMessageMenu, setOpenMessageMenu] = useState<string | null>(null)
-
-  const activeDmUserRef = useRef(activeDmUser)
-  activeDmUserRef.current = activeDmUser
 
   const viewModeRef = useRef(viewMode)
   viewModeRef.current = viewMode
@@ -325,58 +340,6 @@ export default function App() {
   // ЗАГРУЗКА ДАННЫХ
   // =================================
 
-  async function loadDmUsers() {
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-
-    setDmUsersLoading(true)
-    setDmUsersError('')
-    try {
-      setDmUsers(await loadDmUsersRequest(SERVER_URL, token))
-    } catch (error) {
-      console.error('Ошибка загрузки пользователей:', error)
-      setDmUsersError(error instanceof Error ? error.message : 'Не удалось загрузить участников')
-    } finally {
-      setDmUsersLoading(false)
-    }
-  }
-
-  async function loadDmConversations() {
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-
-    setDmConversationsLoading(true)
-    setDmConversationsError('')
-    try {
-      setDmConversations(await loadDmConversationsRequest(SERVER_URL, token))
-    } catch (error) {
-      console.error('Ошибка загрузки диалогов:', error)
-      setDmConversationsError(error instanceof Error ? error.message : 'Не удалось загрузить диалоги')
-    } finally {
-      setDmConversationsLoading(false)
-    }
-  }
-
-  async function loadUnread() {
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-
-    try {
-      setUnread(await loadUnreadMessagesRequest(SERVER_URL, token))
-    } catch (error) {
-      console.error('Ошибка загрузки непрочитанных сообщений:', error)
-    }
-  }
-
-
-  async function refreshDmData() {
-    await Promise.all([
-      loadDmUsers(),
-      loadUnread(),
-      loadDmConversations()
-    ])
-  }
-
   async function togglePinnedMessage(message: ChatMessage) {
     const token = localStorage.getItem('spirit-token')
     if (!token) return
@@ -465,64 +428,6 @@ export default function App() {
     typingTimeoutRef.current = setTimeout(() => {
       stopDmTyping(recipient.id)
     }, 1500)
-  }
-
-  // =================================
-  // ЛИЧНЫЕ ДИАЛОГИ
-  // =================================
-
-  async function openDm(user: DmUser) {
-    setShowDmSearch(false)
-    setReplyTo(null)
-    setPendingFiles([])
-    setOpenMessageMenu(null)
-    stopDmTyping()
-    setIsOtherTyping(false)
-    setViewMode('dms')
-    setShowNewMessage(false)
-    setDmSearch('')
-    setActiveDmUser(user)
-    activeDmUserRef.current = user
-    // При повторном открытии того же диалога контекст мог совпасть
-    // с предыдущим посещением, из-за чего начальная прокрутка пропускалась.
-    // Сбрасываем маркеры, чтобы после загрузки истории снова уйти вниз.
-    lastScrollContextRef.current = ''
-    lastVisibleMessageIdsRef.current = []
-    setLoadedDmUserId(null)
-    setDmMessages([])
-    setDmDraft('')
-    cancelEdit()
-
-    const token = localStorage.getItem('spirit-token')
-    if (!token) return
-
-    try {
-      const loadedMessages = await loadDirectMessagesRequest(SERVER_URL, token, user.id)
-      if (activeDmUserRef.current?.id !== user.id) return
-
-      setDmMessages(loadedMessages)
-      setLoadedDmUserId(user.id)
-
-      await markDirectMessagesReadRequest(SERVER_URL, token, user.id)
-
-      setUnread(prev => {
-        const next = { ...prev }
-        delete next[user.id]
-        return next
-      })
-
-      refreshDmData()
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Ошибка загрузки диалога')
-    }
-  }
-
-
-  function addDmMessage(message: DirectMessage) {
-    setDmMessages(prev => {
-      if (prev.some(item => item.id === message.id)) return prev
-      return [...prev, message]
-    })
   }
 
   // =================================
