@@ -34,7 +34,7 @@ import { useDirectMessages } from './features/dms/useDirectMessages.js'
 import { useSpiritSocket } from './features/realtime/useSpiritSocket.js'
 import { useMessageActions } from './features/messages/useMessageActions.js'
 import {
-import { type UserRole, type ViewMode, type MessageAttachment, type MessageReply, type ChatMessage, type PresenceUser, type DmUser, type DirectMessage } from './types.js'
+import { type UserRole, type ViewMode, type MessageAttachment, type ChatMessage, type PresenceUser, type DmUser } from './types.js'
 
 const SERVER_URL =
   import.meta.env.VITE_SERVER_URL ||
