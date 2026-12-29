@@ -14,6 +14,9 @@
 - `client/src/utils/message.ts` и `client/src/utils/notifications.ts` содержат независимые вспомогательные функции.
 - `client/src/services/api.ts` и `client/src/services/media.ts` содержат часть HTTP-операций.
 - `client/src/components/AvatarImage.tsx` и `client/src/components/AttachmentImage.tsx` содержат переиспользуемые компоненты изображений.
+- `client/src/components/ImageViewer.tsx` отвечает за просмотр изображений, навигацию и закрытие полноэкранного режима.
+- `client/src/components/GifPicker.tsx` и `client/src/components/StickerPicker.tsx` содержат интерфейсы поиска/избранного GIF и коллекции стикеров.
+- `client/src/components/ReactionList.tsx` содержит отображение сгруппированных реакций и обработку нажатия; компонент подключён к сообщениям каналов и личных сообщений.
 - Корневой `client/src/App.tsx` после этих переносов всё ещё содержит основную логику приложения; перенос продолжается небольшими шагами.
 
 ## Целевая структура клиента
