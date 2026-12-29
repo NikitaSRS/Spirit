@@ -70,7 +70,7 @@
 
 .channel-category-delete {
   flex: 0 0 25px;
-  opacity: 0;
+  opacity: .55;
 }
 
 .channel-category-channel:hover .channel-category-delete,
