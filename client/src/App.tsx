@@ -31,6 +31,7 @@ import { useMessageActions } from './features/messages/useMessageActions.js'
 import DirectMessageTimeline from './features/messages/DirectMessageTimeline.js'
 import ChannelMessageTimeline from './features/messages/ChannelMessageTimeline.js'
 import MessageComposer from './components/MessageComposer.js'
+import WorkspaceNavigation from './components/WorkspaceNavigation.js'
 import { type UserRole, type ViewMode, type MessageAttachment, type ChatMessage, type PresenceUser, type DmUser } from './types.js'
 
 const SERVER_URL =
@@ -767,158 +768,57 @@ export default function App() {
     </div>
   </div>
 )}
-      <aside className="rail">
+      <WorkspaceNavigation
+        viewMode={viewMode}
+        unreadCount={Object.values(unread).some(count => count > 0)}
+        onOpenHome={() => { setViewMode('whatsNew'); setActiveDmUser(null); activeDmUserRef.current = null; setShowNewMessage(false); setPendingFiles([]); setReplyTo(null); cancelEdit() }}
+        onOpenServer={openServer}
+        onOpenDmSection={openDmSection}
+        onOpenSettings={openGeneralSettings}
+        channels={channels}
+        activeChannel={activeChannel}
+        role={role}
+        channelsLoading={channelsLoading}
+        channelsError={channelsError}
+        onCreateChannel={createChannel}
+        onSelectChannel={changeChannel}
+        onDeleteChannel={deleteChannel}
+        onReloadChannels={loadChannels}
+        serverUrl={SERVER_URL}
+        token={localStorage.getItem('spirit-token') || ''}
+        myId={myId}
+        dmSearch={dmSearch}
+        onDmSearchChange={value => {
+          setDmSearch(value)
+          if (value.trim()) setShowNewMessage(true)
+        }}
+        showNewMessage={showNewMessage}
+        onStartNewMessage={() => { setShowNewMessage(true); setDmSearch('') }}
+        onCloseNewMessage={() => { setShowNewMessage(false); setDmSearch('') }}
+        onClearDmSearch={() => setDmSearch('')}
+        dmUsers={dmUsers}
+        filteredDmUsers={filteredDmUsers}
+        dmUsersLoading={dmUsersLoading}
+        dmUsersError={dmUsersError}
+        dmConversations={dmConversations}
+        dmConversationsLoading={dmConversationsLoading}
+        dmConversationsError={dmConversationsError}
+        activeDmUserId={activeDmUser?.id}
+        onOpenDm={openDm}
+        onRefreshDms={refreshDmData}
+        onRetryDmUsers={loadDmUsers}
+        onRetryDmConversations={loadDmConversations}
+        avatarUrl={avatarUrl}
+        name={name}
+        presenceStatus={presenceStatus}
+        connected={connected}
+        presenceMenuOpen={presenceMenuOpen}
+        onTogglePresenceMenu={() => setPresenceMenuOpen(open => !open)}
+        onPresenceChange={changePresence}
+        onLogout={logout}
+      />
 
-        <button type="button" className="rail-logo-button" title="Главная — что нового" onClick={() => { setViewMode('whatsNew'); setActiveDmUser(null); activeDmUserRef.current = null; setShowNewMessage(false); setPendingFiles([]); setReplyTo(null); cancelEdit() }}>
-          <img className="rail-logo brand-image" src="/spirit-mascot.svg" alt="Spirit" />
-        </button>
-        <div className="rail-divider" />
-
-        <button
-          className={`rail-button ${viewMode === 'server' ? 'active' : ''}`}
-          title="Сервер Spirit"
-          onClick={openServer}
-        >
-          <Sparkles size={20} />
-        </button>
-
-        <button
-          className={`rail-button ${viewMode === 'dms' ? 'active' : ''}`}
-          title="Личные сообщения"
-          onClick={openDmSection}
-          style={{ position: 'relative' }}
-        >
-          <MessageCircle size={19} />
-          {Object.values(unread).some(count => count > 0) && (
-            <i style={{
-              position: 'absolute',
-              right: 5,
-              top: 5,
-              width: 8,
-              height: 8,
-              borderRadius: '50%',
-              background: '#e879a9'
-            }} />
-          )}
-        </button>
-
-        <button className="rail-button" title="Добавить пространство">
-          <Plus size={21} />
-        </button>
-
-        <div className="rail-bottom">
-          <button className="rail-button" title="Настройки" onClick={openGeneralSettings}>
-            <Settings size={19} />
-          </button>
-        </div>
-      </aside>
-
-      <aside className="sidebar">
-        <button className="workspace-switch">
-          <img className="mini-mark brand-image" src="/spirit-mascot.svg" alt="" />
-          <span>
-            <b>{viewMode === 'server' ? 'Spirit Space' : 'Личные сообщения'}</b>
-            <small>
-              {viewMode === 'server' ? 'Приватное сообщество' : 'Твои личные переписки'}
-            </small>
-          </span>
-          <ChevronDown size={16} />
-        </button>
-
-        <div className="sidebar-scroll">
-          {viewMode === 'server' ? (
-            <>
-              <ChannelList
-                channels={channels}
-                activeChannel={activeChannel}
-                role={role}
-                loading={channelsLoading}
-                error={channelsError}
-                onCreate={createChannel}
-                onSelect={changeChannel}
-                onDelete={deleteChannel}
-                onReload={loadChannels}
-              />
-
-              <div className="section-label voice-label" style={{ marginTop: 25 }}>
-                ГОЛОСОВЫЕ КОМНАТЫ
-                <button title="Добавить комнату">
-                  <Plus size={15} />
-                </button>
-              </div>
-
-              <button className="channel">
-                <Volume2 size={17} /> лаунж
-              </button>
-
-              <button className="channel">
-                <Volume2 size={17} /> игровой вечер
-              </button>
-
-              <div className="voice-hint">
-                <Radio size={15} />
-                <span>Голосовые комнаты подключим следующим этапом.</span>
-              </div>
-
-              <div className="sidebar-promo">
-                <img className="promo-mascot" src="/spirit-mascot.svg" alt="" /><div className="promo-icon"><Sparkles size={17} /></div>
-                <b>Твоё место.</b>
-                <p>Только свои люди. Только ваши правила.</p>
-              </div>
-            </>
-          ) : (
-            <>
-              <DirectMessagesSidebar
-                serverUrl={SERVER_URL}
-                token={localStorage.getItem('spirit-token') || ''}
-                myId={myId}
-                dmSearch={dmSearch}
-                onSearchChange={value => {
-                  setDmSearch(value)
-                  if (value.trim()) setShowNewMessage(true)
-                }}
-                showNewMessage={showNewMessage}
-                onStartNewMessage={() => {
-                  setShowNewMessage(true)
-                  setDmSearch('')
-                }}
-                onCloseNewMessage={() => {
-                  setShowNewMessage(false)
-                  setDmSearch('')
-                }}
-                onClearSearch={() => setDmSearch('')}
-                users={dmUsers}
-                filteredUsers={filteredDmUsers}
-                usersLoading={dmUsersLoading}
-                usersError={dmUsersError}
-                conversations={dmConversations}
-                conversationsLoading={dmConversationsLoading}
-                conversationsError={dmConversationsError}
-                activeDmUserId={activeDmUser?.id}
-                onOpenDm={openDm}
-                onRefresh={refreshDmData}
-                onRetryUsers={loadDmUsers}
-                onRetryConversations={loadDmConversations}
-              />
-            </>
-          )}
-        </div>
-
-        <ProfileBar
-          serverUrl={SERVER_URL}
-          avatarUrl={avatarUrl}
-          token={localStorage.getItem('spirit-token') || ''}
-          name={name}
-          presenceStatus={presenceStatus}
-          connected={connected}
-          menuOpen={presenceMenuOpen}
-          onToggleMenu={() => setPresenceMenuOpen(open => !open)}
-          onPresenceChange={changePresence}
-          onLogout={logout}
-        />
-      </aside>
-
-      {selectedUserCard && (
+            {selectedUserCard && (
         <UserCard
           user={selectedUserCard}
           serverUrl={SERVER_URL}
