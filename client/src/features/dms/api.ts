@@ -1,10 +1,10 @@
-import type { ChatMessage, DmConversation, DmUser, DirectMessage } from '../../types.js'
+import type { DmConversation, DmUser, DirectMessage } from '../../types.js'
 
 async function requestDm<T>(
   serverUrl: string,
   token: string,
   path: string,
-  options: RequestInit = {},
+  options: Omit<RequestInit, 'headers'> & { headers?: Record<string, string> } = {},
   fallback = 'Не удалось выполнить операцию с личными сообщениями'
 ): Promise<T> {
   const response = await fetch(serverUrl + path, {
@@ -50,10 +50,14 @@ export async function loadDirectMessagesRequest(serverUrl: string, token: string
 }
 
 export async function markDirectMessagesReadRequest(serverUrl: string, token: string, userId: string): Promise<void> {
-  await requestDm<unknown>(
-    serverUrl, token, `/api/dms/${encodeURIComponent(userId)}/read`,
-    { method: 'POST' }, 'Не удалось отметить сообщения прочитанными'
+  const response = await fetch(
+    `${serverUrl}/api/dms/${encodeURIComponent(userId)}/read`,
+    { method: 'POST', headers: { Authorization: `Bearer ${token}` } }
   )
+  if (!response.ok) {
+    const data = await response.json()
+    throw new Error(data.error || 'Не удалось отметить сообщения прочитанными')
+  }
 }
 
 export async function sendDirectMessageRequest(
