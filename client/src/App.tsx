@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { Socket } from 'socket.io-client'
 import AvatarImage from './components/AvatarImage.js'
 import UserCard from './components/UserCard.js'
@@ -209,7 +209,7 @@ export default function App() {
     setPendingFiles, setMessages
   })
   const {
-    draft, setDraft, editingChannelId, editingDmId, editDraft, setEditDraft,
+    draft, setDraft, editingChannelId, editingDmId, setEditingDmId, editDraft, setEditDraft,
     replyTo, setReplyTo, showEmojiPicker, setShowEmojiPicker,
     openMessageMenu, setOpenMessageMenu,
     send, sendDm, startEditChannel, startEditDm,
