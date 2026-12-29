@@ -196,7 +196,7 @@ function loadDatabase(): Database {
         : []
 
     return {
-      schemaVersion: data.schemaVersion,
+      schemaVersion: data.schemaVersion || 1,
       accounts,
       workspaces: Array.isArray(data.workspaces) ? data.workspaces : [],
       workspaceMembers: Array.isArray(data.workspaceMembers) ? data.workspaceMembers : [],
