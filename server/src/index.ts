@@ -28,6 +28,7 @@ import { createAuthAccess } from './middleware/auth.js'
 import { createAttachmentService } from './services/attachments.js'
 import { createProfileRouter } from './routes/profile.js'
 import { createChannelRouter } from './routes/channels.js'
+import { createChannelCategoryRouter } from './routes/channelCategories.js'
 import { createDirectMessageRouter } from './routes/directMessages.js'
 import { createMediaRouter } from './routes/media.js'
 import { createDiscoveryRouter } from './routes/discovery.js'
@@ -43,10 +44,6 @@ const app = express()
 app.use(cors({ origin: true }))
 app.use(express.json())
 
-// ================================
-// БАЗА ДАННЫХ
-// ================================
-
 saveDatabase()
 
 function formatTime() {
@@ -55,14 +52,6 @@ function formatTime() {
     minute: '2-digit'
   })
 }
-
-// ================================
-// ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ 1.0
-// ================================
-
-// ================================
-// SOCKET.IO
-// ================================
 
 const httpServer = createServer(app)
 
@@ -103,6 +92,14 @@ app.use('/api', createChannelRouter({
   removeUnusedAttachments
 }))
 
+app.use('/api', createChannelCategoryRouter({
+  database,
+  saveDatabase,
+  authAccess,
+  emitCategoriesUpdated: categories => io.emit('channel-categories:updated', categories),
+  emitChannelsUpdated: channels => io.emit('channels:updated', channels)
+}))
+
 app.use('/api', createDirectMessageRouter({
   database,
   saveDatabase,
@@ -129,11 +126,6 @@ app.use('/api', createDiscoveryRouter({
   getOnlineAccountIds
 }))
 
-
-// ================================
-// HTTP API
-// ================================
-
 app.get('/health', (_req, res) => {
   res.json({
     ok: true,
@@ -142,7 +134,6 @@ app.get('/health', (_req, res) => {
   })
 })
 
-// ================================
 const port = Number(process.env.PORT || 3001)
 
 httpServer.listen(port, '0.0.0.0', () => {
