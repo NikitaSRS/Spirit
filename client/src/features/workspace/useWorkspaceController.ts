@@ -1,7 +1,67 @@
-import { useEffect, useMemo } from 'react'
-import type { ChatMessage, DmUser, PresenceUser } from '../../types.js'
+import { useEffect, useMemo, type Dispatch, type SetStateAction } from 'react'
+import type { Socket } from 'socket.io-client'
+import type { ChatMessage, DmUser, PresenceUser, ViewMode, MessageAttachment, KeybindSettings, KeybindAction } from '../../types.js'
 
-type Options = Record<string, any>
+type Options = {
+  palette: string[]
+  viewMode: ViewMode
+  setViewMode: Dispatch<SetStateAction<ViewMode>>
+  activeChannel: string
+  setActiveChannel: Dispatch<SetStateAction<string>>
+  activeDmUser: DmUser | null
+  setActiveDmUser: Dispatch<SetStateAction<DmUser | null>>
+  activeDmUserRef: { current: DmUser | null }
+  messages: ChatMessage[]
+  dmMessages: import('../../types.js').DirectMessage[]
+  loadedChannel: string | null
+  loadedDmUserId: string | null
+  unreadChannelMessageId: string | null
+  messagesContainerRef: { current: HTMLElement | null }
+  unreadDividerRef: { current: HTMLDivElement | null }
+  lastScrollContextRef: { current: string }
+  lastVisibleMessageIdsRef: { current: string[] }
+  pendingChannelSearchId: string | null
+  setPendingChannelSearchId: Dispatch<SetStateAction<string | null>>
+  setMessages: Dispatch<SetStateAction<ChatMessage[]>>
+  setLoadedChannel: Dispatch<SetStateAction<string | null>>
+  setPendingFiles: Dispatch<SetStateAction<MessageAttachment[]>>
+  setReplyTo: Dispatch<SetStateAction<import('../../types.js').MessageReply | null>>
+  setOpenMessageMenu: Dispatch<SetStateAction<string | null>>
+  stopDmTyping: (targetId?: string | null) => void
+  setIsOtherTyping: Dispatch<SetStateAction<boolean>>
+  setDmDraft: Dispatch<SetStateAction<string>>
+  cancelEdit: () => void
+  setShowNewMessage: Dispatch<SetStateAction<boolean>>
+  dmSearch: string
+  setDmSearch: Dispatch<SetStateAction<string>>
+  setShowDmSearch: Dispatch<SetStateAction<boolean>>
+  setShowGlobalSearch: Dispatch<SetStateAction<boolean>>
+  refreshDmData: () => void | Promise<void>
+  myId: string
+  accountUsername: string
+  name: string
+  avatarUrl: string
+  dmUsers: DmUser[]
+  users: PresenceUser[]
+  showProfileSettings: boolean
+  showGlobalSearch: boolean
+  showDmSearch: boolean
+  showPinnedMessages: boolean
+  showAttachmentHistory: boolean
+  showNewMessage: boolean
+  showEmojiPicker: boolean
+  setShowEmojiPicker: Dispatch<SetStateAction<boolean>>
+  keybinds: KeybindSettings
+  recordingShortcut: KeybindAction | null
+  setRecordingShortcut: Dispatch<SetStateAction<KeybindAction | null>>
+  setKeybinds: Dispatch<SetStateAction<KeybindSettings>>
+  openGeneralSettings: () => void
+  setShowPinnedMessages: Dispatch<SetStateAction<boolean>>
+  setShowProfileSettings: Dispatch<SetStateAction<boolean>>
+  setShowAttachmentHistory: Dispatch<SetStateAction<boolean>>
+  socket: Socket | null
+  connected: boolean
+}
 
 // Координация рабочего пространства: навигация, прокрутка истории,
 // переходы к найденным/закреплённым сообщениям и горячие клавиши.
@@ -167,7 +227,7 @@ export function useWorkspaceController(options: Options) {
         }
         event.preventDefault()
         event.stopPropagation()
-        setKeybinds((current: any) => ({ ...current, [recordingShortcut]: code }))
+        setKeybinds(current => ({ ...current, [recordingShortcut]: code }))
         setRecordingShortcut(null)
         return
       }
