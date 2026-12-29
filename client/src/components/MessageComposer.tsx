@@ -1,4 +1,4 @@
-import type { FormEvent, RefObject } from 'react'
+import type { FormEvent } from 'react'
 import { Plus, Send, Smile } from 'lucide-react'
 import AttachmentImage from './AttachmentImage.js'
 import GifPicker from './GifPicker.js'
@@ -27,9 +27,9 @@ type Props = {
   uploadingFiles: boolean
   onUploadFiles: (files: FileList) => void | Promise<void>
   onAddChannelSticker: (file: File) => void | Promise<void>
-  fileInputRef: RefObject<HTMLInputElement | null>
-  stickerInputRef: RefObject<HTMLInputElement | null>
-  composerInputRef: RefObject<HTMLInputElement | null>
+  fileInputRef: { current: HTMLInputElement | null }
+  stickerInputRef: { current: HTMLInputElement | null }
+  composerInputRef: { current: HTMLInputElement | null }
   replyTo: MessageReply | null
   setReplyTo: (reply: MessageReply | null) => void
   showEmojiPicker: boolean
