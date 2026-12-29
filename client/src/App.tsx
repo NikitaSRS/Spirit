@@ -462,6 +462,56 @@ export default function App() {
 
   return (
     <div className="app-shell" data-density={appearanceSettings.density} data-text-size={appearanceSettings.textSize} data-show-avatars={appearanceSettings.showAvatars ? "true" : "false"} data-show-timestamps={appearanceSettings.showTimestamps ? "true" : "false"} style={{ "--sidebar-width": appearanceSettings.sidebarWidth === "narrow" ? "220px" : appearanceSettings.sidebarWidth === "wide" ? "320px" : "260px" } as React.CSSProperties}>
+      <WorkspaceNavigation
+        viewMode={viewMode}
+        unreadCount={Object.values(unread).some(count => count > 0)}
+        onOpenHome={() => { setViewMode('whatsNew'); setActiveDmUser(null); activeDmUserRef.current = null; setShowNewMessage(false); setPendingFiles([]); setReplyTo(null); cancelEdit() }}
+        onOpenServer={openServer}
+        onOpenDmSection={openDmSection}
+        onOpenSettings={openGeneralSettings}
+        channels={channels}
+        activeChannel={activeChannel}
+        role={role}
+        channelsLoading={channelsLoading}
+        channelsError={channelsError}
+        onCreateChannel={createChannel}
+        onSelectChannel={changeChannel}
+        onDeleteChannel={deleteChannel}
+        onReloadChannels={loadChannels}
+        serverUrl={SERVER_URL}
+        token={localStorage.getItem('spirit-token') || ''}
+        myId={myId}
+        dmSearch={dmSearch}
+        onDmSearchChange={value => {
+          setDmSearch(value)
+          if (value.trim()) setShowNewMessage(true)
+        }}
+        showNewMessage={showNewMessage}
+        onStartNewMessage={() => { setShowNewMessage(true); setDmSearch('') }}
+        onCloseNewMessage={() => { setShowNewMessage(false); setDmSearch('') }}
+        onClearDmSearch={() => setDmSearch('')}
+        dmUsers={dmUsers}
+        filteredDmUsers={filteredDmUsers}
+        dmUsersLoading={dmUsersLoading}
+        dmUsersError={dmUsersError}
+        dmConversations={dmConversations}
+        dmConversationsLoading={dmConversationsLoading}
+        dmConversationsError={dmConversationsError}
+        activeDmUserId={activeDmUser?.id}
+        onOpenDm={openDm}
+        onRefreshDms={refreshDmData}
+        onRetryDmUsers={loadDmUsers}
+        onRetryDmConversations={loadDmConversations}
+        avatarUrl={avatarUrl}
+        name={name}
+        presenceStatus={presenceStatus}
+        connected={connected}
+        presenceMenuOpen={presenceMenuOpen}
+        onTogglePresenceMenu={() => setPresenceMenuOpen(open => !open)}
+        onPresenceChange={changePresence}
+        onLogout={logout}
+      />
+
     <AppOverlays {...{
       dmNotification, setDmNotification, selectedUserCard, setSelectedUserCard,
       SERVER_URL, openDm, showProfileSettings, setShowProfileSettings,
