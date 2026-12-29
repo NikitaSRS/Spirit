@@ -13,7 +13,6 @@ type ProfileUser = {
 
 type UseProfileOptions = {
   serverUrl: string
-  name: string
   setName: (name: string) => void
   myId: string
   socket: Socket | null
@@ -22,7 +21,7 @@ type UseProfileOptions = {
 }
 
 export function useProfile({
-  serverUrl, name, setName, myId, socket, setDmUsers, refreshUsers
+  serverUrl, setName, myId, socket, setDmUsers, refreshUsers
 }: UseProfileOptions) {
   const [bio, setBio] = useState('')
   const [customStatus, setCustomStatus] = useState('')
