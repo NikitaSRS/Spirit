@@ -20,6 +20,7 @@ import { palette, reactionEmojis, composerEmojis, messageActionStyle } from './u
 import { isEmojiOnly } from './utils/message.js'
 import { useMessageSearch } from './features/search/useMessageSearch.js'
 import { useAttachments } from './features/attachments/useAttachments.js'
+import { useAuth, type AuthUser } from './features/auth/useAuth.js'
 import { loadChannelsRequest, createChannelRequest, deleteChannelRequest } from './features/channels/actions.js'
 import { loadDmUsersRequest, loadDmConversationsRequest, loadUnreadMessagesRequest, loadDirectMessagesRequest, markDirectMessagesReadRequest, sendDirectMessageRequest, editDirectMessageRequest, deleteDirectMessageRequest, toggleDirectMessageReactionRequest } from './features/dms/api.js'
 import { registerDirectMessageSocketHandlers } from './features/dms/socket.js'
@@ -46,8 +47,6 @@ export default function App() {
   const [users, setUsers] = useState<PresenceUser[]>([])
   const [channels, setChannels] = useState<Channel[]>([])
 
-  const [name, setName] = useState('')
-  const [accountUsername, setAccountUsername] = useState('')
   const [bio, setBio] = useState('')
   const [customStatus, setCustomStatus] = useState('')
   const [presenceStatus, setPresenceStatus] = useState<'online' | 'dnd' | 'away' | 'invisible'>('online')
@@ -91,16 +90,8 @@ export default function App() {
     localStorage.setItem('spirit-theme-custom-accent', themeCustomAccent)
   }, [themeMode, themePreset, themeCustomAccent])
   const [profileError, setProfileError] = useState('')
-  const [myId, setMyId] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [draftName, setDraftName] = useState('')
   const [role, setRole] = useState<UserRole>('member')
 
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
-  const [authError, setAuthError] = useState('')
-  const [authLoading, setAuthLoading] = useState(false)
-  const [authChecked, setAuthChecked] = useState(false)
 
   const [draft, setDraft] = useState('')
   const [connected, setConnected] = useState(false)
@@ -108,6 +99,28 @@ export default function App() {
   const [showMembers, setShowMembers] = useState(true)
 
   const [viewMode, setViewMode] = useState<ViewMode>('whatsNew')
+
+  function applyAuthUser(user: AuthUser) {
+    setBio(user.bio || '')
+    setCustomStatus(user.customStatus || '')
+    setPresenceStatus(user.presenceStatus || 'online')
+    setNotificationSettings({ ...defaultNotificationSettings, ...(user.notificationSettings || {}) })
+    setPrivacySettings({ ...defaultPrivacySettings, ...(user.privacySettings || {}) })
+    setAppearanceSettings({ ...defaultAppearanceSettings, ...(user.appearanceSettings || {}) })
+    setAvatarUrl(user.avatarUrl || '')
+    setRole(user.role || 'member')
+  }
+
+  const {
+    name, setName, accountUsername, myId,
+    email, setEmail, password, setPassword, draftName, setDraftName,
+    authMode, setAuthMode, authError, setAuthError, authLoading, authChecked,
+    enter, resetAuthState
+  } = useAuth({
+    serverUrl: SERVER_URL,
+    onUserLoaded: applyAuthUser,
+    onAuthenticated: () => setViewMode('server')
+  })
 
   const [dmUsers, setDmUsers] = useState<DmUser[]>([])
   const [dmUsersLoading, setDmUsersLoading] = useState(true)
@@ -553,83 +566,10 @@ export default function App() {
   // =================================
 
   useEffect(() => {
-    const token = localStorage.getItem('spirit-token')
-
-    if (!token) {
-      setAuthChecked(true)
-      return
-    }
-
-    fetch(`${SERVER_URL}/api/me`, {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-      .then(async response => {
-        if (!response.ok) throw new Error('Сессия истекла')
-        return response.json()
-      })
-      .then(data => {
-        setName(data.user.name)
-        setAccountUsername(data.user.username || data.user.name)
-        setBio(data.user.bio || '')
-        setCustomStatus(data.user.customStatus || '')
-        setPresenceStatus(data.user.presenceStatus || 'online')
-      setNotificationSettings({ ...defaultNotificationSettings, ...(data.user.notificationSettings || {}) })
-        setNotificationSettings({ ...defaultNotificationSettings, ...(data.user.notificationSettings || {}) })
-        setPrivacySettings({ ...defaultPrivacySettings, ...(data.user.privacySettings || {}) })
-        setAppearanceSettings({ ...defaultAppearanceSettings, ...(data.user.appearanceSettings || {}) })
-        setAvatarUrl(data.user.avatarUrl || '')
-        setMyId(data.user.id)
-        setRole(data.user.role || 'member')
-      })
-      .catch(() => localStorage.removeItem('spirit-token'))
-      .finally(() => setAuthChecked(true))
-  }, [])
-
-  useEffect(() => {
     if (!name || !authChecked) return
     loadChannels()
     refreshDmData()
   }, [name, authChecked])
-
-  async function enter(e: FormEvent) {
-    e.preventDefault()
-    setAuthError('')
-    setAuthLoading(true)
-
-    try {
-      const endpoint = authMode === 'register' ? '/api/register' : '/api/login'
-      const body = authMode === 'register'
-        ? { name: draftName.trim(), email: email.trim(), password }
-        : { email: email.trim(), password }
-
-      const response = await fetch(`${SERVER_URL}${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      })
-
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Не удалось выполнить вход')
-
-      localStorage.setItem('spirit-token', data.token)
-      setName(data.user.name)
-      setAccountUsername(data.user.username || data.user.name)
-      setBio(data.user.bio || '')
-      setCustomStatus(data.user.customStatus || '')
-      setPresenceStatus(data.user.presenceStatus || 'online')
-      setAppearanceSettings({ ...defaultAppearanceSettings, ...(data.user.appearanceSettings || {}) })
-      setAvatarUrl(data.user.avatarUrl || '')
-      setMyId(data.user.id)
-      setRole(data.user.role || 'member')
-      setPassword('')
-      setDraftName('')
-      setViewMode('server')
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : 'Ошибка соединения с сервером')
-    } finally {
-      setAuthLoading(false)
-    }
-  }
 
   async function saveNotificationSettings() {
     const token = localStorage.getItem('spirit-token')
@@ -1217,12 +1157,8 @@ function send(e: FormEvent) {
 
     socket?.disconnect()
     setSocket(null)
-    setName('')
-    setAccountUsername('')
+    resetAuthState()
     setSelectedUserCard(null)
-    setMyId('')
-    setEmail('')
-    setPassword('')
     setMessages([])
     setUsers([])
     setChannels([])
