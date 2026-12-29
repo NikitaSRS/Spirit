@@ -1,6 +1,6 @@
 import { defaultAppearanceSettings, defaultNotificationSettings, defaultPrivacySettings, type Account, type Database } from '../types.js'
 
-function publicAccount(account: Account) {
+export function publicAccount(account: Account) {
   return {
     id: account.id,
     name: account.name,
