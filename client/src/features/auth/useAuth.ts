@@ -4,7 +4,7 @@ import type {
   AppearanceSettings, NotificationSettings, PrivacySettings, UserRole
 } from '../../types.js'
 
-type AuthUser = {
+export type AuthUser = {
   id: string
   name: string
   username?: string
