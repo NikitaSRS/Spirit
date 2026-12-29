@@ -77,6 +77,8 @@ export default function MessageComposer(props: Props) {
 
   if (viewMode === 'whatsNew') return null
 
+  const canCompose = isDmOpen || viewMode === 'server'
+
   const appendEmoji = (emoji: string) => {
     if (isDmOpen) setDmDraft(value => value + emoji)
     else setDraft(draft + emoji)
@@ -118,6 +120,7 @@ export default function MessageComposer(props: Props) {
       <input ref={fileInputRef} type="file" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.zip,.docx,.xlsx,.pptx"
         style={{ display: 'none' }} onChange={event => { if (event.target.files) void onUploadFiles(event.target.files) }} />
 
+      {canCompose && <>
       {replyPreview}
 
       {showEmojiPicker && <div className="emoji-picker" role="dialog" aria-label="Выбор эмодзи">
@@ -175,6 +178,7 @@ export default function MessageComposer(props: Props) {
         <span><kbd>Enter</kbd> чтобы отправить</span>
         <span>Будь добр к своим ✦</span>
       </div>
+      </>}
     </div>
   )
 }
